@@ -92,7 +92,9 @@ test('interface dans Chrome', { timeout: 120000 }, async t => {
     chrome.on(m => {
       if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
       if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
-      if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push(m.params.entry.text);
+      // Chrome demande /favicon.ico de lui-même ; la page n'en a pas, ce 404 n'est pas une erreur de la page.
+      if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !/\/favicon\.ico$/.test(m.params.entry.url || ''))
+        errors.push(`${m.params.entry.text}${m.params.entry.url ? ' : ' + m.params.entry.url : ''}`);
     });
     await chrome.send('Runtime.enable'); await chrome.send('Log.enable'); await chrome.send('Page.enable');
     const loaded = new Promise(r => chrome.on(m => m.method === 'Page.loadEventFired' && r()));
