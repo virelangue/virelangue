@@ -47,10 +47,17 @@ async function launch(bin, log) {
   if (process.getuid && process.getuid() === 0) args.unshift('--no-sandbox');
   const proc = spawn(bin, args, { stdio: 'ignore' });
   let ws = null;
-  const close = () => {
+  // Chrome écrit encore dans son profil pendant qu'il s'arrête : attendre sa fin, puis réessayer le ménage.
+  // Un dossier temporaire resté là ne doit ni masquer le résultat du scénario ni laisser le serveur ouvert.
+  const close = async () => {
     try { ws && ws.close(); } catch {}
-    if (proc.exitCode === null) { proc.kill('SIGKILL'); }
-    fs.rmSync(dir, { recursive: true, force: true });
+    if (proc.exitCode === null && proc.signalCode === null) {
+      const gone = new Promise(r => proc.once('exit', r));
+      proc.kill('SIGKILL');
+      await within(gone, 5000, 'arrêt de Chrome').catch(() => {});
+    }
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); }
+    catch (e) { log(`profil temporaire non supprimé : ${e.code || e.message}`); }
   };
   try {
     const portFile = path.join(dir, 'DevToolsActivePort');
@@ -81,7 +88,7 @@ async function launch(bin, log) {
       within(new Promise((r, j) => { pending.set(++id, { r, j }); ws.send(JSON.stringify({ id, method, params })); }), ms, method);
     return { send, on: f => listeners.push(f), close };
   } catch (e) {
-    close();
+    await close();
     throw e;
   }
 }
@@ -187,8 +194,8 @@ test('interface dans Chrome', { timeout: 120000 }, async t => {
     assert.deepEqual(res.result.value, []);
     assert.deepEqual(errors, []);
   } finally {
-    if (chrome) chrome.close();
     server.closeAllConnections();
     server.close();
+    if (chrome) await chrome.close();
   }
 });
