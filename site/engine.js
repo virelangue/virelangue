@@ -2,7 +2,7 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.5.0';
+const VERSION='1.6.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
 // Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
@@ -301,7 +301,7 @@ function g2p(word, opt = {}) {
   }
   let p = out.join('');
   // Effacement du e muet : voyelle + une consonne + ə + consonne (samedi, achetons).
-  p = elide(p);
+  if (!opt.schwa) p = elide(p);
   return p.normalize('NFD').replace(/ɡ/g, 'g').replace(/ɑ(?!\u0303)/g, 'a');
 }
 const PV = /[aeiouyɑɛɔøœə]/;
@@ -851,7 +851,7 @@ function metamot(L, T, R, opt = {}) {
 }
 const HASPI = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[eé]|oq|upp|utt|ulo|ubl|umer|ord|ott|eau|enn|och|ock|omar|éler|ê)/;
 
-return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,verbe,metamot,genreDe};
+return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,verbe,metamot,genreDe,hasp:t=>HASPI.test(t)};
 })();
 // ===== Lexique : des racines, pas des formes =====
 // Chaque entrée est une graphie de base : nom au singulier, adjectif au masculin, verbe à l'infinitif.
@@ -1594,6 +1594,329 @@ function voisins(q,{v='fr',k=12,cat,sauf}={}){
 // Champs d'un mot : le sien d'abord, puis ses champs secondaires.
 const champsDe=(t,v)=>{const l=lemme(t,v),r=l!==null&&SEMR.get(l);return r?[r.h,...r.s].map(i=>({c:CHAMPS[i].c,nom:CHAMPS[i].nom})):[]};
 const sem={champs:CHAMPS.map(f=>({c:f.c,nom:f.nom})),themes:v=>THEMES[v==='qc'?'qc':'fr'].map(i=>CHAMPS[i].c),taille:v=>table(v).rows.length,axes:NCH,lemme,vec,sim,voisins,champsDe};
+// ===== Poèmes : prononciation du texte tapé, syllabes, rimes, formes, suggestions =====
+// Un seul compteur mesure le vers tapé et le vers proposé : une proposition est d'abord écrite, puis mesurée comme
+// le reste. Compte classique : un e muet compte devant consonne, s'élide devant voyelle, tombe en fin de vers ;
+// synérèse partout (« lion » vaut une syllabe). Compte oral : les voyelles prononcées, rien d'autre.
+// La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot.
+const poeme=(()=>{
+const GRAM=new Map(`le=lə,la=la,les=le,un=œ̃,une=yn,des=de,du=dy,de=də,au=o,aux=o,à=a,et=e,est=ɛ,es=ɛ,ou=u,où=u,en=ɑ̃,dans=dɑ̃,sur=syʁ,sous=su,par=paʁ,pour=puʁ,avec=avɛk,sans=sɑ̃,chez=ʃe,vers=vɛʁ,que=kə,qui=ki,quoi=kwa,quand=kɑ̃,comme=kɔm,si=si,ne=nə,pas=pa,plus=ply,je=ʒə,tu=ty,il=il,elle=ɛl,on=ɔ̃,nous=nu,vous=vu,ils=il,elles=ɛl,me=mə,te=tə,se=sə,ce=sə,cet=sɛt,cette=sɛt,ces=se,mon=mɔ̃,ton=tɔ̃,son=sɔ̃,ma=ma,ta=ta,sa=sa,mes=me,tes=te,ses=se,notre=nɔtʁ,votre=vɔtʁ,nos=no,vos=vo,leur=lœʁ,leurs=lœʁ,mais=mɛ,donc=dɔ̃k,or=ɔʁ,ni=ni,car=kaʁ,y=i,a=a,as=a,ai=e,ont=ɔ̃,sont=sɔ̃,suis=sɥi,sommes=sɔm,êtes=ɛt,était=etɛ,étaient=etɛ,été=ete,être=ɛtʁ,avoir=avwaʁ,avait=avɛ,avaient=avɛ,fait=fɛ,font=fɔ̃,va=va,vont=vɔ̃,vais=vɛ,tout=tu,tous=tu,toute=tut,toutes=tut,très=tʁɛ,bien=bjɛ̃,trop=tʁo,peu=pø,moins=mwɛ̃,aussi=osi,puis=pɥi,alors=alɔʁ,lorsque=lɔʁskə,puisque=pɥiskə,jusque=ʒyskə,parce=paʁs,chaque=ʃak,quel=kɛl,quelle=kɛl,quels=kɛl,quelles=kɛl,dont=dɔ̃,ô=o,oh=o,ah=a,hélas=elas,moi=mwa,toi=twa,soi=swa,lui=lɥi,eux=ø,rien=ʁjɛ̃,jamais=ʒamɛ,toujours=tuʒuʁ,encore=ɑ̃kɔʁ,déjà=deʒa,ici=isi,là=la,loin=lwɛ̃,près=pʁɛ,entre=ɑ̃tʁ,contre=kɔ̃tʁ,depuis=dəpɥi,pendant=pɑ̃dɑ̃,tandis=tɑ̃di,dès=dɛ,sera=səʁa,seront=səʁɔ̃,aura=oʁa,auront=oʁɔ̃,peut=pø,peuvent=pœv,veut=vø,veulent=vœl,doit=dwa,doivent=dwav,sait=sɛ,savent=sav,voit=vwa,voient=vwa,dit=di,disent=diz,vient=vjɛ̃,viennent=vjɛn,tient=tjɛ̃,tiennent=tjɛn,prend=pʁɑ̃,prennent=pʁɛn,met=mɛ,mettent=mɛt,hier=jɛʁ,demain=dəmɛ̃,ainsi=ɛ̃si,pourtant=puʁtɑ̃,parfois=paʁfwa,souvent=suvɑ̃,même=mɛm,autre=otʁ,autres=otʁ,cent=sɑ̃,mille=mil,deux=dø,trois=tʁwa,temps=tɑ̃,fils=fis,monsieur=məsjø,femme=fam,pays=pei,aujourd'hui=oʒuʁdɥi,quelqu'un=kɛlkœ̃,quelque=kɛlk,quelques=kɛlk,plusieurs=plyzjœʁ,parmi=paʁmi,derrière=dɛʁjɛʁ,devant=dəvɑ̃,ceci=səsi,cela=səla,ça=sa,voici=vwasi,voilà=vwala,oui=wi,non=nɔ̃,seul=sœl,seule=sœl`.split(',').map(x=>{const i=x.indexOf('=');return [x.slice(0,i),N(x.slice(i+1))]}));
+const PELI={l:'l',d:'d',j:'ʒ',m:'m',t:'t',s:'s',n:'n',c:'s',qu:'k',lorsqu:'lɔʁsk',puisqu:'pɥisk',jusqu:'ʒysk'};
+const LT='a-zàâäéèêëîïôöûüùçœæ',MOTS=new RegExp(`[${LT}]+(?:['-][${LT}]+)*'?`,'g'),AMOT=new RegExp(`[${LT}]`,'i');
+const CLIT=/-(?:je|tu|ils?|elles?|on|nous|vous|ce|les?|la|moi|toi|lui|leur|y|en|t)(?=-|$)/g;
+// Les mots d'un vers. Un pronom accroché au verbe par un trait d'union est un mot à part, marqué d'un tiret.
+const decoupe=s=>{const out=[];for(const w of String(s).toLowerCase().replace(/[’ʼ]/g,"'").match(MOTS)||[]){let i=w.search(CLIT);if(i<1){out.push(w);continue}out.push(w.slice(0,i));for(const c of w.slice(i+1).split('-'))out.push('-'+c)}return out};
+const voy=ph=>{let n=0;for(const p of ph)if(VOW.has(p))n++;return n};
+const rn=p=>p==='ɑ'?'a':p==='œ̃'?'ɛ̃':p;
+const sons=p=>toks(N(p)).filter(x=>x!=='‿'&&x!=='|');
+const cleDe=ph=>{let i=ph.length-1;while(i>0&&!VOW.has(ph[i]))i--;return ph.slice(i).map(rn).join('')};
+// Mesure d'un mot : n voyelles prononcées, ni e muets intérieurs (samedi), fe e muet final (1 : -e, élidable ;
+// 2 : -es ou -ent, jamais élidé), v0 début vocalique (h aspiré exclu), k clé de rime.
+function prosodie(t,p){
+  const ph=sons(p),n=voy(ph),last=ph[ph.length-1],s=t.replace(/'$/,'');
+  let ni=0;if(/e/.test(s.slice(1,-1)))ni=Math.max(0,voy(sons(M.g2p(s,{schwa:1})))-voy(sons(M.g2p(s))));
+  const end=/ent$/.test(s)&&last!=='ɑ̃'?2:/es$/.test(s)?2:/e$/.test(s)?1:0;
+  return {t,p:N(p),ph,n,ni,fe:end&&n&&!VOW.has(last)?end:0,v0:ph.length>0&&ELI.has(ph[0])&&!M.hasp(s),k:n?cleDe(ph):''};
+}
+// Index d'une variante, bâti au premier poème : toutes les formes fléchies du lexique (noms et adjectifs au
+// singulier et au pluriel, adverbes, infinitifs), rangées par graphie, par ligne de la table vectorielle et par rime.
+const PIX={};
+function pidx(v){
+  v=v==='qc'?'qc':'fr';if(PIX[v])return PIX[v];
+  const L=LX[v],T=table(v),w=new Map,F=[],byRow=T.rows.map(()=>[]),inf=new Map,yb=[],mw=/[\s-]/;
+  const reg=(t,p,ph,c,g,pl,root,x)=>{const row=T.ix.get(root),f=Object.assign({t,p,ph:ph||sons(p),c,g,pl,r:root,row},x);F.push(f);if(row!==undefined)byRow[row].push(f);else if(c==='y')yb.push(f);if(!w.has(t))w.set(t,f);return f};
+  const pl1=(t,p)=>{const t2=M.pluriel(t);return t2===t?null:[t2,PRON.get(t2)||(t2===t+'s'||t2===t+'x'?p:N(M.g2p(t2)))]};
+  for(const[g,A]of[['m',L.NM],['f',L.NF]])for(const e of A){if(mw.test(e.t))continue;const q=pl1(e.t,e.p);reg(e.t,e.p,e.ph,'n',g,0,e.t,q?undefined:{inv:1});if(q)reg(q[0],q[1],null,'n',g,1,e.t)}
+  const ar=new Map;
+  for(const a of [...L.ADJP,...L.ADJN]){const r=a.m.t,ep=a.m.t===a.f.t,x={pre:a.pre?1:0};if(mw.test(r)||mw.test(a.f.t))continue;if(a.adv)ar.set(M.adverbe(r),r);
+    for(const[g,e]of ep?[['e',a.m]]:[['m',a.m],['f',a.f]]){const q=pl1(e.t,e.p);reg(e.t,e.p,e.ph,'a',g,0,r,q?x:{...x,inv:1});if(q)reg(q[0],q[1],null,'a',g,1,r,x)}}
+  for(const e of L.ADV)reg(e.t,e.p,e.ph,'y',undefined,0,ar.get(e.t)||e.t);
+  for(const e of uniq([...L.VT,...L.VI])){if(mw.test(e.inf))continue;inf.set(e.inf,reg(e.inf,e.p,e.ph,'i',undefined,0,e.inf,{tr:e.tr,e}))}
+  const rk=new Map;for(const f of F){if(mw.test(f.t))continue;const k=f.k=cleDe(f.ph);let a=rk.get(k);if(!a)rk.set(k,a=[]);a.push(f)}
+  return PIX[v]={v,T,w,F,byRow,inf,yb,rk,c:new Map,x:new Map,vf:new Map,der:new Map};
+}
+const pro=f=>f.pr||(f.pr=prosodie(f.t,f.p));
+// Formes conjuguées d'un verbe, sans le pronom : six personnes au présent, à l'imparfait et au futur, troisièmes
+// personnes au passé composé. Les formes d'un seul mot sont retenues avec leur prononciation, pour le compteur.
+const PRO_T=/^(?:j'|je |tu |il |elle |on |nous |vous |ils |elles )/,PRO_P=/^(?:ʒə |ʒ|ty |il |ɛl |ɔ̃n‿|ɔ̃ |nuz‿|nu |vuz‿|vu |ilz‿|ɛlz‿)/;
+function vformes(I,f){
+  let a=I.vf.get(f.t);if(a)return a;a=[];const c=conj(f.e,'m'),vx=VX.get(f.t);
+  if(c)for(const r of c.modes[0].temps){const tm=CTEMPS.indexOf(r.temps);if(tm<0)continue;
+    r.formes.forEach((o,pers)=>{if(!o||tm===3&&pers!==2&&pers!==5)return;
+      const t=o.t.replace(PRO_T,''),p0=N(o.p).replace(PRO_P,''),p=vx?p0.replace(vx[0],vx[1]):p0,ph=sons(p);
+      if(!/^[a-zàâäéèêëîïôöûüùçœæ' -]+$/.test(t))return;
+      a.push({t,p,c:'v',pers,pl:pers>2?1:0,tm,tr:f.tr,r:f.r,row:f.row,neo:f.neo,k:cleDe(ph),inf:f.t});
+      if(!/\s/.test(t)){const x=Object.assign(prosodie(t,p),{src:{c:'v',tr:f.tr,r:f.r,pl:pers>2?1:0}});
+        if(/ent$/.test(t)&&pers===5&&!I.x.has(t+'|6'))I.x.set(t+'|6',x);if(!I.w.has(t)&&!GRAM.has(t)&&!I.x.has(t))I.x.set(t,x)}})}
+  I.vf.set(f.t,a);return a;
+}
+// Mots tirés d'une racine choisie par l'utilisateur : dérivés par les règles, souvent inventés.
+function tires(I,t,row){
+  let a=I.der.get(t);if(a)return a;a=[];const r=I.T.rows[row],cat={nom:'n',adjectif:'adj',verbe:'v'}[r.cat];
+  for(const d of M.derive(t,{cat,genre:r.g})){if(/[\s-]/.test(d.t)||/^(?:pluriel|féminin|archi|super|mini)$/.test(d.f)||I.w.has(d.t))continue;
+    const mk=(t2,c,g,x)=>a.push(Object.assign({t:t2,p:N(M.g2p(t2)),c,g,pl:0,r:t,row,neo:1},x));
+    if(d.cat==='nom')mk(d.t,'n',d.g||M.genreDe(d.t));
+    else if(d.cat==='adjectif'){const f=M.feminin(d.t);if(f===d.t)mk(d.t,'a','e',{pre:0});else{mk(d.t,'a','m',{pre:0});mk(f,'a','f',{pre:0})}}
+    else if(d.cat==='adverbe')mk(d.t,'y')}
+  for(const f of a){f.ph=sons(f.p);f.k=cleDe(f.ph)}
+  I.der.set(t,a);return a;
+}
+// ---------- lecture d'un vers ----------
+const SUJ6=new Set(['ils','elles']),PLEINS=new Set(['temps','fils','femme','pays','monsieur']);
+function verbal(I,t){
+  const s=t.slice(0,-3);if(s.length<2)return false;
+  for(const x of [s,s.replace(/è([^è]*)$/,'e$1'),s.replace(/è([^è]*)$/,'é$1'),s.replace(/(ll|tt|nn)$/,m=>m[0]),s.replace(/oi$/,'oy'),s.replace(/ui$/,'uy')])
+    if(I.inf.has(x+'er')||I.inf.has(x+'re')||I.inf.has(x+'ir'))return true;
+  return /iss$/.test(s)&&I.inf.has(s.slice(0,-3)+'ir');
+}
+const apresPluriel=(I,prev)=>{if(prev==='se'||prev==="s'")return true;const f=I.w.get(prev);return !!f&&(f.c==='n'||f.c==='a')&&f.pl===1};
+// Un mot tel qu'il est écrit : mots-outils, lexique, formes conjuguées déjà vues, élision, puis règles. Le -ent
+// d'un verbe est muet : après « ils » ou « elles », ou si le mot se ramène à un infinitif connu.
+function lire(I,t,prev){
+  const p6=/[^a]ent$/.test(t)&&!GRAM.has(t)&&(SUJ6.has(prev)||!I.w.has(t)&&(I.x.has(t+'|6')||verbal(I,t)||prev!==undefined&&apresPluriel(I,prev))),key=p6?t+'|6':t;
+  let f=I.x.get(key)||I.c.get(key);if(f)return f;
+  if(t[0]==='-'){const b=t.slice(1);if(b==='je'||b==='ce'||b==='t'){const p=b==='je'?'ʒ':b[0];return {t,p,ph:[p],n:0,ni:0,fe:b==='t'?0:1,v0:false,k:''}}return lire(I,b,prev)}
+  const m=t.match(/^([a-z]+)'(.+)$/);let src;
+  if(GRAM.has(t)){f=prosodie(t,GRAM.get(t));if(PLEINS.has(t)&&I.w.has(t))f.src=I.w.get(t)}
+  else if(!p6&&(src=I.w.get(t)))f={...pro(src),src};
+  else if(m&&PELI[m[1]]){const r=lire(I,m[2],prev),pre=PELI[m[1]];f={...r,t,p:pre+r.p,ph:[...sons(pre),...r.ph],v0:false,el:m[1]+"'"}}
+  else if(/^[a-z]+'$/.test(t)&&PELI[t.slice(0,-1)])f=prosodie(t,PELI[t.slice(0,-1)]);
+  else f=prosodie(t,M.g2p(t.replace(/'/g,''),p6?{p6:1}:{}));
+  if(I.c.size>20000)I.c.clear();
+  I.c.set(key,f);return f;
+}
+const ligne=(I,s)=>{const ts=decoupe(s),W=[];for(let i=0;i<ts.length;i++)W.push(lire(I,ts[i],ts[i-1]));return W};
+// Compte d'un vers. cum : le compte après chaque mot, négatif si sa dernière syllabe comptée est un e muet.
+function mesure(Wd,oral){
+  let n=0;const cum=[];
+  for(let i=0;i<Wd.length;i++){const f=Wd[i],nx=Wd[i+1];let k=f.n,e=0;
+    if(!oral){k+=f.ni;if(nx&&(f.fe===2||f.fe===1&&!nx.v0)){k++;e=1}}
+    n+=k;cum.push(e?-n:n)}
+  return {n,cum};
+}
+const dernier=Wd=>{let j=Wd.length-1;while(j>0&&!Wd[j].n)j--;return Wd[j]};
+// Racine du mot de la rime : deux formes d'un même mot (astre, astres) ne font pas une rime.
+const racine=f=>f.src&&(f.src.r||f.src.t)||f.t.replace(/^[a-z]+'/,'');
+const commun=(a,b)=>{let n=0;while(n<a.length&&n<b.length&&rn(a[a.length-1-n])===rn(b[b.length-1-n]))n++;return n};
+// ---------- formes ----------
+const FORMES=[{id:'libre',nom:'Forme libre',ouvert:1},{id:'haiku',nom:'Haïku',syl:[5,7,5],oral:1},{id:'tanka',nom:'Tanka',syl:[5,7,5,7,7],oral:1},
+  {id:'distique',nom:'Distique',schema:'AA'},{id:'croise',nom:'Quatrain à rimes croisées',schema:'ABAB'},{id:'embrasse',nom:'Quatrain à rimes embrassées',schema:'ABBA'},
+  {id:'plates',nom:'Rimes plates',schema:'AABB',ouvert:1},{id:'alexandrins',nom:'Alexandrins à rimes plates',schema:'AABB',ouvert:1,metre:12},
+  {id:'tierce',nom:'Tierce rime',ouvert:1,r:i=>(i%3===1?1:0)+Math.floor(i/3),str:3},{id:'sonnet',nom:'Sonnet',schema:'ABBA ABBA CCD EED',metre:12},{id:'mesure',nom:'Sur mesure'}];
+const METRES=[[0,'Libre'],[12,'Alexandrin'],[10,'Décasyllabe'],[8,'Octosyllabe'],[7,'Heptasyllabe'],[6,'Hexasyllabe'],[5,'Pentasyllabe'],[4,'Tétrasyllabe']];
+// Trame d'un poème : pour chaque vers, n syllabes visées (0 : libre), r lettre de rime ('' : aucune), br début de strophe.
+function trame(o,nv){
+  const f=FORMES.find(x=>x.id===o.forme)||FORMES[0];let syl=f.syl,sch=f.schema||'',ouvert=f.ouvert;
+  if(f.id==='mesure'){syl=(String(o.syllabes||'').match(/\d+/g)||[]).map(Number).filter(n=>n>0&&n<25);if(!syl.length)syl=null;sch=String(o.schema||'').toUpperCase().replace(/[^A-Z ]/g,'').trim();ouvert=!sch&&!syl}
+  const metre=syl?0:o.metre===undefined||o.metre===null||o.metre===''?f.metre||0:Math.max(0,Math.min(24,+o.metre||0));
+  const grp=sch?sch.split(/\s+/):[],lt=grp.join(''),nd=new Set(lt).size,deb=new Set;let k=0;for(const g of grp){deb.add(k);k+=g.length}
+  const fixe=ouvert?0:lt.length||(syl?syl.length:0),total=fixe||nv+1,P=[];
+  for(let i=0;i<total;i++){let r='';
+    if(f.r)r=String.fromCharCode(65+f.r(i)%26);
+    else if(lt){const c=Math.floor(i/lt.length),ch=lt.charCodeAt(i%lt.length)-65;r=String.fromCharCode(65+(ch+c*nd)%26)}
+    P.push({n:syl?syl[i%syl.length]:metre,r,br:i>0&&(f.str?i%f.str===0:lt?deb.has(i%lt.length)&&(grp.length>1||i%lt.length===0&&ouvert):false)})}
+  return {f,P,fixe,metre,oral:o.compte?o.compte==='oral':!!f.oral};
+}
+// Analyse d'un texte : une entrée par ligne tapée ; i numéro du vers (−1 : ligne vide), n syllabes, cible, ok,
+// lettre et état de la rime ('' première de sa lettre, ok, meme : même mot, non), riche : sons communs en fin de
+// mot, cesure (alexandrin : coupe après la sixième syllabe), fem : fin en e muet.
+function analyse(o={}){
+  const I=pidx(o.v),L=String(o.texte||'').split('\n').map(t=>({t,i:-1})),V=L.filter(l=>AMOT.test(l.t));V.forEach((l,i)=>l.i=i);
+  const tr=trame(o,V.length),ref=new Map;
+  for(const l of V){const Wd=ligne(I,l.t),m=mesure(Wd,tr.oral),sp=tr.P[l.i]||{n:0,r:''},lw=dernier(Wd);
+    Object.assign(l,{n:m.n,cible:sp.n,ok:sp.n?m.n===sp.n:null,trop:tr.fixe>0&&l.i>=tr.fixe,mots:Wd.map(f=>({t:f.t,p:f.p})),fem:lw.fe>0,cle:lw.k,fin:racine(lw),mot:lw.t,lettre:sp.r,rime:'',riche:0,cesure:sp.n===12?m.cum.slice(0,-1).includes(6):null,br:!!sp.br});
+    Object.defineProperty(l,'ph',{value:lw.ph,enumerable:false});
+    if(sp.r&&l.cle){const r=ref.get(sp.r);if(!r)ref.set(sp.r,l);else if(r.cle===l.cle){l.rime=r.fin===l.fin?'meme':'ok';l.riche=commun(r.ph,l.ph)}else l.rime='non'}}
+  if(!tr.P.some(p=>p.r)){const nb=new Map;for(const l of V)if(l.cle)nb.set(l.cle,(nb.get(l.cle)||0)+1);const lt=new Map;
+    for(const l of V)if(nb.get(l.cle)>1){if(!lt.has(l.cle))lt.set(l.cle,String.fromCharCode(97+lt.size%26));l.lettre=lt.get(l.cle)}}
+  const faux=V.filter(l=>l.ok===false||l.rime==='non'||l.trop).length;
+  return {v:I.v,forme:tr.f.id,oral:tr.oral,metre:tr.metre,fixe:tr.fixe,vers:V.length,lignes:L,trame:tr.P.map(p=>({...p})),complet:tr.fixe>0&&V.length>=tr.fixe,faux};
+}
+// ---------- grammaire de poche ----------
+const DETS={le:{g:'m',pl:0,cv:'c'},la:{g:'f',pl:0,cv:'c'},"l'":{g:'',pl:0,cv:'v'},les:{g:'',pl:1},des:{g:'',pl:1},ces:{g:'',pl:1},mes:{g:'',pl:1},tes:{g:'',pl:1},ses:{g:'',pl:1},nos:{g:'',pl:1},vos:{g:'',pl:1},leurs:{g:'',pl:1},aux:{g:'',pl:1},quelques:{g:'',pl:1},plusieurs:{g:'',pl:1},
+  un:{g:'m',pl:0},une:{g:'f',pl:0},ce:{g:'m',pl:0,cv:'c'},cet:{g:'m',pl:0,cv:'v'},cette:{g:'f',pl:0},mon:{g:'m',pl:0,fv:1},ton:{g:'m',pl:0,fv:1},son:{g:'m',pl:0,fv:1},ma:{g:'f',pl:0,cv:'c'},ta:{g:'f',pl:0,cv:'c'},sa:{g:'f',pl:0,cv:'c'},
+  notre:{g:'',pl:0},votre:{g:'',pl:0},leur:{g:'',pl:0},chaque:{g:'',pl:0},du:{g:'m',pl:0,cv:'c'},au:{g:'m',pl:0,cv:'c'}};
+const PREPX=new Set('sur sous dans avec sans vers pour chez contre derrière devant par entre parmi depuis pendant dès'.split(' '));
+const SUJ={je:0,tu:1,il:2,elle:2,on:2,nous:3,vous:4,ils:5,elles:5},CONJ_=new Set('et ou mais puis car comme quand lorsque si où donc or ni que'.split(' '));
+const ETRE={est:0,sont:1,était:0,étaient:1,sera:0,seront:1,semble:0,semblent:1,devient:0,deviennent:1,reste:0,restent:1};
+const LOC=['dans','sur','sous','vers','sans','avec','contre','devant','près de','loin de','autour de','à','par','pour'];
+const POS=['m','t','s'];
+// Déterminant d'un nom : 0 défini, 1 indéfini, 2 démonstratif, 3 à 5 possessifs.
+const detT=(k,g,pl,v0)=>k===0?(pl?'les ':v0?"l'":g==='m'?'le ':'la '):k===1?(pl?'des ':g==='m'?'un ':'une '):k===2?(pl?'ces ':g==='m'?(v0?'cet ':'ce '):'cette '):pl?POS[k-3]+'es ':g==='m'||v0?POS[k-3]+'on ':POS[k-3]+'a ';
+const dk=R=>{const r=R();return r<.56?0:r<.86?1:r<.92?2:r<.94?3:r<.96?4:5};
+const gn=(f,k)=>detT(k,f.g,f.pl,pro(f).v0)+f.t;
+// Groupe prépositionnel, contractions comprises : du, des, d', au, aux.
+function gp(pr,k,f){
+  const v0=pro(f).v0,d=detT(k,f.g,f.pl,v0);
+  if(/(?:^| )de$/.test(pr)){const b=pr.slice(0,-2);
+    if(d==='le ')return b+'du '+f.t;if(d==='les ')return b+'des '+f.t;if(d==='des ')return b+(v0?"d'":'de ')+f.t;if(d[0]==='u')return b+"d'"+d+f.t}
+  if(pr==='à'){if(d==='le ')return 'au '+f.t;if(d==='les ')return 'aux '+f.t}
+  return pr+' '+d+f.t;
+}
+const okN=(f,D)=>(D.pl?f.pl||f.inv:!f.pl)&&(!D.g||f.g===D.g||D.fv&&f.g==='f'&&pro(f).v0)&&(D.fv&&f.g==='f'?pro(f).v0:D.cv==='c'?!pro(f).v0:D.cv==='v'?pro(f).v0:true);
+const okA=(f,g,pl)=>(f.g==='e'||!g||f.g===g)&&(pl?f.pl||f.inv:!f.pl);
+// Infinitif connu d'une forme conjuguée, par ses terminaisons régulières ; undefined sinon.
+function verbeDe(I,t){
+  if(t.length<3)return;
+  for(const[re,fin] of [[/$/,'r'],[/(?:es?|ent|ons|ez|ais|ait|aient|as?|era|eront|é|ée|és|ées|ant)$/,'er'],[/(?:is|it|issent|issait|issaient|ira|iront|issant|ie?s?)$/,'ir'],[/(?:s|t|ent|ait|aient|ra|ront|us?|ues?|ant|ds?)$/,'re']]){
+    const x=t.replace(re,fin),f=x!==t?I.inf.get(x):undefined;if(f)return f}
+}
+// État du vers en cours : ce que le dernier mot laisse attendre, le dernier nom (accords) et le sujet.
+function etat(S){
+  const I=S.I;let st={s:'debut'},noun=null,subj=null,vu=0;
+  for(const f of S.W0){const t=f.t,b=f.el?t.slice(f.el.length):t,src=f.src;
+    if(!f.el&&DETS[t]){st={s:'det',d:DETS[t]};continue}
+    if(/^[a-z]+'$/.test(t)){st=t==="l'"?{s:'det',d:DETS["l'"]}:t==="d'"?{s:'prep',pk:'dv'}:t==="j'"?{s:'suj',pers:0,v:1}:t==="qu'"?{s:'conj'}:{s:'suj',pers:subj&&subj.pl?5:2,v:1};continue}
+    if(PREPX.has(t)){st={s:'prep',pk:'x'};continue}
+    if(t==='de'){st={s:'prep',pk:'de'};continue}
+    if(t==='à'){st={s:'prep',pk:'a'};continue}
+    if(SUJ[t]!==undefined){subj={pl:SUJ[t]>2?1:0,g:/^elle/.test(t)?'f':'m'};st={s:'suj',pers:SUJ[t]};continue}
+    if(t==='qui'){st={s:'suj',pers:noun&&noun.pl?5:2};if(noun)subj=noun;continue}
+    if(ETRE[t]!==undefined&&!(src&&src.c==='n'&&st.s==='det')){vu=1;st={s:'etre'};continue}
+    if(t==='ne'||t==='se'){st={s:'suj',pers:subj&&subj.pl?5:2};continue}
+    if(CONJ_.has(t)){st={s:'conj'};continue}
+    if(t==='pas'||t==='plus'||t==='très'||t==='bien'||t==='trop')continue;
+    if(src&&src.c==='n'&&(st.s==='nom'||st.s==='adj')&&!f.el){const vi=verbeDe(I,b);if(vi){vu=1;st={s:'verbe',tr:vi.tr};continue}}
+    if(src&&src.c==='n'&&!(st.s==='suj')){noun={g:src.g,pl:src.pl||(src.inv&&st.s==='det'&&st.d.pl?1:0)};if(f.el==="l'"||st.s==='det'||st.s==='debut'||st.s==='conj'||st.s==='prep'||st.s==='verbe'||st.s==='adv'||st.s==='autre'){if(!subj&&!vu&&st.s!=='prep')subj=noun}st={s:'nom'};continue}
+    if(src&&src.c==='a'){st=st.s==='det'&&src.pre?{s:'det',d:{g:st.d.g,pl:st.d.pl,fv:st.d.fv},adj:1}:st.s==='etre'||st.s==='nom'||st.s==='adj'?{s:'adj'}:{s:'adj'};continue}
+    if(src&&src.c==='y'||/ment$/.test(b)&&!src){st={s:'adv',tr:st.tr};continue}
+    if(src&&(src.c==='i'||src.c==='v')){vu=1;st={s:'verbe',tr:src.tr};continue}
+    const vi=verbeDe(I,b);if(vi){vu=1;st={s:'verbe',tr:vi.tr};continue}
+    if(t==='a'||t==='ont'||t==='avait'||t==='avaient'){vu=1;st={s:'verbe',tr:1};continue}
+    st={s:'autre'}}
+  return {...st,noun,subj,vu};
+}
+// ---------- préparation d'une suggestion ----------
+// Le contexte de sens additionne le thème, les mots ou racines choisis et le texte déjà écrit ; chaque ligne de la
+// table vectorielle reçoit sa proximité, relevée pour une racine choisie, abaissée pour un mot déjà employé.
+function etude(o){
+  const I=pidx(o.v),v=I.v,txt=String(o.texte||''),src=txt.split('\n'),cur=src[src.length-1].replace(/\s+$/,''),A=analyse(o);
+  let iv=0;for(let i=0;i<src.length-1;i++)if(AMOT.test(src[i]))iv++;
+  const tr=trame(o,iv+1),sp=tr.P[iv];if(!sp)return {fini:true,A,iv};
+  const W0=ligne(I,cur),n0=mesure(W0,tr.oral).n,deja=new Set;let cle='',modele='';
+  if(sp.r)for(const l of A.lignes)if(l.i>=0&&l.i<iv&&l.lettre===sp.r&&l.cle){if(!cle){cle=l.cle;modele=l.mot}deja.add(l.fin)}
+  const d=new Float32Array(NCH);let any=0;const add=(x,wt)=>{if(x){for(let j=0;j<NCH;j++)d[j]+=wt*x[j];any=1}};
+  if(o.theme)add(vec({champ:o.theme},v),2);for(const m of o.mots||[])add(vec(String(m),v),1.5);add(vec(txt,v),1);
+  const cx=any?norme(d):null,T=I.T,rows=T.rows,nr=rows.length,b=new Float32Array(nr),R=rng(((o.seed|0)+1)*7919+iv*31+W0.length);
+  const ch=new Set,util=new Set;for(const m of o.mots||[]){const l=lemme(m,v);ch.add(l!==null?l:String(m).toLowerCase().trim())}
+  for(const x of decoupe(txt)){const l=lemme(x,v);if(l!==null)util.add(l)}
+  const idx={nom:[],adjectif:[],verbe:[]};
+  for(let i=0,k=0;i<nr;i++,k+=NCH){let t=0;if(cx)for(let j=0;j<NCH;j++)t+=cx[j]*T.m[k+j];b[i]=t+(ch.has(rows[i].t)?.6:0)-(util.has(rows[i].t)?.7:0)+.12*R();idx[rows[i].cat].push(i)}
+  const val=f=>(f.row!==undefined?b[f.row]:.05)-(f.neo?.15:0),parVal=(x,y)=>val(y)-val(x),P={n:[],a:[],y:[],i:[]};
+  const top=(cat,k)=>idx[cat].sort((x,y)=>b[y]-b[x]).slice(0,k);
+  for(const i of [...top('nom',240),...top('adjectif',140),...top('verbe',90)])for(const f of I.byRow[i])P[f.c].push(f);
+  P.y.push(...I.yb.filter(f=>!/[\s-]/.test(f.t)));
+  const neo=[];for(const t of ch){const i=T.ix.get(t);if(i!==undefined)for(const f of tires(I,t,i)){P[f.c].push(f);neo.push(f)}}
+  for(const c in P)P[c].sort(parVal);
+  let rf=null;const rimes=c=>{if(!rf){rf={n:[],a:[],y:[],i:[]};for(const f of [...(I.rk.get(cle)||[]),...neo.filter(f=>f.k===cle)])rf[f.c].push(f);for(const k in rf)rf[k].sort(parVal)}return rf[c]};
+  return {I,v,o,A,tr,sp,iv,cur,W0,n0,cible:sp.n,cle,modele,deja,P,val,R,oral:tr.oral,rimes};
+}
+// Mesure du vers en cours, prolongé d'un texte.
+function essai(S,t){
+  const Wd=S.W0.slice(),ts=decoupe(t);let pv=S.W0.length?S.W0[S.W0.length-1].t:undefined;
+  for(const x of ts){Wd.push(lire(S.I,x,pv));pv=x}
+  const m=mesure(Wd,S.oral);return {n:m.n,cum:m.cum,der:dernier(Wd)};
+}
+const colle=(a,t)=>{a=String(a||'');if(!a||/\n$/.test(a))return a+t;const b=a.replace(/[ \t]+$/,'');return /['’]$/.test(b)||t[0]===','?b+t:b+' '+t};
+// Options d'une case de la grammaire. fin : les têtes viennent des mots qui riment, et toutes les variantes de
+// déterminant et de préposition sont essayées ; un : une seule option, tirée parmi les mieux placées.
+// N, O groupe nominal · n nom nu après un déterminant · o nom après « de » ou « à » · A adjectif · a adjectif avant
+// le nom · B et + adjectif · V, T, W verbe intransitif, transitif, l'un ou l'autre · R préposition + groupe ·
+// G de + groupe · C comme + groupe · E et + groupe · Q qui + verbe · Y adverbe · I pour ou sans + infinitif.
+function options(S,ty,cx,fin,un){
+  const {I,R}=S,out=[],H=c=>fin?S.rimes(c):S.P[c];
+  const tete=(L,ok)=>{if(!un)return ok?L.filter(ok):L;for(let q=0;q<8;q++){const f=L[Math.floor(Math.min(L.length,60)*Math.pow(R(),1.8))];if(f&&(!ok||ok(f)))return [f]}return []};
+  const dets=()=>fin&&!un?[0,1,2,5]:[dk(R)],nomc=(f,sub)=>{const n={g:f.g,pl:f.pl?1:0};return {noun:n,subj:sub&&!cx.subj&&!cx.vu?n:cx.subj}};
+  const lim=(L,n)=>un?L:L.slice(0,n);
+  if(ty==='N'||ty==='O'||ty==='C'||ty==='E'){const pre=ty==='C'?'comme ':ty==='E'?'et ':'';
+    for(const f of lim(tete(H('n')),fin?70:ty==='N'||ty==='O'?90:14))for(const k of dets())out.push({t:pre+gn(f,k),f,nx:nomc(f,ty==='N')})}
+  else if(ty==='n'){const D=cx.d;for(const f of lim(tete(H('n'),f=>okN(f,D)),90))out.push({t:f.t,f,nx:nomc(f,1)})}
+  else if(ty==='a'){const D=cx.d;for(const f of lim(tete(H('a'),f=>f.pre&&okA(f,D.g,D.pl)&&(D.cv==='c'?!pro(f).v0:D.cv==='v'?pro(f).v0:true)&&!/^(?:beau|nouveau|vieux|fou|mou)$/.test(f.t)),24))out.push({t:f.t,f,nx:{d:{g:D.g,pl:D.pl,fv:D.fv},s:'det'}})}
+  else if(ty==='o'){const k0=cx.pk;
+    for(const f of lim(tete(H('n')),fin?70:60)){const v0=pro(f).v0;
+      if(k0==='dv'){if(v0&&!f.pl)out.push({t:f.t,f,nx:nomc(f)});else if(!f.pl)out.push({t:detT(1,f.g,0,v0)+f.t,f,nx:nomc(f)})}
+      else{if(k0==='de'&&!v0)out.push({t:f.t,f,nx:nomc(f)});for(const k of fin&&!un?[0,2,5]:[R()<.6?0:R()<.5?2:5]){const d=detT(k,f.g,f.pl,v0);if(d!=='le '&&d!=='les ')out.push({t:d+f.t,f,nx:nomc(f)})}}}}
+  else if(ty==='A'||ty==='B'){const n=ty==='A'&&cx.s==='etre'?cx.subj||cx.noun:cx.noun,pre=ty==='B'?'et ':'';
+    for(const f of lim(tete(H('a'),f=>!f.pre&&okA(f,n?n.g:'m',n?n.pl:0)),fin?70:50))out.push({t:pre+f.t,f,nx:{}})}
+  else if(ty==='V'||ty==='T'||ty==='W'||ty==='Q'){const sj=ty==='Q'?cx.noun:cx.subj||cx.noun,pers=ty!=='Q'&&cx.pers!==undefined?cx.pers:sj&&sj.pl?5:2,pre=ty==='Q'?'qui ':'';
+    const vs=tete(S.P.i,ty==='V'||ty==='Q'?f=>!f.tr:ty==='T'?f=>f.tr:null);
+    for(const f of lim(vs,fin?90:ty==='Q'?16:60)){const fs=vformes(I,f).filter(x=>x.pers===pers&&(!cx.v||/^[aeéèêiîoôuhy]/.test(x.t)===true)&&(cx.v||cx.pers!==0||!/^[aeéèêiîoôuhy]/.test(x.t)));
+      if(fin&&!un){for(const x of fs)if(x.k===S.cle)out.push({t:pre+x.t,f:x,nx:{tr:f.tr,vu:1}})}
+      else if(un){const r=R(),tm=r<.6?0:r<.8?1:r<.92?2:3,x=fs.find(x=>x.tm===tm)||fs[0];if(x)out.push({t:pre+x.t,f:x,nx:{tr:f.tr,vu:1}})}
+      else for(const x of fs)out.push({t:pre+x.t,f:x,sc:S.val(f)-[0,.06,.08,.1][x.tm],nx:{tr:f.tr,vu:1}})}}
+  else if(ty==='R'||ty==='G'){const prs=ty==='G'?['de']:LOC;
+    for(const f of lim(tete(H('n')),fin?40:ty==='G'?24:36))for(const pr of fin&&!un?prs:[prs[Math.floor(R()*prs.length)]])for(const k of fin&&!un?[0,1,5]:[dk(R)])out.push({t:gp(pr,k,f),f,nx:nomc(f)})}
+  else if(ty==='Y'){for(const f of lim(tete(H('y'),f=>!/[\s-]/.test(f.t)),fin?60:30))out.push({t:f.t,f,nx:{}})}
+  else if(ty==='I'){for(const f of lim(tete(H('i')),fin?60:16))out.push({t:(R()<.6?'pour ':'sans ')+f.t,f,nx:{tr:f.tr,vu:1}})}
+  for(const x of out)if(x.sc===undefined)x.sc=S.val(x.f);
+  return out;
+}
+const TYPES={debut:'N R',conj:'N R',autre:'N R W',det:'n a',nom:'A W R G Q C E',adj:'W R B C',verbe:'Y R C I',adv:'R C',prep:'O',suj:'W',etre:'A'};
+const OUTILS={debut:'le la les un une des il elle on dans sur sous quand comme et ô',conj:'le la les un une des il elle on',autre:'le la les un une et dans sur qui',det:'',nom:'qui et de du des comme dans sur sous sans vers est sont',
+  adj:'et qui comme dans sur sous vers',verbe:'le la les un une des et comme dans sur sous vers sans',adv:'et comme dans sur sous vers',prep:'le la les un une des ce cette mon ma',suj:'ne',etre:'très si plus'};
+const types=E=>{let t=(E.s==='prep'&&E.pk!=='x'?'o':TYPES[E.s]||'N R').split(' ');if(E.s==='verbe'||E.s==='adv'){if(E.tr)t=['O',...t]}if((E.s==='nom'||E.s==='adj')&&E.vu)t=t.filter(x=>x!=='W');return t};
+// Suggestions pour la suite du vers en cours. fin : ce qui termine le vers à la mesure, et à la rime s'il y en a
+// une ; suite : ce qui le prolonge sans le dépasser ; outils : mots-outils.
+function suggere(o={}){
+  const S=etude(o);if(S.fini)return {fini:true,vers:S.iv,total:S.A.fixe,fin:[],suite:[],outils:[]};
+  const E_=etat(S),ts=types(E_),k=Object.assign({fin:10,suite:16,outils:10},o.k),C=[];
+  for(const ty of ts)for(const x of options(S,ty,E_,false)){x.ty=ty;C.push(x)}
+  if(S.cle&&S.cible)for(const ty of ts)for(const x of options(S,ty,E_,true)){x.ty=ty;C.push(x)}
+  const fin=[],suite=[],vu=new Set;
+  for(const x of C){if(vu.has(x.t))continue;vu.add(x.t);const m=essai(S,x.t);let sc=x.sc;
+    if(S.cible){if(m.n>S.cible)continue;
+      if(m.n===S.cible){if(S.cle){if(m.der.k!==S.cle)continue;if(S.deja.has(racine(m.der)))sc-=1}else if(S.sp.r)sc+=fournie(S.I,m.der.k)<besoinRime(S)?-.6:Math.min(.15,(S.I.rk.get(m.der.k)||[]).length/200);fin.push({t:x.t,n:m.n,sc,r:x.f.r,ty:x.ty,neo:!!x.f.neo});continue}}
+    suite.push({t:x.t,n:m.n,sc,r:x.f.r,ty:x.ty,neo:!!x.f.neo})}
+  // Les meilleures de chaque type de case à tour de rôle, une seule par racine : la liste reste variée.
+  const tri=(L,n)=>{L.sort((a,b)=>b.sc-a.sc);const par=new Map;for(const x of L){let a=par.get(x.ty);if(!a)par.set(x.ty,a=[]);a.push(x)}
+    const r=new Set,out=[],files=[...par.values()];for(let tour=0;out.length<n&&files.some(a=>a.length);tour++)for(const a of files){let x;while((x=a.shift())&&r.has(x.r));if(!x)continue;r.add(x.r);out.push({t:x.t,n:x.n,neo:x.neo});if(out.length>=n)break}return out};
+  const outils=[];for(const t of (OUTILS[E_.s]||'').split(' ').filter(Boolean)){const m=essai(S,t);if(!S.cible||m.n<S.cible)outils.push({t,n:m.n})}
+  return {fini:false,vers:S.iv+1,total:S.tr.fixe,cible:S.cible,n:S.n0,reste:S.cible?S.cible-S.n0:null,lettre:S.sp.r,cle:S.cle,modele:S.modele,strophe:!!(S.tr.P[S.iv+1]&&S.tr.P[S.iv+1].br),etat:E_.s,fin:tri(fin,k.fin),suite:tri(suite,k.suite),outils:outils.slice(0,k.outils)};
+}
+// Nombre de racines distinctes qui portent une rime, et nombre qu'il en faut pour tenir tous les vers d'une même lettre.
+const fournie=(I,k)=>{const C=I.rn||(I.rn=new Map);let n=C.get(k);if(n===undefined){n=new Set((I.rk.get(k)||[]).map(racine)).size;C.set(k,n)}return n};
+const besoinRime=S=>4+4*Math.min(4,S.tr.P.filter(p=>p.r===S.sp.r).length);
+// ---------- vers entiers ----------
+const POIDS={N:3,n:2,O:3,o:2.5,A:2.5,B:3.5,V:2.5,T:2.5,W:2.5,R:4,G:3.5,C:4,E:4,Q:3.5,Y:3,I:3.5,',':0};
+const DEB='N V|N A V|N V R|N T O|N T O A|N A T O|N G V|N V C|N Q|N Q R|N A R|N G|N A|N E|R , N V|N V Y|N T O R|N G T O|N V R G|N A V R|N G A|N T O G|R , N T O|N A V C|N G V R';
+const GAB={debut:DEB,conj:DEB,autre:DEB,det:'n|n V|n A|n A V|n V R|n T O|n G|n R|n Q|n G V|n A R|n T O A|n V C|n A T O|n G T O|n V R G',
+  nom:'V|A|A V|V R|T O|T O A|G|G V|R|Q|Q R|V C|V Y|E|A R|T O R|G A|V R G|T O G|A T O|G T O|A V R',adj:'V|V R|T O|R|V Y|V C|B|T O A|V R G|R G|T O R|T O G',
+  verbe:'R|Y|C|Y R|R G|R E|R A|I|Y C',verbet:'O|O A|O R|O G|O Q|O C|O A R|O G A|O R G',adv:'R|C|R G|R A',prep:'O|O A|O G|O Q|O , N V|O G A|O A G',prepo:'o|o A|o G|o Q|o A G',
+  suj:'V|V R|T O|V Y|T O A|V C|T O R|V R G|T O G|V R A',etre:'A|A R|A C|A B|A R G'};
+// Vers entiers : des gabarits de cases remplies de gauche à droite ; la dernière case est choisie parmi les mots
+// qui tombent juste sur la mesure, et sur la rime attendue. Sans mesure imposée, la longueur est tirée au sort.
+function vers(o={}){
+  const S=etude(o);if(S.fini)return [];
+  const E0=etat(S),R=S.R,k=o.k||4,res=new Map,fins=new Map;
+  // Un vers qui ouvre une rime la choisit assez fournie pour les vers qui devront lui répondre.
+  const besoin=!S.cle&&S.sp.r?besoinRime(S):0;
+  const cle=E0.s==='prep'&&E0.pk!=='x'?'prepo':E0.s==='verbe'&&E0.tr?'verbet':E0.s;
+  let G=(GAB[cle]||DEB).split('|').map(g=>g.split(' '));if((E0.s==='nom'||E0.s==='adj')&&E0.vu)G=G.filter(g=>!/[VTW]/.test(g[0]));if(!G.length)G=[['R'],['C'],['E']];
+  const pds=G.map(g=>g.reduce((a,x)=>a+POIDS[x],0));
+  const max=o.essais||400;
+  for(let e=0;e<max&&res.size<k*3;e++){
+    const cible=S.cible||S.n0+4+Math.floor(R()*5),reste=cible-S.n0;if(reste<1)break;
+    let tot=0;const w=pds.map(p=>{const x=Math.exp(-Math.abs(p-reste)/1.2);tot+=x;return x});let r=R()*tot,gi=0;while(gi<w.length-1&&(r-=w[gi])>0)gi++;
+    const g=G[gi];let cx={...E0},t='',sc=0,nb=0,ok=true,r0='';const rac=new Set;
+    for(let j=0;j<g.length&&ok;j++){const ty=g[j];if(ty===','){t+=',';continue}
+      const dern=j===g.length-1,add=x=>{if(!nb)r0=x.f.r;t=t?t+' '+x.t:x.t;cx={...cx,pers:undefined,v:undefined,...x.nx,s:x.nx.s||'x'};sc+=x.sc;nb++;if(rac.has(x.f.r))sc-=.6;rac.add(x.f.r)};
+      if(!dern){let x;for(let q=0;q<4&&(!x||rac.has(x.f.r));q++)x=options(S,ty,cx,false,true)[0];if(!x||rac.has(x.f.r)){ok=false;break}add(x);if(essai(S,t).n>=cible)ok=false;continue}
+      const L=options(S,ty,cx,!!(S.cle&&S.cible)),bons=[];
+      for(const x of L){if(rac.has(x.f.r))continue;const tt=t?t+' '+x.t:x.t,m=essai(S,tt);if(m.n!==cible)continue;if(cible===12&&e<max*.6&&!m.cum.slice(0,-1).includes(6))continue;if(S.cle&&m.der.k!==S.cle)continue;if(S.cle&&S.deja.has(racine(m.der)))continue;if(besoin&&e<max*.8&&fournie(S.I,m.der.k)<besoin)continue;bons.push([x,m])}
+      if(!bons.length){ok=false;break}
+      const nf=y=>y[0].sc-.5*(fins.get(racine(y[1].der))||0);bons.sort((a,b)=>nf(b)-nf(a));const[x,m]=bons[Math.floor(Math.min(bons.length,12)*Math.pow(R(),1.6))];add(x);
+      const ces=cible===12?m.cum.slice(0,-1).includes(6):null,full=colle(S.cur,t),rf=racine(m.der);
+      if(!res.has(full)){fins.set(rf,(fins.get(rf)||0)+1);res.set(full,{rf,t,vers:full,n:m.n,cesure:ces,strophe:!!(S.tr.P[S.iv+1]&&S.tr.P[S.iv+1].br),r0,sc:sc/nb+(ces?.25:0)+Math.min(.1,nb*.02)})}}
+  }
+  // Les mieux notés, en évitant deux vers qui commencent ou finissent par la même racine.
+  const tous_=[...res.values()].sort((a,b)=>b.sc-a.sc),pris=[],vus=new Set,vuf=new Set;
+  for(const x of tous_)if(pris.length<k&&!vus.has(x.r0)&&!vuf.has(x.rf)){vus.add(x.r0);vuf.add(x.rf);pris.push(x)}
+  for(const x of tous_)if(pris.length<k&&!pris.includes(x)&&!vuf.has(x.rf)){vuf.add(x.rf);pris.push(x)}
+  for(const x of tous_)if(pris.length<k&&!pris.includes(x))pris.push(x);
+  return pris.map(({sc,r0,rf,...x})=>x);
+}
+return {FORMES:FORMES.map(f=>({id:f.id,nom:f.nom,metre:f.metre||0,fixe:!!f.syl,oral:!!f.oral})),METRES,analyse,suggere,vers,colle,dire:(t,v)=>ligne(pidx(v),t).map(f=>f.p).join(' ')};
+})();
 // Métamot reproductible par germe : adjectifs et noms choisis pour les sons visés, agglutinés puis conjugués.
 function metamot({groups=[],seed=1,v='fr',adj=3}={}){
   const L=LX[v==='qc'?'qc':'fr'],T=new Set(groups.flat().map(N));
@@ -1602,5 +1925,5 @@ function metamot({groups=[],seed=1,v='fr',adj=3}={}){
 }
 const conjugue=(inf,o={})=>qcConj(M.conjugue(inf,o),o.v);
 
-return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,compte,derives,sem,ALLV,DET,PREPS,mapVar,QC,ipa,mot,metamot,conjugue,M};
+return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,compte,derives,sem,poeme,ALLV,DET,PREPS,mapVar,QC,ipa,mot,metamot,conjugue,M};
 });

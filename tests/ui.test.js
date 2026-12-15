@@ -179,6 +179,66 @@ const scenario = async () => {
   if ($('#mots').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Mots plus large que la page');
   $('#mset').click();
   if (!shown('#p-vir') || shown('#p-mots') || location.hash !== '') f.push('retour à l’onglet Virelangues : ' + location.hash);
+  // Poèmes : troisième onglet ; syllabes comptées, rimes jugées, propositions qui tombent juste, texte gardé.
+  $('#t-poemes').click();
+  if (shown('#p-vir') || shown('#p-mots') || !shown('#p-poemes') || !shown('#pt')) f.push('onglet Poèmes non affiché');
+  if (location.hash !== '#poemes' || $('#t-poemes').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Poèmes : ' + location.hash);
+  if (!/Québec/.test($('#pctx').textContent)) f.push('variante absente de l’onglet Poèmes : ' + $('#pctx').textContent);
+  const ecris = s => { const a = $('#pt'); a.value = s; a.dispatchEvent(new Event('input', { bubbles: true })); };
+  const etat = () => $('#pst').textContent, lignes = () => [...document.querySelectorAll('#pl li')].map(li => li.textContent);
+  const quatrain = 'Heureux qui, comme Ulysse, a fait un beau voyage,\nOu comme cestuy-là qui conquit la toison,\nEt puis est retourné, plein d\'usage et raison,\nVivre entre ses parents le reste de son âge !\n';
+  if ($('#pf').options.length < 10 || $('#pth').options.length < 30) f.push('formes ou thèmes absents : ' + $('#pf').options.length + ', ' + $('#pth').options.length);
+  set('#pf', 'sonnet');
+  if ($('#pm').value !== '12' || !shown('#pmb') || shown('#psb')) f.push('réglages du sonnet : mètre ' + $('#pm').value);
+  ecris(quatrain);
+  if (!await until(() => /Vers 5 sur 14/.test(etat()) && /rime A, avec « voyage »/.test(etat()))) f.push('état du sonnet : ' + etat());
+  let li = lignes();
+  if (li.length !== 4 || !li.every(t => /12 sur 12 syllabes/.test(t) && /césure à l’hémistiche/.test(t) && !/À revoir/.test(t)) || !/rime B, (suffisante|riche)/.test(li[2]) || !/rime A/.test(li[3])) f.push('vers par vers : ' + li.join(' | '));
+  ecris(quatrain + 'Quand reverrai-je, hélas, de mon petit ');
+  if (!await until(() => /10 sur 12 syllabes, il en reste 2/.test(etat()))) f.push('compte du vers en cours : ' + etat());
+  const fin = $('#psf button[data-t]');
+  if (!fin || !shown('#psf')) f.push('aucune fin de vers proposée');
+  else {
+    fin.click(); li = lignes();
+    if (li.length !== 5 || !/12 sur 12 syllabes/.test(li[4]) || !/rime A/.test(li[4]) || /ne rime pas|même mot|À revoir/.test(li[4])) f.push('fin de vers fausse : ' + li[4]);
+    if (!/Vers 6 sur 14/.test(etat()) || !/rime B, avec « toison »/.test(etat()) || !$('#pt').value.endsWith('\n')) f.push('après la fin de vers : ' + etat());
+  }
+  $('#pv').click();
+  const pv = $('#pvo button[data-v]');
+  if (!pv) f.push('aucun vers entier proposé : ' + $('#pvo').textContent);
+  else {
+    pv.click(); li = lignes();
+    if (li.length !== 6 || !/12 sur 12 syllabes/.test(li[5]) || !/rime B/.test(li[5]) || /ne rime pas|même mot|À revoir/.test(li[5])) f.push('vers entier faux : ' + li[5]);
+    if ($('#pvo').textContent !== '' || !/Vers 7 sur 14/.test(etat())) f.push('après le vers entier : ' + etat());
+  }
+  // Mots choisis : une racine du lexique revient dans les propositions ; un mot inconnu est signalé, puis enlevé.
+  $('#pw').value = 'baleine xyzzy'; $('#pwa').click();
+  if (document.querySelectorAll('#pwc button').length !== 2 || !/hors lexique/.test($('#pwc').textContent)) f.push('mots choisis : ' + $('#pwc').textContent);
+  if (![...document.querySelectorAll('#pss button')].some(b => /baleine/.test(b.dataset.t))) f.push('baleine absente des propositions : ' + $('#pss').textContent.slice(0, 200));
+  $('#pwc button[data-i="1"]').click();
+  if (document.querySelectorAll('#pwc button').length !== 1 || /hors lexique/.test($('#pwc').textContent)) f.push('mot choisi non enlevé : ' + $('#pwc').textContent);
+  const avant = $('#pss').textContent; $('#pr').click();
+  if ($('#pss').textContent === avant) f.push('Autres suggestions sans effet');
+  // Haïku : compte oral, mètre masqué, vers trop long signalé en toutes lettres.
+  set('#pf', 'haiku'); ecris('la neige tombe sur la ville\n');
+  if (!await until(() => /Vers 2 sur 3/.test(etat()))) f.push('état du haïku : ' + etat());
+  li = lignes();
+  if (shown('#pmb') || !/À revoir/.test(li[0]) || !/6 sur 5 syllabes, 1 de trop/.test(li[0]) || !/Oral/.test($('#pch').textContent)) f.push('haïku : ' + li[0] + ' ; ' + $('#pch').textContent);
+  set('#pf', 'mesure');
+  if (!shown('#psb') || !shown('#pms') || shown('#pmb')) f.push('réglages de la forme sur mesure absents');
+  let garde = ''; try { garde = JSON.parse(localStorage.getItem('vl2.s')).pt; } catch {}
+  if (!/neige/.test(garde)) f.push('poème non gardé : ' + garde);
+  $('#pe').click();
+  if ($('#pt').value !== '' || $('#pe').textContent !== 'Rétablir' || lignes().length) f.push('Effacer sans effet');
+  $('#pe').click();
+  if (!/neige/.test($('#pt').value) || $('#pe').textContent !== 'Effacer') f.push('Rétablir sans effet');
+  if (/undefined|NaN|\bnull\b/.test($('#poemes').textContent)) f.push('valeur vide dans Poèmes');
+  if ($('#poemes').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Poèmes plus large que la page');
+  do { before = text(); await sleep(250); } while (before !== text());
+  $('#pt').focus(); $('#pt').dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true })); await sleep(300);
+  if (text() !== before) f.push('raccourci G actif dans l’onglet Poèmes');
+  $('#pset').click();
+  if (!shown('#p-vir') || shown('#p-poemes') || location.hash !== '') f.push('retour des Poèmes à l’onglet Virelangues : ' + location.hash);
   const plus = document.querySelector('.num button[data-f="props"][data-d="1"]');
   for (let i = 0; i < 20; i++) plus.click();
   if (+$('#props').value < 23) f.push('plafond sur les propositions : ' + $('#props').value);
