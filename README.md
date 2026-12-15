@@ -14,7 +14,19 @@ Générateur de virelangues français aléatoires, construits à partir de la tr
 
 ## Technique
 
-Un seul fichier, `index.html`, sans dépendance ni appel réseau : lexique, moteur et interface sont embarqués. Il s'ouvre aussi tel quel depuis le disque.
+Un seul fichier, `site/index.html`, sans dépendance ni appel réseau : lexique, moteur et interface sont embarqués. Il s'ouvre aussi tel quel depuis le disque.
+
+Seul le dossier `site/` est publié. Chaque push sur `main` lance les tests, puis déploie sur GitHub Pages s'ils passent.
+
+## Tests
+
+```sh
+npm ci
+npm test
+```
+
+- `tests/engine.js` (sans dépendance) : inventaire phonétique de chaque variante, génération sur tous les préréglages et niveaux, toutes les paires ensemble, graine reproductible, transcriptions québécoises de référence, aucune référence réseau.
+- `tests/ui.js` (jsdom) : phrase au chargement, bouton Générer, mode Québec avec toutes les paires, absence de plafond, aucune erreur JavaScript.
 
 ## Limites
 
