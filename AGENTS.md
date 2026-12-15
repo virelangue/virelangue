@@ -1,0 +1,30 @@
+# Instructions du dépôt
+
+Ces règles valent pour toute personne et tout agent qui modifie ce dépôt.
+
+## Aucune dépendance, jamais
+
+- N'ajoute jamais de dépendance : pas de package.json, pas de npm, pnpm, yarn, pip, CDN, police ou script distant, sous-module, ni outil de build.
+- La page tourne avec le navigateur seul ; les tests et outils avec Node (22+) et sa bibliothèque standard seulement (`node:test`, `node:assert`, `node:http`, `fetch`, `WebSocket`).
+- Le test d'interface pilote le Chrome déjà installé sur la machine par le protocole DevTools ; n'y ajoute aucune bibliothèque.
+- Les seules actions GitHub permises sont celles du workflow, épinglées par hash de commit complet avec le tag en commentaire. Pour en mettre une à jour, change le hash et le commentaire ensemble.
+
+## Un seul moteur
+
+- `site/engine.js` est la seule copie du moteur (lexique, règles, génération). La page le charge par `<script src="engine.js">`, les tests par `require`.
+- Ne recopie jamais de code du moteur dans `index.html`, dans les tests ou ailleurs. `tests/site.test.js` échoue si une copie apparaît.
+- La page doit rester utilisable hors ligne : aucune requête réseau.
+
+## Versions et livraisons (semver)
+
+- La version est `VERSION` dans `site/engine.js`, et nulle part ailleurs.
+- Toute modification de `site/` monte la version ; une PR qui ne touche pas `site/` la laisse telle quelle. La CI le vérifie.
+- MAJEUR : retrait d'un réglage ou d'une fonction, ou historique enregistré qui n'est plus relu.
+- MINEUR : nouvelle fonction, nouveau réglage, mots ou règles ajoutés, génération modifiée (une même graine peut alors donner une autre phrase).
+- CORRECTIF : correction sans autre changement visible.
+- Une fusion sur `main` avec une nouvelle version déploie sur GitHub Pages, puis crée le tag `vX.Y.Z` et la release. Ne crée pas de tag à la main.
+
+## Travail
+
+- `main` est protégée : passe par une branche et une PR.
+- Avant de pousser : `node --test 'tests/*.test.js'` et, pour une PR, `node tools/check-version.js origin/main`.
