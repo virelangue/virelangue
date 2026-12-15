@@ -14,19 +14,21 @@ Générateur de virelangues français aléatoires, construits à partir de la tr
 
 ## Technique
 
-Un seul fichier, `site/index.html`, sans dépendance ni appel réseau : lexique, moteur et interface sont embarqués. Il s'ouvre aussi tel quel depuis le disque.
-
-Seul le dossier `site/` est publié. Chaque push sur `main` lance les tests, puis déploie sur GitHub Pages s'ils passent.
+- `site/index.html` : la page et son interface.
+- `site/engine.js` : le moteur (lexique API, règles de variante, génération), seule copie, chargée par la page et par les tests.
+- Aucune dépendance et aucun appel réseau : la page s'ouvre aussi depuis le disque.
 
 ## Tests
 
 ```sh
-npm ci
-npm test
+node --test 'tests/*.test.js'
 ```
 
-- `tests/engine.js` (sans dépendance) : inventaire phonétique de chaque variante, génération sur tous les préréglages et niveaux, toutes les paires ensemble, graine reproductible, transcriptions québécoises de référence, aucune référence réseau.
-- `tests/ui.js` (jsdom) : phrase au chargement, bouton Générer, mode Québec avec toutes les paires, absence de plafond, aucune erreur JavaScript.
+Node 22 ou plus, rien à installer. `tests/ui.test.js` pilote le Chrome de la machine (CHROME_PATH pour le préciser) ; sans Chrome, il est sauté en local.
+
+## Versions
+
+Semver, dans `VERSION` de `site/engine.js`. Toute modification de `site/` monte la version. Une fusion sur `main` avec une nouvelle version déploie la page, puis crée le tag `vX.Y.Z` et la release. Règles complètes dans [AGENTS.md](AGENTS.md).
 
 ## Limites
 
