@@ -89,6 +89,34 @@ test('mot inventé : prononciation, genre deviné, dérivés', () => {
   assert.equal(V.mot('grand').cat, 'adjectif');
 });
 
+test('combinaisons de combinaisons : préfixes et suffixes empilés', () => {
+  const d1 = V.M.derive('douaner', { cat: 'v' }).map(d => d.t);
+  for (const w of ['redouaner', 'dédouaner', 'prédouaner', 'surdouaner', 'douanoir']) assert.ok(d1.includes(w), w);
+  const c = V.M.combine('douaner', { cat: 'v' }), t = c.map(d => d.t);
+  for (const w of ['redédouaner', 'déredouaner', 'dédouanement', 'redouanage', 'indouanable', 'douanabilité']) assert.ok(t.includes(w), w);
+  const r = c.find(d => d.t === 'redédouaner');
+  assert.equal(r.via, 'dédouaner');
+  assert.deepEqual(r.fs, ['dé', 're']);
+  assert.match(r.proc, /dé-, puis .*re-/);
+  // Jamais deux fois le même procédé, aucun doublon, aucun dérivé simple repris.
+  assert.ok(c.every(d => d.fs[0] !== d.fs[1]), 'procédé répété');
+  assert.equal(new Set(t).size, t.length);
+  assert.ok(t.every(w => !d1.includes(w) && w !== 'douaner'));
+  // Un nom : le diminutif se verbalise, le verbe tiré du nom se préfixe ; le genre suit.
+  const n = V.M.combine('chat', { cat: 'n', genre: 'm' }), nt = n.map(d => d.t);
+  for (const w of ['chatonner', 'enchatement', 'désenchater', 'rechater']) assert.ok(nt.includes(w), w);
+  assert.equal(V.M.derive('chanson', { cat: 'n', genre: 'f' }).find(d => d.t === 'archichanson').g, 'f');
+  // Radical : c et g durs ou doux selon la racine.
+  const adj = w => V.M.derive(w, { cat: 'adj' }).map(d => d.t);
+  assert.ok(adj('doux').includes('doucissime') && adj('doux').includes('douçâtre'));
+  assert.ok(adj('long').includes('longuissime') && adj('rouge').includes('rougeâtre'));
+  // L'API d'un mot donne aussi ces combinaisons, avec leur prononciation.
+  const m = V.mot('douaner');
+  assert.equal(m.combos.find(d => d.t === 'redédouaner').p, 'ʁədedwane');
+  assert.ok(V.mot('libellule').combos.some(d => d.t === 'enlibellulement'));
+  assert.ok(m.combos.every(d => d.p && !/undefined/.test(d.p)));
+});
+
 const inventory = v => new Set([...V.INV[v].c, ...V.INV[v].v].map(x => x[0]));
 for (const v of ['fr', 'qc']) test(`${v} : métamots reproductibles, sons de l'inventaire`, () => {
   const inv = inventory(v), bad = [];

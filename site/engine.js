@@ -2,7 +2,7 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.3.0';
+const VERSION='1.4.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
 // Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
@@ -87,7 +87,7 @@ function g2p(word, opt = {}) {
   const L = w.length;
   const c = [...w], out = [];
   const at = i => (i < L && i >= 0 ? c[i] : '');
-  const rest = i => c.slice(i, L).join('');
+  const rest = i => w.slice(i);
   const nV = (() => { let n = 0; for (let i = 0; i < L; i++) if (isVL(c[i]) && !(c[i] === 'e' && i === L - 1) && !isVL(c[i - 1])) n++; return n; })();
   // la suite de i jusqu'à la fin n'est faite que de lettres muettes
   const silentFrom = i => {
@@ -741,38 +741,74 @@ function radical(inf, before) {
 }
 // Genre deviné d'après la fin quand le mot n'est pas au lexique.
 const genreDe = w => /(?:e|tion|sion|té|ude)$/.test(w) && !/(?:age|isme|ème|ègue|ble|tre|ste)$/.test(w) ? 'f' : 'm';
-// Mots tirés d'un mot, existants ou inventés. Rend une liste {cat, proc, t}.
+// Mots tirés d'un mot, existants ou inventés. Rend une liste {cat, proc, t, f, g} :
+// f est la famille du procédé, g le genre d'un nom.
+// opt.chaine : familles déjà employées pour arriver à ce mot (combinaisons de combinaisons). Une famille ne sert
+// qu'une fois par chemin, et ce qui suit un suffixe ou un préfixe de renfort est limité à ce qui reste dicible :
+// un nom à suffixe (douanage, chaterie) ne prend plus que archi-, super-, mini- ; un diminutif (chaton) se verbalise
+// encore (chatonner) ; un adjectif à suffixe (chateux, lavable) donne son adverbe, et -able donne in-…-able et -abilité.
+const RENFORT = ['archi', 'super', 'mini'];
+const SUITE = { dim: ['verbe', 'en', 'eux', ...RENFORT], adj: ['ment', ...RENFORT], able: ['ment', 'in', 'ité', ...RENFORT] };
 function derive(word, opt = {}) {
-  const w = String(word).toLowerCase().trim(), out = [], add = (cat, proc, t) => { if (t && t !== w && !out.some(o => o.t === t)) out.push({ cat, proc, t }); };
+  const w = String(word).toLowerCase().trim(), out = [], chain = opt.chaine || [], last = chain[chain.length - 1];
   const isV = /(?:er|ir|re|oir)$/.test(w) && simple(w) && (opt.cat === 'v' || !opt.cat && /(?:er|ir|oir|dre|tre|ire|uire|aire|oire)$/.test(w));
+  const c = isV ? 'v' : opt.cat === 'adj' ? 'adj' : 'n';
+  const suite = !last || c === 'v' ? null : RENFORT.includes(last) ? (c === 'adj' ? ['ment', ...RENFORT] : RENFORT) : last === 'dim' ? SUITE.dim : c === 'n' ? RENFORT : last === 'able' ? SUITE.able : SUITE.adj;
+  const add = (cat, f, proc, t, g) => { if (t && t !== w && !chain.includes(f) && (!suite || suite.includes(f) || f === 'pluriel' || f === 'féminin') && !out.some(o => o.t === t)) out.push(g ? { cat, proc, t, f, g } : { cat, proc, t, f }); };
   if (isV) {
-    const ra = radical(w, 'a'), re = radical(w, 'e');
-    add('nom', 'action en -age', ra && ra.replace(/ç$/, 'ç') + 'age');
-    add('nom', 'action en -ement', re && (simple(w).group === 1 ? simple(w).pres[2] + 'ment' : re + 'ement'));
-    add('nom', 'action en -ation', simple(w).group === 1 ? w.slice(0, -2) + 'ation' : null);
-    add('nom', 'agent en -eur', re && re + 'eur');
-    add('nom', 'agente en -euse', re && re + 'euse');
-    add('adjectif', 'possibilité en -able', ra && ra + 'able');
-    add('verbe', 'répétition en re-', (/^[aeiouyéèêh]/.test(w) ? 'ré' : 're') + w);
-    add('verbe', 'contraire en dé-', (/^[aeiouyéèêh]/.test(w) ? 'dés' : 'dé') + w);
+    const ra = radical(w, 'a'), re = radical(w, 'e'), g1v = simple(w).group === 1, vo = /^[aeiouyéèêh]/.test(w);
+    add('nom', 'age', 'action en -age', ra && ra + 'age', 'm');
+    add('nom', 'ement', 'action en -ement', re && (g1v ? simple(w).pres[2] + 'ment' : re + 'ement'), 'm');
+    add('nom', 'ation', 'action en -ation', g1v ? ra + 'ation' : null, 'f');
+    add('nom', 'eur', 'agent en -eur', re && re + 'eur', 'm');
+    add('nom', 'eur', 'agente en -euse', re && re + 'euse', 'f');
+    add('nom', 'oir', 'outil en -oir', ra && ra + 'oir', 'm');
+    add('adjectif', 'able', 'possibilité en -able', ra && ra + 'able');
+    add('verbe', 're', 'répétition en re-', (vo ? 'ré' : 're') + w);
+    add('verbe', 'dé', 'contraire en dé-', (vo ? 'dés' : 'dé') + w);
+    add('verbe', 'pré', 'avance en pré-', 'pré' + w);
+    add('verbe', 'sur', 'excès en sur-', 'sur' + w);
     return out;
   }
-  const g = opt.genre || genreDe(w), c = opt.cat === 'adj' ? 'adj' : 'n', b = base(w, c), cn = c === 'adj' ? 'adjectif' : 'nom';
+  const g = opt.genre || genreDe(w), b = base(w, c), cn = c === 'adj' ? 'adjectif' : 'nom', gn = c === 'adj' ? null : g;
+  // c ou g final : dur s'il termine le mot (sac, long), doux s'il précédait un e (limace, plage, douce).
+  const hard = /[cg]$/.test(w), be = hard ? b.replace(/c$/, 'qu').replace(/g$/, 'gu') : b, bo = hard ? b : b.replace(/c$/, 'ç').replace(/g$/, 'ge');
   const v = verbe(w, c);
-  add(cn, 'pluriel', pluriel(w));
-  add(cn, 'féminin', g === 'm' && (FEMI[w] || !/(?:[aoé]|ou|eu)$/.test(w)) ? feminin(w) : null);
-  add('adverbe', 'manière en -ment', adverbe(w));
-  add('verbe', 'verbe en -er', v);
-  add('verbe', 'verbe en en-…-er', v && (/^[bmp]/.test(w) ? 'em' : 'en') + v);
-  add('adjectif', 'qualité en -eux', /eux$/.test(w) ? null : b + 'eux');
-  add('adjectif', 'manière en -esque', b + 'esque');
-  add('adjectif', 'relation en -ien', b + 'ien');
-  add('nom', 'qualité en -ité', c === 'adj' ? b + 'ité' : null);
-  add('nom', 'qualité en -esse', c === 'adj' ? b + 'esse' : null);
-  add('nom', 'collectif en -erie', b + 'erie');
-  for (const d of g === 'f' ? [b + 'ette', b + 'ine'] : [b + 'et', b + 'on', b + 'ot']) add('nom', 'diminutif', d);
-  add(opt.cat === 'adj' ? 'adjectif' : 'nom', 'renfort en archi-', 'archi' + w);
-  add(opt.cat === 'adj' ? 'adjectif' : 'nom', 'renfort en super-', 'super' + w);
+  add(cn, 'pluriel', 'pluriel', pluriel(w), gn);
+  add(cn, 'féminin', 'féminin', g === 'm' && (FEMI[w] || !/(?:[aoé]|ou|eu)$/.test(w)) ? feminin(w) : null, c === 'adj' ? null : 'f');
+  add('adverbe', 'ment', 'manière en -ment', adverbe(w));
+  add('verbe', 'verbe', 'verbe en -er', v);
+  add('verbe', 'en', 'verbe en en-…-er', v && !chain.includes('verbe') && (/^[bmp]/.test(w) ? 'em' : 'en') + v);
+  add('adjectif', 'eux', 'qualité en -eux', /eux$/.test(w) ? null : be + 'eux');
+  add('adjectif', 'esque', 'manière en -esque', be + 'esque');
+  add('adjectif', 'ien', 'relation en -ien', /i$/.test(be) ? null : be + 'ien');
+  if (c === 'adj') {
+    add('nom', 'ité', 'qualité en -ité', /able$/.test(w) ? w.slice(0, -2) + 'ilité' : be + 'ité', 'f');
+    add('nom', 'esse', 'qualité en -esse', be + 'esse', 'f');
+    add('adjectif', 'issime', 'superlatif en -issime', be + 'issime');
+    add('adjectif', 'âtre', 'nuance en -âtre', bo + 'âtre');
+    add('adjectif', 'in', 'contraire en in-', /able$/.test(w) ? (/^[bmp]/.test(w) ? 'im' : /^l/.test(w) ? 'il' : /^r/.test(w) ? 'ir' : 'in') + w : null);
+  } else add('nom', 'ier', 'métier en -ier', /i$/.test(be) ? null : be + 'ier', 'm');
+  add('nom', 'erie', 'collectif en -erie', be + 'erie', 'f');
+  for (const [d, fin] of g === 'f' ? [[be + 'ette', /ette$/], [be + 'ine', /ine$/]] : [[be + 'et', /et$/], [bo + 'on', /on$/], [bo + 'ot', /ot$/]]) if (!fin.test(w)) add('nom', 'dim', 'diminutif', d, g === 'f' ? 'f' : 'm');
+  add(cn, 'archi', 'renfort en archi-', 'archi' + w, gn);
+  add(cn, 'super', 'renfort en super-', 'super' + w, gn);
+  add(cn, 'mini', 'réduction en mini-', 'mini' + w, gn);
+  return out;
+}
+// Combinaisons de combinaisons : les dérivés des dérivés, sur le modèle de redédouaner (re- sur dé- sur douaner).
+// Chaque mot rendu garde son chemin : via (le dérivé de premier rang), fs (les familles employées), proc (les deux procédés).
+// Les flexions (pluriel, féminin) et les adverbes ne se redérivent pas ; une famille ne sert qu'une fois par chemin.
+const catOf = d => d.cat === 'verbe' ? 'v' : d.cat === 'adjectif' ? 'adj' : 'n';
+function combine(word, opt = {}) {
+  const w = String(word).toLowerCase().trim(), chain = opt.chaine || [], first = derive(w, opt), seen = new Set([w, ...first.map(d => d.t)]), out = [];
+  for (const d of first) {
+    if (d.f === 'pluriel' || d.f === 'féminin' || d.cat === 'adverbe') continue;
+    for (const e of derive(d.t, { cat: catOf(d), genre: d.g, chaine: [...chain, d.f] })) {
+      if (e.f === 'pluriel' || e.f === 'féminin' || seen.has(e.t)) continue;
+      seen.add(e.t); out.push({ ...e, proc: d.proc + ', puis ' + e.proc, via: d.t, fs: [d.f, e.f] });
+    }
+  }
   return out;
 }
 // ---------- métamots ----------
@@ -812,7 +848,7 @@ function metamot(L, T, R, opt = {}) {
 }
 const HASPI = /^h(?:a[iïrcnsl]|eu|i[bs]|on|ur|ou|aï|ér|ach|ue|oq)/;
 
-return {g2p,api,simple,conjugue,derive,pluriel,feminin,adverbe,verbe,metamot,genreDe};
+return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,verbe,metamot,genreDe};
 })();
 // ===== Lexique : des racines, pas des formes =====
 // Chaque entrée est une graphie de base : nom au singulier, adjectif au masculin, verbe à l'infinitif.
@@ -873,7 +909,7 @@ const BASE=Object.fromEntries([['aɛ̯','ɛ'],['ɑʊ̯','ɑ'],['ɑɔ̯','ɔ'],['
 const mapVar=(p,to)=>{if(to==='qc')return NAS[p]||p;p=BASE[p]||p.replace(/ː$/,'');const r=Object.entries(NAS).find(([a,b])=>b===p);return r?r[0]:p};
 
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const tk=(x,e,sT=' ',sP=' ')=>{const p=x.q?(e.pq||QC(e.p,e.t)):e.p,ph=toks(p);return {t:e.t,p,ph,v0:e.v0!==undefined?e.v0:ELI.has(toks(e.p)[0]),sT,sP}};
+const tk=(x,e,sT=' ',sP=' ')=>{const p=x.q?(e.pq||QC(e.p,e.t)):e.p,ph=toks(p);const k={t:e.t,p,ph,v0:e.v0!==undefined?e.v0:ELI.has(toks(e.p)[0]),sT,sP};if(e.d)k.d=e.d;return k};
 const P=(x,e)=>x.q?e.phq:e.ph;
 function lw(x,ph,key){let c=0;const m=new Set;for(const p of ph)if(x.T.has(p)){c++;m.add(p)}let b=1;if(m.size>1)for(const g of x.G)if(g.length>1&&g.filter(p=>m.has(p)).length>1)b*=1.6;let v=x.k*Math.log(1+c)+Math.log(Math.min(b,6));const u=key?x.used.get(key)||0:0;if(u)v-=u*(key[0]==='#'?.7:3+x.k*1.5);return v}
 function pick(x,arr,ph,key){const ls=arr.map(e=>lw(x,ph(e),key&&key(e)));const mx=Math.max(...ls);let tot=0;const ws=ls.map(v=>{const e=Math.exp(v-mx);tot+=e;return e});let r=x.R()*tot;for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i]}return arr[arr.length-1]}
@@ -882,29 +918,50 @@ function dform(x,d,next){if(next.v0&&d.vt){const el=d.vt.endsWith("'");return tk
 const COMMA=()=>({t:',',p:'',ph:[],punct:1}),PIPE=()=>({t:',',p:'|',ph:[],punct:1});
 // ===== Mots tirés des racines par les règles : dérivés, souvent inventés =====
 // Construit à la demande, une fois par variante. Un mot dont un son sort de l'inventaire est écarté.
-const DER={};
+const DER={},DERX={},RENFORTS=new Set(['archi','super','mini']);
+const hiatus=ph=>ph.some((p,i)=>i&&VOW.has(p)&&VOW.has(ph[i-1]));
+// Range un dérivé {cat, t, g} : rend [liste, entrée], ou null s'il est écarté (son hors inventaire, hiatus).
+// meta : d (1 dérivé, 2 dérivé de dérivé), fam (famille du procédé), r (racine d'origine).
+function ranger(v,d,tr,meta){
+  const X=DERX[v],ok=e=>e.ph.length>1&&(v==='qc'?e.phq:e.ph).every(p=>X.inv.has(p))&&!hiatus(e.ph);
+  if(d.cat==='adjectif'){const m=W(d.t),f=W(M.feminin(d.t));return ok(m)&&ok(f)?['ADJ',{pre:false,m:Object.assign(m,meta),f:Object.assign(f,meta),...meta}]:null}
+  if(d.cat==='verbe'&&!M.simple(d.t))return null;
+  const e=W(d.t);if(!ok(e))return null;
+  if(d.cat==='nom'){const g=d.g||M.genreDe(d.t);return [g==='f'?'NF':'NM',Object.assign(e,meta,{g})]}
+  if(d.cat==='adverbe')return ['ADV',Object.assign(e,meta)];
+  return [tr?'VT':'VI',Object.assign(e,{inf:d.t,tr},meta)];
+}
+const trans=(d,from)=>from?from.tr:/^e[nm]/.test(d.f)||/^e[nm]/.test(d.t)?1:0;
 function derives(v){
   if(DER[v])return DER[v];
-  const L=LX[v],q=v==='qc',inv=new Set([...INV[v].c,...INV[v].v].map(x=>x[0]));
-  const seen=new Set(ALLV[v].map(e=>e.t)),D={NM:[],NF:[],ADJ:[],VT:[],VI:[],ADV:[]};
-  // Pas de voyelles en hiatus : « séchéesque », « féer » se disent mal et ne sonnent pas français.
-  const ok=e=>e.ph.length>1&&(q?e.phq:e.ph).every(p=>inv.has(p))&&!e.ph.some((p,i)=>i&&VOW.has(p)&&VOW.has(e.ph[i-1]));
-  const put=(k,e)=>{if(!seen.has(e.t)&&ok(e)){seen.add(e.t);D[k].push(e)}};
-  const nom=t=>put(M.genreDe(t)==='f'?'NF':'NM',W(t));
-  const adj=t=>{if(seen.has(t))return;const m=W(t),f=W(M.feminin(t));if(ok(m)&&ok(f)){seen.add(t);D.ADJ.push({pre:false,m,f})}};
-  const verb=(t,tr)=>{if(M.simple(t))put(tr?'VT':'VI',Object.assign(W(t),{inf:t,tr}))};
-  const take=(d,from)=>{
-    if(d.proc==='pluriel'||d.proc==='féminin')return;
-    if(d.cat==='nom')nom(d.t);
-    else if(d.cat==='adjectif')adj(d.t);
-    else if(d.cat==='adverbe')put('ADV',W(d.t));
-    else if(d.cat==='verbe')verb(d.t,from?from.tr:/en-|em-|^dé/.test(d.proc)||/^e[nm]/.test(d.t)?1:0);
+  const L=LX[v],seen=new Set(ALLV[v].map(e=>e.t)),D={NM:[],NF:[],ADJ:[],VT:[],VI:[],ADV:[]};
+  DERX[v]={inv:new Set([...INV[v].c,...INV[v].v].map(x=>x[0])),seen,plus:new Map};
+  const take=(d,r,from)=>{
+    if(d.f==='pluriel'||d.f==='féminin'||seen.has(d.t))return;
+    const k=ranger(v,d,d.cat==='verbe'?trans(d,from):0,{d:1,fam:d.f,r});
+    if(k){seen.add(d.t);D[k[0]].push(k[1])}
   };
   const one=t=>!/[\s'-]/.test(t);
-  for(const [k,g] of [['NM','m'],['NF','f']])for(const n of L[k])if(one(n.t))for(const d of M.derive(n.t,{cat:'n',genre:g}))take(d);
-  for(const a of [...L.ADJP,...L.ADJN])if(one(a.m.t))for(const d of M.derive(a.m.t,{cat:'adj'}))if(!(d.cat==='adverbe'&&a.adv))take(d);
-  for(const e of uniq([...L.VT,...L.VI]))for(const d of M.derive(e.inf,{cat:'v'}))take(d,d.cat==='verbe'?e:null);
+  for(const [k,g] of [['NM','m'],['NF','f']])for(const n of L[k])if(one(n.t))for(const d of M.derive(n.t,{cat:'n',genre:g}))take(d,n.t);
+  for(const a of [...L.ADJP,...L.ADJN])if(one(a.m.t))for(const d of M.derive(a.m.t,{cat:'adj'}))if(!(d.cat==='adverbe'&&a.adv))take(d,a.m.t);
+  for(const e of uniq([...L.VT,...L.VI]))for(const d of M.derive(e.inf,{cat:'v'}))take(d,e.inf,d.cat==='verbe'?e:null);
+  const fort=e=>RENFORTS.has(e.fam);
+  for(const e of D.ADJ)seen.add(e.f.t); // « buissonneuse » reste le féminin de « buissonneux »
+  DERX[v].src={v:[...D.VT,...D.VI],n:[...D.NM,...D.NF].filter(e=>e.fam==='dim'),a:D.ADJ.filter(e=>!fort(e))};
   return DER[v]=D;
+}
+// Combinaisons de combinaisons : les dérivés d'un dérivé (redouaner → redédouaner, chaton → chatonner),
+// calculés à la demande et gardés en cache. Rend les entrées rangées par liste. Les renforts (archi-, super-, mini-)
+// restent hors de ce tirage : empilés, ils noieraient les autres procédés.
+function plus(v,e){
+  const X=DERX[v];let r=X.plus.get(e);if(r)return r;r={};
+  const t=e.m?e.m.t:e.t,src=e.inf?e:null;
+  for(const d of M.derive(t,{cat:e.m?'adj':e.inf?'v':'n',genre:e.g,chaine:[e.fam]})){
+    if(d.f==='pluriel'||d.f==='féminin'||RENFORTS.has(d.f)||X.seen.has(d.t))continue;
+    const k=ranger(v,d,d.cat==='verbe'?trans(d,src):0,{d:2,fam:d.f,r:e.r,via:t});
+    if(k)(r[k[0]]||(r[k[0]]=[])).push(k[1]);
+  }
+  X.plus.set(e,r);return r;
 }
 // Conjugaison des verbes du lexique, à la 3e personne, gardée en cache.
 const CONJ=new Map,TEMPS=[['présent',.55],['imparfait',.15],['futur simple',.15],['passé composé',.15]];
@@ -916,8 +973,16 @@ function vform(x,e,pl,g){
   return form(tm)||form('présent')||e;
 }
 // Tirage dans les mots inventés (dérivés) avec la probabilité x.inv, sinon dans les racines.
-const pool=(x,k,base)=>x.D&&x.D[k].length&&x.R()<x.inv?x.D[k]:base;
-const plu=e=>FL(e,M.pluriel(e.t));
+// Une part PROFOND de ces tirages va un cran plus loin : six dérivés pris au hasard donnent leurs propres dérivés.
+const PROFOND=.3,SOURCES={NM:'vvvvva',NF:'vvvvva',ADJ:'vvvvva',ADV:'aaaaaa',VT:'vvvvnn',VI:'vvvvnn'};
+function pool(x,k,base){
+  if(!x.D||!x.D[k].length||x.R()>=x.inv)return base;
+  if(x.R()>=PROFOND)return x.D[k];
+  const S=DERX[x.v].src,out=[];
+  for(const c of SOURCES[k]){const a=S[c],r=a.length&&plus(x.v,a[Math.floor(x.R()*a.length)])[k];if(r)out.push(...r)}
+  return out.length?out:x.D[k];
+}
+const plu=e=>{const f=FL(e,M.pluriel(e.t));return e.d&&f!==e?Object.assign(f,{d:e.d}):f};
 function NP(x,dep=0){
   const o=x.o,L=x.L,g=x.R()<.5?'m':'f',K=g==='m'?'NM':'NF';
   let n=pick(x,pool(x,K,L[K]),e=>P(x,e),e=>e.t);use(x,n.t);
@@ -979,7 +1044,7 @@ function gen({groups=[],props=1,orn=1,den=3,inv=20,seed=1,v='fr'}){
   const est=props*(4+3*orn)*(1+orn/3),C=Math.max(4,Math.min(80,Math.round(1500/est)));
   let best=null;
   for(let i=0;i<C;i++){
-    const x={R,T,G,q,L:LX[vv],D:inv>0?derives(vv):null,inv,I,k:T.size?.6*den**1.3:0,used:new Map,o:orn};
+    const x={R,T,G,q,v:vv,L:LX[vv],D:inv>0?derives(vv):null,inv,I,k:T.size?.6*den**1.3:0,used:new Map,o:orn};
     let t=sentence(x,props);if(q)t=fixQC(t);
     const sc=score(t,G,T);
     if(!best||sc.s>best.sc.s)best={t,sc};
@@ -999,14 +1064,17 @@ const qcf=(f,v)=>f&&v==='qc'?{...f,p:QC(f.p,f.t)}:f;
 const qcConj=(c,v)=>c&&v==='qc'?{...c,modes:c.modes.map(m=>({...m,temps:m.temps.map(r=>({...r,formes:r.formes.map(f=>qcf(f,v))}))}))}:c;
 // API d'un mot : lexique s'il y est, règles sinon.
 const ipa=(t,v='fr')=>{const k=LEXI[v].get(String(t).toLowerCase());return k?(v==='qc'?k.e.pq:k.e.p):(v==='qc'?QC(M.g2p(t),t):M.g2p(t))};
-// Un mot, existant ou inventé : sa prononciation, sa conjugaison s'il est verbe, les mots qu'on en tire.
+// Combinaisons de combinaisons d'un mot, avec leur prononciation ; celles qui buteraient sur un hiatus sont écartées.
+const combos=(t,o,v)=>M.combine(t,o).map(d=>({...d,p:ipa(d.t,v)})).filter(d=>!hiatus(toks(d.p)));
+// Un mot, existant ou inventé : sa prononciation, sa conjugaison s'il est verbe, les mots qu'on en tire,
+// puis les mots tirés de ceux-ci (combos).
 function mot(word,{v='fr',cat,genre,sujet}={}){
   const t=String(word||'').toLowerCase().trim().replace(/’/g,"'");if(!t)return null;
   const k=LEXI[v].get(t);cat=cat||(k?k.cat:null);genre=genre||(k?k.g:null);
   const verb=!cat&&/^(?:se\s+|s')?[a-zàâäéèêëîïôöûüùçœæ]+(?:er|ir|ïr|re|oir)$/.test(t)&&!(k&&k.cat)&&M.simple(t.replace(/^(?:se\s+|s')/,''));
-  if(verb){const c=M.conjugue(t,{genre:sujet});return {t,p:ipa(t.replace(/^(?:se\s+|s')/,''),v),cat:'verbe',connu:false,conj:qcConj(c,v),derives:M.derive(t.replace(/^(?:se\s+|s')/,''),{cat:'v'}).map(d=>({...d,p:ipa(d.t,v)}))}}
+  if(verb){const c=M.conjugue(t,{genre:sujet});return {t,p:ipa(t.replace(/^(?:se\s+|s')/,''),v),cat:'verbe',connu:false,conj:qcConj(c,v),derives:M.derive(t.replace(/^(?:se\s+|s')/,''),{cat:'v'}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t.replace(/^(?:se\s+|s')/,''),{cat:'v'},v)}}
   cat=cat||'n';genre=genre||M.genreDe(t);
-  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,derives:M.derive(t,{cat,genre}).map(d=>({...d,p:ipa(d.t,v)}))};
+  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,derives:M.derive(t,{cat,genre}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t,{cat,genre},v)};
 }
 // Métamot reproductible par germe : adjectifs et noms choisis pour les sons visés, agglutinés puis conjugués.
 function metamot({groups=[],seed=1,v='fr',adj=3}={}){
