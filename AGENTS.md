@@ -22,7 +22,9 @@ Ces règles valent pour toute personne et tout agent qui modifie ce dépôt.
 - MAJEUR : retrait d'un réglage ou d'une fonction, ou historique enregistré qui n'est plus relu.
 - MINEUR : nouvelle fonction, nouveau réglage, mots ou règles ajoutés, génération modifiée (un même germe peut alors donner une autre phrase).
 - CORRECTIF : correction sans autre changement visible.
-- Une fusion sur `main` avec une nouvelle version déploie sur GitHub Pages, puis crée le tag `vX.Y.Z` et la release. Ne crée pas de tag à la main.
+- Une fusion sur `main` avec une nouvelle version déploie sur GitHub Pages (`.github/workflows/pages.yml`, après une CI verte sur `main`), puis crée le tag `vX.Y.Z` et la release. Ne crée pas de tag à la main.
+- Chaque PR produit un livrable de QA (artefact `livrable-pr-<numéro>`) que `pages.yml` publie à `pr/<numéro>/` à côté de la page livrée. Chaque déploiement reconstruit tout le site : ne déploie pas Pages ailleurs que dans `pages.yml`, sinon les aperçus disparaissent.
+- `pages.yml` tourne sur `main` avec des droits d'écriture : il ne doit jamais exécuter de code venant d'une PR, seulement servir ses fichiers.
 
 ## Travail
 

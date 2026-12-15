@@ -47,6 +47,16 @@ Node 22 ou plus, rien à installer. `tests/ui.test.js` pilote le Chrome de la ma
 
 Semver, dans `VERSION` de `site/engine.js`. Toute modification de `site/` monte la version. Une fusion sur `main` avec une nouvelle version déploie la page, puis crée le tag `vX.Y.Z` et la release. Règles complètes dans [AGENTS.md](AGENTS.md).
 
+## QA d'une PR
+
+La CI de chaque PR construit un livrable de QA : la page telle qu'elle serait livrée, avec un bandeau qui donne le numéro de la PR, le commit, le numéro de build et la version (aussi dans `qa.json`). Il est téléchargeable dans les artefacts du build (`livrable-pr-<numéro>`, gardé 30 jours).
+
+Une fois la CI verte, `.github/workflows/pages.yml` le publie sur GitHub Pages à `pr/<numéro>/`, sous l'adresse de la page livrée, et met sur la PR un statut « Aperçu QA » qui y mène. `pr/` liste les aperçus en cours. Le passage suivant après la fermeture de la PR retire son aperçu. Les PR venant d'un fork n'ont pas d'aperçu publié.
+
+Les aperçus partagent l'origine de la page livrée, donc son stockage local (historique enregistré).
+
+Reconstruire à la main : `node tools/livrable.js site _livrable <pr> <commit> <build>`, puis `node tools/apercus.js site <dossier des livrables> _pages`.
+
 ## Limites
 
 - Allongement et diphtongaison : un seul registre (familier courant, ɛː → [aɛ̯]), appliqué à chaque mot comme en fin de groupe ; la longueur de /ɛ/ hors /ʁ v z ʒ/ est devinée par l'orthographe (ê, ai, ei), avec des exceptions (prête, extrême). Les variantes [aɪ̯], [ɛɪ̯] ou soutenues ne sont pas proposées. Détail des règles en tête de `qcw` dans `site/engine.js`.
