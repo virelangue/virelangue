@@ -219,6 +219,29 @@ const scenario = async () => {
   if (document.querySelectorAll('#pwc button').length !== 1 || /hors lexique/.test($('#pwc').textContent)) f.push('mot choisi non enlevé : ' + $('#pwc').textContent);
   const avant = $('#pss').textContent; $('#pr').click();
   if ($('#pss').textContent === avant) f.push('Autres suggestions sans effet');
+  // Morphèmes, mots et métamots, en complément du lexique : réglages présents, famille choisie, mot inventé ajouté au vers.
+  if ($('#pin').value !== '20' || document.querySelectorAll('#pmo button[data-m]').length < 25) f.push('réglages des mots inventés absents : ' + $('#pin').value);
+  set('#pf', 'libre'); $('#pmo button[data-m="esque"]').click(); set('#pin', '100'); ecris('la baleine est ');
+  const esques = () => [...document.querySelectorAll('#pss button')].filter(b => /esque\*$/.test(b.textContent));
+  if ($('#pmo button[data-m="esque"]').getAttribute('aria-pressed') !== 'true' || !await until(() => esques().length > 4)) f.push('aucun mot en -esque proposé : ' + $('#pss').textContent.slice(0, 200));
+  else { esques()[0].click(); if (!/esque$/.test($('#pt').value) || !/syllabes/.test(etat())) f.push('mot inventé non ajouté : ' + $('#pt').value + ' ; ' + etat()); }
+  $('#pmo button[data-m="esque"]').click(); set('#pin', '20');
+  if ($('#pmo button[aria-pressed="true"]') || JSON.parse(localStorage.getItem('vl2.s')).pin !== 20) f.push('réglages des mots inventés non gardés');
+  // Un métamot composé sur place, puis un mot inventé et un métamot placés depuis l'onglet Mots.
+  $('#pmm').click();
+  if (document.querySelectorAll('#pwc button').length !== 2 || !/métamot/.test($('#pwc').textContent)) f.push('métamot non composé : ' + $('#pwc').textContent);
+  $('#t-mots').click(); $('#w').value = 'redédouaner'; $('#wgo').click();
+  if (!$('#wp')) f.push('bouton Placer dans un poème absent');
+  else { $('#wp').click(); $('#wp').click(); }
+  $('#mm').click(); $('#mmp').click();
+  $('#t-poemes').click();
+  if (document.querySelectorAll('#pwc button').length !== 4 || !/redédouaner\s*verbe hors lexique/.test($('#pwc').textContent) || ($('#pwc').textContent.match(/métamot/g) || []).length !== 2) f.push('mots de l’onglet Mots non placés : ' + $('#pwc').textContent);
+  ecris('le marin ');
+  if (!await until(() => [...document.querySelectorAll('#pss button')].some(b => b.dataset.t === 'redédouane'))) f.push('redédouane absent des propositions : ' + $('#pss').textContent.slice(0, 300));
+  const mmt = $('#pwc button[data-i="1"]').firstChild.textContent.slice(0, -1);
+  if (![...document.querySelectorAll('#pss button, #psf button')].some(b => b.dataset.t === mmt || b.dataset.t === 'qui ' + mmt)) f.push('métamot absent des propositions : ' + mmt + ' ; ' + $('#pss').textContent.slice(0, 300));
+  for (let i = 3; i > 0; i--) $(`#pwc button[data-i="${i}"]`).click();
+  if (document.querySelectorAll('#pwc button').length !== 1 || /hors lexique|métamot/.test($('#pwc').textContent)) f.push('mots placés non enlevés : ' + $('#pwc').textContent);
   // Haïku : compte oral, mètre masqué, vers trop long signalé en toutes lettres.
   set('#pf', 'haiku'); ecris('la neige tombe sur la ville\n');
   if (!await until(() => /Vers 2 sur 3/.test(etat()))) f.push('état du haïku : ' + etat());

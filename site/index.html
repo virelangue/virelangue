@@ -46,7 +46,7 @@ h3{font-size:15px;margin:20px 0 8px;color:var(--mut);font-weight:600}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:left;line-height:1.2}
+.chips button{overflow-wrap:anywhere;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:left;line-height:1.2}
 .chips button span{display:block;font-size:13px;color:var(--mut)}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chips button[aria-pressed=true] span{color:inherit;opacity:.8}
@@ -194,14 +194,14 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <div class="grid">
   <div>
     <h2>Mots</h2>
-    <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Touche un mot tiré pour le décliner à son tour : les combinaisons de combinaisons empilent deux procédés (douaner, dédouaner, redédouaner). Tout vient de règles, avec la prononciation en API.</p>
+    <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Touche un mot tiré pour le décliner à son tour : les combinaisons de combinaisons empilent deux procédés (douaner, dédouaner, redédouaner). Tout vient de règles, avec la prononciation en API. « Placer dans un poème » ajoute le mot affiché aux mots à placer de l'onglet Poèmes.</p>
     <div class="row"><input id="w" type="text" value="libelluler" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot"><select id="wg" aria-label="Genre du sujet"><option value="m">Sujet masculin</option><option value="f">Sujet féminin</option></select><button id="wgo" class="btn">Décliner</button></div>
     <div id="wo" class="out" aria-live="polite"></div>
   </div>
   <div>
     <h2>Métamots</h2>
     <p class="hint">Agglutine des adjectifs et des noms chargés en sons ciblés, en fait un verbe et le conjugue, à la manière de « Quand te dégrosgrasgrandgraindorgeras-tu ? ». Même germe, mêmes sons, même variante : même métamot.</p>
-    <div class="row"><button id="mm" class="btn">Composer un métamot</button><button id="mmc" class="btn" hidden>Conjuguer ce métamot</button></div>
+    <div class="row"><button id="mm" class="btn">Composer un métamot</button><button id="mmc" class="btn" hidden>Conjuguer ce métamot</button><button id="mmp" class="btn" hidden>Placer dans un poème</button></div>
     <div id="mmo" class="out" aria-live="polite"></div>
   </div>
   </div>
@@ -237,10 +237,14 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
       <div class="seg" role="radiogroup" aria-labelledby="pcl"><label><input type="radio" name="pc" value="" checked><span>Selon la forme</span></label><label><input type="radio" name="pc" value="classique"><span>Classique</span></label><label><input type="radio" name="pc" value="oral"><span>Oral</span></label></div>
       <p class="hint" id="pch" style="margin-top:6px"></p></div>
     <div><label class="lab" for="pth">Thème</label><select id="pth"></select></div>
-    <div><label class="lab" for="pw">Mots ou racines à placer</label>
-      <div class="row"><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="pwh"><button id="pwa" class="btn">Ajouter</button></div>
+    <div><label class="lab" for="pw">Mots, racines ou métamots à placer</label>
+      <div class="row"><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="pwh"><button id="pwa" class="btn">Ajouter</button><button id="pmm" class="btn">Composer un métamot</button></div>
       <div id="pwc" class="chips sm"></div>
-      <p class="hint" id="pwh" style="margin-top:6px">Une racine du lexique oriente le sens et donne ses dérivés, parfois inventés (marqués d'un astérisque). Touche un mot choisi pour l'enlever.</p></div>
+      <p class="hint" id="pwh" style="margin-top:6px">Une racine du lexique oriente le sens et donne ses dérivés. Un mot hors lexique, inventé ou venu de l'onglet Mots, est placé tel quel : nom et adjectif s'accordent, un verbe à l'infinitif se conjugue. Un métamot est un verbe composé avec les mots du contexte. Touche un mot choisi pour l'enlever.</p></div>
+    <div><label class="lab" for="pin">Mots inventés (%)</label><div class="num"><button data-pd="-10" aria-label="Moins de mots inventés">−</button><input type="number" id="pin" min="0" max="100" step="10" inputmode="numeric" aria-describedby="pinh"><button data-pd="10" aria-label="Plus de mots inventés">+</button></div>
+      <p class="hint" id="pinh" style="margin-top:6px">Part des racines du contexte qui proposent aussi un mot tiré d'elles par les morphèmes (pieuvre, pieuvresque). Un mot inventé est marqué d'un astérisque.</p></div>
+    <div><span class="lab" id="pmol">Morphèmes</span><div id="pmo" class="chips sm" role="group" aria-labelledby="pmol" aria-describedby="pmoh"></div>
+      <p class="hint" id="pmoh" style="margin-top:6px">Sans choix, tous servent, sauf archi-, super- et mini-. Avec un choix, seuls les morphèmes choisis servent ; deux d'entre eux peuvent s'empiler (re- sur dé-).</p></div>
   </div>
   </div>
 </div></section>
@@ -251,7 +255,7 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
   <p>Mots et métamots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
-  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement.</p>
+  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement. Morphèmes, mots et métamots s'emploient en complément du lexique : un mot tiré d'une racine garde son sens, s'accorde, se conjugue, se compte et rime par les règles ; un mot inventé que tu écris toi-même est reconnu s'il se ramène à une racine du lexique, sinon il est lu comme il s'écrit.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; verbes à la 3e personne, au présent, à l'imparfait, au futur ou au passé composé ; un mot dérivé peut tomber sur un mot rare qui existe ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis, dans l'onglet Virelangues : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
@@ -262,7 +266,7 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
 {
 const $=s=>document.querySelector(s),V=window.VL;
 document.getElementById('ver').textContent=V.VERSION;
-const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:'',pf:'libre',pm:0,pc:'',pth:'',pw:[],pms:'',pmr:'',pt:''};
+const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:'',pf:'libre',pm:0,pc:'',pth:'',pw:[],pin:20,pmo:[],pms:'',pmr:'',pt:''};
 let hist=[],cur=null,busy=0;
 try{Object.assign(st,JSON.parse(localStorage.getItem('vl2.s')||'{}'));hist=JSON.parse(localStorage.getItem('vl2.h')||'[]')||[]}catch(e){}
 const save=()=>{try{localStorage.setItem('vl2.s',JSON.stringify(st));localStorage.setItem('vl2.h',JSON.stringify(hist.slice(0,15)))}catch(e){}};
@@ -356,7 +360,7 @@ function syncCtl(){
   for(const b of document.querySelectorAll('#lvl button')){const[,p,o,d]=LV[+b.dataset.l];b.setAttribute('aria-pressed',p===st.props&&o===st.orn&&d===st.den)}
 }
 function setNum(f,v){v=Math.max(MIN[f],Math.floor(+v));if(!isFinite(v))v=MIN[f];if(f in MAX)v=Math.min(MAX[f],v);st[f]=v;syncCtl();save();run($('#seed').value)}
-document.querySelectorAll('.num button').forEach(b=>b.addEventListener('click',()=>setNum(b.dataset.f,st[b.dataset.f]+ +b.dataset.d)));
+document.querySelectorAll('.num button[data-f]').forEach(b=>b.addEventListener('click',()=>setNum(b.dataset.f,st[b.dataset.f]+ +b.dataset.d)));
 for(const f in MIN)$('#'+f).addEventListener('change',()=>setNum(f,$('#'+f).value));
 for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{
   const to=r.value;st.sel=st.sel.map(k=>k.split(' ').map(p=>V.mapVar(p,to)).join(' '));st.v=to;
@@ -428,19 +432,32 @@ function sensHTML(r){
   const cat={nom:'n',adjectif:'adj',verbe:''};
   return `<details class="cmb" open><summary>Sens et mots voisins (${r.sens.voisins.length})</summary><p class="hint">Champs : ${esc(r.sens.champs.map(f=>f.nom).join(', '))}. Les voisins sont les mots dont le vecteur est le plus proche, de 0 à 1.</p><div class="chips sm">${r.sens.voisins.map(d=>`<button data-w="${esc(d.t)}" data-c="${cat[d.cat]}" data-g="${d.genre||''}">${esc(d.t)}<span>${d.s.toFixed(2)}</span></button>`).join('')}</div></details>`;
 }
+let wr=null;
 function word(keep){
   const t=$('#w').value.trim().toLowerCase(),h=trail.length&&trail[trail.length-1].t===t?trail[trail.length-1]:null;
   if(keep!==true&&!h)trail=[];
   const r=V.mot(t,{v:st.v,sujet:$('#wg').value,...(h&&h.cat?{cat:h.cat,genre:h.genre||undefined}:{})});
-  if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
+  wr=r;if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
   let o=trail.length>1?`<p class="crumbs">${trail.map((c,i)=>i<trail.length-1?`<button class="lk" data-i="${i}">${esc(c.t)}</button>`:`<b>${esc(c.t)}</b>`).join(' › ')}</p>`:'';
-  o+=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p>`;
+  o+=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p><p><button class="btn" id="wp">Placer dans un poème</button></p>`;
   if(r.conj)o+=conjHTML(r.conj);
   else o+=`<p class="hint">${r.cat}${r.cat==='nom'?(r.genre==='f'?' féminin':' masculin'):''}${r.connu?', au lexique':', genre et sens devinés'}</p>`;
   if(r.derives.length)o+=`<h3>${r.conj?'Mots tirés du verbe':'Mots tirés de ce mot'}</h3><ul class="der">${r.derives.map(d=>`<li>${lk(d)?`<button class="lk" ${lk(d)}>${esc(d.t)}</button>`:`<b>${esc(d.t)}</b>`} <span class="ipa" style="display:inline">/${marks(d.p)}/</span><span>${esc(d.cat)}, ${esc(d.proc)}</span></li>`).join('')}</ul>`;
   $('#wo').innerHTML=o+sensHTML(r)+combosHTML(r);
 }
+// Mot placé parmi les mots choisis de l'onglet Poèmes : une graphie pour un mot du lexique, sinon le mot avec sa
+// catégorie et son genre, ou un métamot avec son préfixe figé et son verbe.
+const pwt=w=>typeof w==='string'?w:w.t;
+const pflash=(b,t)=>{if(!b.dataset.o)b.dataset.o=b.textContent;b.textContent=t;clearTimeout(b.tm);b.tm=setTimeout(()=>{b.textContent=b.dataset.o},1300)};
+function pplace(m,b){
+  if(!Array.isArray(st.pw))st.pw=[];
+  if(st.pw.some(w=>pwt(w)===pwt(m))){pflash(b,'Déjà placé');return false}
+  if(st.pw.length>=12){pflash(b,'Liste pleine');return false}
+  st.pw.push(m);save();poemeSets();pflash(b,'Placé');return true;
+}
 $('#wo').addEventListener('click',e=>{
+  const pb=e.target.closest('#wp');
+  if(pb){if(wr)pplace(V.sem.lemme(wr.t,st.v)!==null&&!wr.conj?wr.t:{t:wr.t,cat:wr.conj?'v':({nom:'n',adjectif:'adj',adverbe:'adv'})[wr.cat]||'',genre:wr.genre||''},pb);return}
   const b=e.target.closest('button[data-w],button[data-i]');if(!b)return;
   if(b.dataset.i!==undefined)trail=trail.slice(0,+b.dataset.i+1);
   else{if(!trail.length)trail=[{t:$('#w').value.trim().toLowerCase(),cat:'',genre:''}];trail.push({t:b.dataset.w,cat:b.dataset.c,genre:b.dataset.g})}
@@ -451,10 +468,11 @@ function meta(seed){
   seed=seed||1+Math.floor(Math.random()*999999);
   mmr=V.metamot({groups:groups(),seed,v:st.v});
   $('#mmo').innerHTML=`<p id="mmw">${esc(mmr.mot.t)}</p><p class="ipa">/${marks(mmr.mot.p)}/</p><ol>${mmr.phrases.map(f=>`<li><p>${esc(f.t)}</p><p class="ipa">/${marks(f.p)}/</p></li>`).join('')}</ol><p class="hint">Germe ${mmr.seed}</p>`;
-  $('#mmc').hidden=false;
+  $('#mmc').hidden=$('#mmp').hidden=false;
 }
 $('#mm').addEventListener('click',()=>meta());
 $('#mmc').addEventListener('click',()=>{if(!mmr)return;$('#wo').innerHTML=`<p><b>${esc(mmr.mot.t)}</b></p>`+conjHTML(mmr.conj);$('#wo').scrollIntoView({block:'start'})});
+$('#mmp').addEventListener('click',()=>{if(mmr)pplace({t:mmr.inf,pre:mmr.pre,base:mmr.verbe},$('#mmp'))});
 $('#wgo').addEventListener('click',()=>word());
 $('#w').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();word()}});
 $('#wg').addEventListener('change',()=>word());
@@ -463,10 +481,11 @@ for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('
 // ===== Onglet Poèmes =====
 // Le texte, la forme, le thème et les mots choisis vont au moteur ; il rend l'état de chaque vers et les suites possibles.
 const PO=V.poeme;let pseed=1,ptm=null,pold=null;
-const popts=x=>Object.assign({texte:$('#pt').value,forme:st.pf,metre:st.pm,compte:st.pc,theme:st.pth,mots:st.pw,syllabes:st.pms,schema:st.pmr,v:st.v,seed:pseed},x);
+const popts=x=>Object.assign({texte:$('#pt').value,forme:st.pf,metre:st.pm,compte:st.pc,theme:st.pth,mots:st.pw,inventes:st.pin,morphemes:st.pmo,syllabes:st.pms,schema:st.pmr,v:st.v,seed:pseed},x);
 const pform=()=>PO.FORMES.find(f=>f.id===st.pf)||PO.FORMES[0];
 function poemeSets(){
-  if(!PO.FORMES.some(f=>f.id===st.pf))st.pf='libre';if(!Array.isArray(st.pw))st.pw=[];
+  if(!PO.FORMES.some(f=>f.id===st.pf))st.pf='libre';st.pw=(Array.isArray(st.pw)?st.pw:[]).filter(w=>typeof w==='string'||w&&typeof w.t==='string');
+  st.pin=Math.max(0,Math.min(100,Math.floor(+st.pin)||0));st.pmo=(Array.isArray(st.pmo)?st.pmo:[]).filter(x=>PO.MORPHEMES.some(m=>m.id===x));
   $('#pf').innerHTML=PO.FORMES.map(f=>`<option value="${f.id}">${esc(f.nom)}</option>`).join('');$('#pf').value=st.pf;
   $('#pm').innerHTML=PO.METRES.map(([n,t])=>`<option value="${n}">${esc(t)}${n?' · '+n+' syllabes':''}</option>`).join('');$('#pm').value=String(+st.pm||0);
   const th=V.sem.themes(st.v),nom=Object.fromEntries(V.sem.champs.map(f=>[f.c,f.nom]));if(st.pth&&!th.includes(st.pth))st.pth='';
@@ -475,7 +494,9 @@ function poemeSets(){
   $('#pms').value=st.pms||'';$('#pmr').value=st.pmr||'';
   const f=pform();$('#pmb').hidden=f.fixe||f.id==='mesure';$('#psb').hidden=f.id!=='mesure';
   $('#pctx').textContent=`Variante ${st.v==='qc'?'du Québec':'de France'} : elle fixe le lexique des suggestions.`;
-  $('#pwc').innerHTML=st.pw.map((w,i)=>`<button data-i="${i}" aria-label="Enlever ${esc(w)}">${esc(w)}${V.sem.lemme(w,st.v)===null?'<span>hors lexique</span>':''}</button>`).join('');
+  $('#pwc').innerHTML=st.pw.map((w,i)=>{const n=PO.nature(w,st.v),tag=!n||n.lexique?'':n.meta?'métamot':(n.cat?n.cat+' ':'')+'hors lexique';return `<button data-i="${i}" aria-label="Enlever ${esc(pwt(w))}">${esc(pwt(w))}${tag?`<span>${tag}</span>`:''}</button>`}).join('');
+  $('#pin').value=st.pin;
+  $('#pmo').innerHTML=PO.MORPHEMES.map(m=>`<button data-m="${esc(m.id)}" aria-pressed="${st.pmo.includes(m.id)}" aria-label="${esc(m.nom)} : ${esc(m.sens)}">${esc(m.nom)}</button>`).join('');
 }
 const pchips=(el,L)=>{el.innerHTML=L.map(x=>`<button data-t="${esc(x.t)}">${esc(x.t)}${x.neo?'*':''}</button>`).join('')};
 function poeme(){
@@ -514,10 +535,15 @@ $('#pm').addEventListener('change',()=>{st.pm=+$('#pm').value||0;save();poeme()}
 $('#pth').addEventListener('change',()=>{st.pth=$('#pth').value;save();poeme()});
 for(const r of document.querySelectorAll('input[name=pc]'))r.addEventListener('change',()=>{st.pc=r.value;save();poeme()});
 for(const k of ['pms','pmr'])$('#'+k).addEventListener('input',()=>{st[k]=$('#'+k).value;save();plater()});
-function paddw(){const a=$('#pw').value.toLowerCase().split(/[\s,;]+/).map(w=>w.trim()).filter(Boolean);if(!a.length)return;for(const w of a)if(!st.pw.includes(w)&&st.pw.length<12)st.pw.push(w);$('#pw').value='';save();poemeSets();poeme()}
+function paddw(){const a=$('#pw').value.toLowerCase().split(/[\s,;]+/).map(w=>w.trim()).filter(Boolean);if(!a.length)return;for(const w of a)if(!st.pw.some(x=>pwt(x)===w)&&st.pw.length<12)st.pw.push(w);$('#pw').value='';save();poemeSets();poeme()}
 $('#pwa').addEventListener('click',paddw);
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();paddw()}});
 $('#pwc').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;st.pw.splice(+b.dataset.i,1);save();poemeSets();poeme()});
+$('#pmm').addEventListener('click',()=>{const m=PO.metamot(popts({seed:1+Math.floor(Math.random()*999999)}));if(m&&pplace({t:m.t,pre:m.pre,base:m.base},$('#pmm')))poeme()});
+const setPin=v=>{v=Math.floor(+v);st.pin=isFinite(v)?Math.max(0,Math.min(100,v)):0;$('#pin').value=st.pin;save();poeme()};
+document.querySelectorAll('button[data-pd]').forEach(b=>b.addEventListener('click',()=>setPin(st.pin+ +b.dataset.pd)));
+$('#pin').addEventListener('change',()=>setPin($('#pin').value));
+$('#pmo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const i=st.pmo.indexOf(b.dataset.m);if(i<0)st.pmo.push(b.dataset.m);else st.pmo.splice(i,1);b.setAttribute('aria-pressed',i<0);save();poeme()});
 $('#pset').addEventListener('click',()=>{go('vir');$('#sons').scrollIntoView({block:'start'})});
 $('#pcp').addEventListener('click',()=>{const s=$('#pt').value,b=$('#pcp');if(!s.trim())return;
   const fb=()=>{const a=$('#pt');a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}flash(b,ok?'Copié':'Copie refusée')};

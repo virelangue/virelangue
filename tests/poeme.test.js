@@ -181,3 +181,134 @@ test('lecture : mots hors lexique lus par les règles, entrées vides ou étrang
   assert.equal(P.colle('le chat', 'dort'), 'le chat dort');
   assert.equal(P.colle('l\'', 'aube'), 'l\'aube');
 });
+
+// ---------- morphèmes, mots et métamots dans les poèmes ----------
+const neufs = L => L.filter(x => x.neo).map(x => x.t);
+const large = { k: { suite: 40, fin: 20 } };
+
+test('morphèmes : catalogue, part de mots inventés, familles choisies', () => {
+  assert.ok(P.MORPHEMES.length >= 25);
+  for (const m of P.MORPHEMES) assert.ok(m.id && m.nom && m.sens, JSON.stringify(m));
+  for (const id of ['re', 'dé', 'esque', 'eur', 'age', 'ité', 'dim']) assert.ok(P.MORPHEMES.some(m => m.id === id), id);
+  for (const v of ['fr', 'qc']) {
+    const o = { ...large, forme: 'libre', theme: 'M', v, seed: 1 };
+    // Sans part demandée ni mot choisi, rien d'inventé : le vocabulaire actuel reste seul.
+    assert.deepEqual(neufs(P.suggere({ ...o, texte: '' }).suite), []);
+    assert.deepEqual(neufs(P.suggere({ ...o, texte: '', inventes: 0, morphemes: ['re', 'esque'] }).suite), []);
+    // La part dose les mots inventés, qui restent en complément des mots du lexique.
+    const n20 = neufs(P.suggere({ ...o, texte: 'la baleine ', inventes: 20 }).suite).length, n100 = neufs(P.suggere({ ...o, texte: 'la baleine ', inventes: 100 }).suite).length;
+    assert.ok(n20 > 0 && n20 < 40 && n100 > n20, `${v} : ${n20} puis ${n100}`);
+    // Un morphème choisi est le seul à servir ; choisir sans donner de part suffit à en proposer.
+    for (const inv of [100, undefined]) {
+      const esque = neufs(P.suggere({ ...o, texte: 'la baleine est ', inventes: inv, morphemes: ['esque'] }).suite);
+      assert.ok(esque.length >= 5, `${v} : ${esque}`);
+      assert.ok(esque.every(t => /esques?$/.test(t)), `${v} : ${esque}`);
+    }
+    // Des verbes inventés, conjugués et accordés au sujet ; deux préfixes choisis s'empilent.
+    let tous = [];
+    for (let seed = 1; seed < 9; seed++) tous = tous.concat(neufs(P.suggere({ ...o, seed, texte: 'les marins ', inventes: 100, morphemes: ['re', 'dé'] }).suite));
+    assert.ok(tous.length > 40, `${v} : ${tous.length}`);
+    assert.ok(tous.every(t => /^(?:qui )?(?:r|d)[a-zàâéèêëîïôöûüç]+ent$/.test(t)), `${v} : ${tous.filter(t => !/^(?:qui )?(?:r|d)[a-zàâéèêëîïôöûüç]+ent$/.test(t))}`);
+    assert.ok(tous.some(t => /^(?:qui )?(?:red[ée]|rér|dér[ée]|dére)/.test(t)), `${v} : aucun préfixe empilé dans ${tous.slice(0, 30)}`);
+  }
+});
+
+test('mots inventés : compte et rime justes, même lecture dans une page neuve', () => {
+  const chemin = require.resolve('../site/engine.js');
+  for (const v of ['fr', 'qc']) {
+    const o = { forme: 'sonnet', metre: 12, v, theme: 'M', inventes: 100 };
+    // Une fin de vers proposée tombe juste, mot inventé ou non.
+    const debut = 'la baleine est ', o8 = { ...o, ...large, forme: 'libre', metre: 8, texte: debut, seed: 2 }, S = P.suggere(o8);
+    assert.ok(S.fin.length >= 2 && S.fin.some(x => x.neo), `${v} : ${S.fin.map(x => x.t)}`);
+    for (const x of S.fin) assert.equal(pleines(P.analyse({ ...o8, texte: P.colle(debut, x.t) }))[0].n, 8, x.t);
+    assert.deepEqual(P.suggere(o8), S, 'reproductible');
+    // Un sonnet entier, puis sa relecture par un moteur qui n'a rien suggéré : mêmes comptes, mêmes rimes.
+    let texte = '';
+    for (let i = 0; i < 14; i++) {
+      const L = P.vers({ ...o, texte, seed: 40 + i, k: 3 });
+      assert.ok(L.length > 0, `${v} : aucun vers proposé au vers ${i + 1}`);
+      texte += L[0].vers + '\n' + (L[0].strophe ? '\n' : '');
+    }
+    const A = P.analyse({ ...o, texte });
+    assert.equal(A.vers, 14); assert.equal(A.faux, 0, texte);
+    const mots = texte.match(/[a-zàâäéèêëîïôöûüùçœæ]{4,}/g), inv = mots.filter(w => !P.nature(w, v).lexique);
+    assert.ok(inv.length >= 8, `${v} : ${inv.length} mots inventés dans\n${texte}`);
+    delete require.cache[chemin];
+    const B = require(chemin).poeme.analyse({ ...o, texte });
+    assert.equal(B.faux, 0, texte);
+    assert.deepEqual(pleines(B).map(l => [l.n, l.cle]), pleines(A).map(l => [l.n, l.cle]));
+  }
+  // Une rime ouverte par un mot inventé trouve ses réponses dans la même famille.
+  const R = P.suggere({ ...large, forme: 'distique', theme: 'M', seed: 3, inventes: 30, texte: 'la mer est baleinesque\nla vague est ' });
+  assert.equal(R.cle, 'ɛsk'); assert.equal(R.modele, 'baleinesque');
+  assert.ok(R.suite.filter(x => /esque$/.test(x.t)).length >= 3, R.suite.map(x => x.t).join(' '));
+  // Un mot inventé écrit à la main est reconnu : verbe au -ent muet, nom après un déterminant.
+  const m = t => P.analyse({ texte: t, forme: 'libre', compte: 'oral' }).lignes[0];
+  assert.equal(m('le marin et le mousse redédouanent').n, 9);
+  assert.equal(m('le marin et le mousse redédouanent').mots.at(-1).p, P.dire('redédouane', 'fr'));
+  assert.equal(P.suggere({ forme: 'libre', texte: 'un dédouanage ' }).etat, 'nom');
+  assert.equal(P.suggere({ forme: 'libre', texte: 'le marin redédouane ' }).etat, 'verbe');
+  assert.equal(P.suggere({ forme: 'libre', texte: 'le schtroumpf ' }).etat, 'nom');
+});
+
+test('mots choisis hors lexique : placés tels quels, accordés et conjugués', () => {
+  const o = { ...large, forme: 'libre', theme: 'M', seed: 2 }, suite = x => P.suggere({ ...o, ...x }).suite.map(s => s.t);
+  // Un verbe inventé de l'onglet Mots, combinaison de combinaisons : conjugué selon le sujet.
+  assert.ok(suite({ texte: 'le marin ', mots: ['redédouaner'] }).includes('redédouane'));
+  assert.ok(suite({ texte: 'les marins ', mots: [{ t: 'redédouaner', cat: 'v' }] }).includes('redédouanent'));
+  assert.ok(suite({ texte: 'le marin ', mots: ['se redédouaner'] }).includes('se redédouane'));
+  // Un nom inconnu prend article et pluriel ; un adjectif s'accorde ; son sens vient de sa racine quand il en a une.
+  assert.ok(suite({ texte: '', mots: ['zorglub'] }).some(t => /^(?:le|un|ce|mon) zorglub$/.test(t)));
+  assert.ok(suite({ texte: 'les ', mots: ['zorglub'] }).includes('zorglubs'));
+  assert.ok(suite({ texte: 'la baleine est ', mots: [{ t: 'chatonnesque', cat: 'adj' }] }).includes('chatonnesque'));
+  assert.ok(suite({ texte: 'la baleine est ', mots: [{ t: 'baleineux', cat: 'adj' }] }).includes('baleineuse'));
+  const sansTheme = P.suggere({ ...large, forme: 'libre', seed: 2, texte: 'le ', mots: [{ t: 'baleinesque', cat: 'adj' }] }).suite.map(s => s.t);
+  assert.ok(V.sem.voisins('baleine', { v: 'fr', k: 80 }).some(x => sansTheme.includes(x.t)), sansTheme.join(' '));
+  // Les mots du lexique restent proposés à côté : complément, pas remplacement.
+  assert.ok(suite({ texte: 'le marin ', mots: ['redédouaner'] }).filter(t => !/redédouan/.test(t)).length > 20);
+  // Étiquettes de la page.
+  assert.deepEqual(P.nature('baleines', 'fr'), { t: 'baleines', lexique: true, cat: 'nom', meta: false });
+  assert.deepEqual(P.nature('redédouaner', 'fr'), { t: 'redédouaner', lexique: false, cat: 'verbe', meta: false });
+  assert.deepEqual(P.nature({ t: 'Chatonnesque', cat: 'adj' }, 'qc'), { t: 'chatonnesque', lexique: false, cat: 'adjectif', meta: false });
+  assert.equal(P.nature('xyzzy', 'fr').cat, 'nom');
+  assert.equal(P.nature('', 'fr'), null);
+});
+
+test('métamots : composés avec le contexte, conjugués, comptés comme ils se prononcent', () => {
+  for (const v of ['fr', 'qc']) {
+    const o = { forme: 'alexandrins', theme: 'M', v, seed: 3 }, m = P.metamot(o);
+    assert.match(m.t, /^dés?[a-zàâäéèêëîïôöûüùçœæ]+er$/);
+    assert.equal(m.pre.t + m.base, m.t);
+    assert.ok(m.n <= 9, `${m.t} : ${m.n} syllabes`);
+    assert.deepEqual(P.metamot(o), m, 'reproductible');
+    assert.notEqual(P.metamot({ ...o, seed: 4 }).t, m.t);
+    // Ses morceaux viennent du contexte : ici la mer.
+    const mer = new Set(V.sem.voisins('mer', { v, k: 400 }).map(x => x.t));
+    assert.ok([m.parts.head, m.parts.tail].some(t => mer.has(t) || t === 'mer'), JSON.stringify(m.parts));
+    const mm = { t: m.t, pre: m.pre, base: m.base };
+    assert.deepEqual(P.nature(mm, v), { t: m.t, lexique: false, cat: 'verbe', meta: true });
+    // Placé parmi les mots choisis, il se conjugue dans les propositions, et son compte suit sa prononciation.
+    const il = m.t.slice(0, -1), S = P.suggere({ ...o, ...large, texte: 'le marin ', mots: [mm] });
+    assert.ok([...S.suite, ...S.fin].some(x => x.t === il || x.t === 'qui ' + il), `${il} absent : ${S.suite.map(x => x.t).slice(0, 8)}`);
+    const l = P.analyse({ ...o, compte: 'oral', texte: `le marin ${il} la mer`, mots: [mm] }).lignes[0];
+    assert.equal(l.mots[2].p, m.p.slice(0, -1));
+    assert.equal(l.n, 3 + m.n - 1 + 2);
+  }
+  // Le métamot de l'onglet Mots se place de la même façon.
+  const x = V.metamot({ groups: [['s', 'ʃ']], seed: 5, v: 'fr', adj: 1 });
+  assert.equal(x.pre.t + x.verbe, x.inf);
+  assert.equal(P.nature({ t: x.inf, pre: x.pre, base: x.verbe }, 'fr').meta, true);
+  assert.ok(P.suggere({ ...large, forme: 'libre', texte: 'il ', mots: [{ t: x.inf, pre: x.pre, base: x.verbe }] }).suite.some(s => s.t === x.inf.slice(0, -1)));
+});
+
+test('mots choisis, part et morphèmes étranges : sans erreur', () => {
+  const bizarres = [null, 5, { t: 5 }, { t: '' }, { t: 'x'.repeat(200) }, { t: 'se' }, { t: "s'" }, { t: 'abc', pre: { t: 1 } }, 'ééé-t-il', { t: 'se zzz' }, { t: 'dégrosgraser', pre: { t: 'dégros', p: 'degʁo' }, base: 'graser' }, { t: 'chat', cat: 'v' }, { t: 'beau', cat: 'zzz', genre: 7 }];
+  for (const inventes of ['abc', -5, 1e9, null, undefined, 50]) for (const morphemes of [['zzz', 3, 're'], 're', null, [], {}]) {
+    const o = { mots: bizarres, inventes, morphemes, forme: 'distique', metre: 8 };
+    assert.ok(Array.isArray(P.suggere({ ...o, texte: 'le ' }).suite));
+    assert.ok(Array.isArray(P.vers({ ...o, texte: '' })));
+    assert.equal(P.analyse({ ...o, texte: 'abc zzz' }).vers, 1);
+    assert.ok(P.metamot({ ...o, texte: 'a\nb\nc' }).t);
+  }
+  assert.ok(!/undefined|NaN|null/.test(JSON.stringify(P.suggere({ mots: bizarres, inventes: 100, texte: 'les ' }).suite.map(x => x.t))));
+});
