@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 
 const base = process.argv[2];
 if (!base) { console.error('usage : node tools/check-version.js <ref de base>'); process.exit(2); }
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8' });
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const parse = src => {
   const m = src.match(/const VERSION='(\d+)\.(\d+)\.(\d+)'/);
   if (!m) throw new Error("VERSION='x.y.z' introuvable dans site/engine.js");
