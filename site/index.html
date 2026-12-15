@@ -89,10 +89,27 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 .cj{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 20px}
 .cj h4{margin:8px 0 2px;font-size:14px;color:var(--mut);font-weight:600}
 .cj ul{list-style:none;padding:0;margin:0}.cj li{line-height:1.35;margin-bottom:3px}
-.der{list-style:none;padding:0}.der li{border-top:1px solid var(--line);padding:5px 0}.der li span{display:block;font-size:13px;color:var(--mut)}
+.der{list-style:none;padding:0}.der li{border-top:1px solid var(--line);padding:5px 0}.der li>span{display:block;font-size:13px;color:var(--mut)}
+/* Onglets : barre bleu nuit au-dessus du bandeau, l'onglet ouvert en blanc. */
+#tabs{background:var(--bleu-b);padding-block:8px}
+#tabs .in{display:flex;flex-wrap:wrap;gap:6px}
+#tabs button{background:transparent;color:#fff;border:2px solid transparent;border-radius:999px;padding:6px 16px;min-height:44px;font-weight:600;cursor:pointer}
+#tabs button[aria-selected=true]{background:#fff;color:#003da5}
+#tabs button[aria-selected=false]:hover{border-color:rgba(255,255,255,.6)}
+.ctx{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}.ctx .hint{margin:0}
+.lk{background:none;border:0;padding:0;color:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-align:left}
+.der li .lk{min-height:28px}
+.crumbs{color:var(--mut);font-size:15px}
+.chips.sm{gap:6px;margin-top:6px}.chips.sm button{min-height:40px;padding:5px 12px}.chips.sm button:disabled{cursor:default}
 </style>
 </head>
 <body>
+<nav id="tabs" class="band"><div class="in" role="tablist" aria-label="Sections de la page">
+  <button role="tab" id="t-vir" data-tab="vir" aria-controls="p-vir" aria-selected="true">Virelangues</button>
+  <button role="tab" id="t-mots" data-tab="mots" aria-controls="p-mots" aria-selected="false" tabindex="-1">Mots et métamots</button>
+</div></nav>
+
+<div id="p-vir" role="tabpanel" aria-labelledby="t-vir">
 <section id="stage" class="band"><div class="in">
   <div class="top"><h1 id="ttl">Virelangues phonétiques</h1><div id="tgt" aria-label="Sons ciblés"></div></div>
   <p id="tw" aria-live="polite"></p>
@@ -113,7 +130,7 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 </div></section>
 
 <section class="band"><div class="in grid">
-  <div>
+  <div id="sons">
     <h2>Sons ciblés</h2>
     <p class="hint">Touche une ou plusieurs paires pour les combiner, ou compose ta cible dans le tableau, sans limite. Chaque paire compte ses propres alternances. Le petit nombre indique combien de mots du lexique contiennent ce son.</p>
     <div class="row" style="margin-bottom:10px"><button id="all" class="btn">Tout combiner</button><button id="none" class="btn">Effacer</button></div>
@@ -142,7 +159,7 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
       <div><label class="lab" for="den">Densité</label><div class="num"><button data-f="den" data-d="-1" aria-label="Moins dense">−</button><input type="number" id="den" min="1" step="1" inputmode="numeric"><button data-f="den" data-d="1" aria-label="Plus dense">+</button></div></div>
       <div><label class="lab" for="inv">Mots inventés (%)</label><div class="num"><button data-f="inv" data-d="-10" aria-label="Moins de mots inventés">−</button><input type="number" id="inv" min="0" max="100" step="10" inputmode="numeric"><button data-f="inv" data-d="10" aria-label="Plus de mots inventés">+</button></div></div>
     </div>
-    <p class="hint" style="margin:0">Aucun plafond. Les ornements ajoutent adjectifs, compléments en chaîne (« du chat de la sorcière de… »), compléments de lieu et adverbes. La densité pousse le tirage vers les mots chargés en sons ciblés. Mots inventés : part des mots tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines du lexique ; 0 % n'emploie que des mots courants. Au-delà de quelques dizaines, la composition peut prendre quelques secondes.</p>
+    <p class="hint" style="margin:0">Aucun plafond. Les ornements ajoutent adjectifs, compléments en chaîne (« du chat de la sorcière de… »), compléments de lieu et adverbes. La densité pousse le tirage vers les mots chargés en sons ciblés. Mots inventés : part des mots tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines du lexique, dont près d'un tiers empilent deux procédés (« redédouaner », « enchatement ») ; 0 % n'emploie que des mots courants. Au-delà de quelques dizaines, la composition peut prendre quelques secondes.</p>
     <div>
       <label class="lab" for="seed">Germe</label>
       <div class="row"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button id="replay" class="btn">Rejouer ce germe</button></div>
@@ -159,29 +176,36 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
   </div>
 </div></section>
 
-<section class="band" id="mots"><div class="in grid">
+</div>
+
+<div id="p-mots" role="tabpanel" aria-labelledby="t-mots" hidden>
+<section class="band" id="mots"><div class="in">
+  <div class="row ctx"><p class="hint" id="mctx"></p><button id="mset" class="btn">Changer les sons ou la variante</button></div>
+  <div class="grid">
+  <div>
+    <h2>Mots</h2>
+    <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Touche un mot tiré pour le décliner à son tour : les combinaisons de combinaisons empilent deux procédés (douaner, dédouaner, redédouaner). Tout vient de règles, avec la prononciation en API.</p>
+    <div class="row"><input id="w" type="text" value="libelluler" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot"><select id="wg" aria-label="Genre du sujet"><option value="m">Sujet masculin</option><option value="f">Sujet féminin</option></select><button id="wgo" class="btn">Décliner</button></div>
+    <div id="wo" class="out" aria-live="polite"></div>
+  </div>
   <div>
     <h2>Métamots</h2>
     <p class="hint">Agglutine des adjectifs et des noms chargés en sons ciblés, en fait un verbe et le conjugue, à la manière de « Quand te dégrosgrasgrandgraindorgeras-tu ? ». Même germe, mêmes sons, même variante : même métamot.</p>
     <div class="row"><button id="mm" class="btn">Composer un métamot</button><button id="mmc" class="btn" hidden>Conjuguer ce métamot</button></div>
     <div id="mmo" class="out" aria-live="polite"></div>
   </div>
-  <div>
-    <h2>Mots</h2>
-    <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Tout vient de règles, avec la prononciation en API.</p>
-    <div class="row"><input id="w" type="text" value="libelluler" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot"><select id="wg" aria-label="Genre du sujet"><option value="m">Sujet masculin</option><option value="f">Sujet féminin</option></select><button id="wgo" class="btn">Décliner</button></div>
-    <div id="wo" class="out" aria-live="polite"></div>
   </div>
 </div></section>
+</div>
 
 <section class="band foot"><div class="in">
-  <p>Lexique embarqué : <strong id="nlex"></strong> racines en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici) : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions. Féminins, pluriels, conjugaisons et prononciations viennent des règles, qui tirent aussi de ces racines <strong id="nder"></strong> mots dérivés, la plupart inventés. La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
+  <p>Lexique embarqué : <strong id="nlex"></strong> racines en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici) : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions. Féminins, pluriels, conjugaisons et prononciations viennent des règles, qui tirent aussi de ces racines <strong id="nder"></strong> mots dérivés, la plupart inventés, et de chaque dérivé ses propres dérivés, calculés à la demande. La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
   <p>Mots et métamots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; verbes à la 3e personne, au présent, à l'imparfait, au futur ou au passé composé ; un mot dérivé peut tomber sur un mot rare qui existe ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
-  <p>Raccourcis : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
+  <p>Raccourcis, dans l'onglet Virelangues : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
 </div></section>
 
 <script src="engine.js"></script>
@@ -202,8 +226,21 @@ const sl=a=>a.map(p=>'/'+p+'/').join(' ');
 const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const LV=[['Facile',1,0,2],['Moyen',1,1,3],['Difficile',2,2,5],['Ridicule',4,5,9],['Absurde',8,10,15]];
 
+// Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots).
+const TABS=['vir','mots'];let tab='vir';
+function go(t,focus){
+  tab=TABS.includes(t)?t:'vir';
+  for(const k of TABS){const on=k===tab,b=$('#t-'+k);$('#p-'+k).hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
+  const h=tab==='vir'?'':'#'+tab;if(location.hash!==h)try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){}
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b){go(b.dataset.tab);scrollTo(0,0)}});
+$('#tabs').addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();go(TABS[(TABS.indexOf(tab)+d+TABS.length)%TABS.length],true)});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+$('#mset').addEventListener('click',()=>{go('vir');$('#sons').scrollIntoView({block:'start'})});
+
 function paintTargets(){
   U=[...new Set(groups().flat())];
+  $('#mctx').textContent=`Variante ${st.v==='qc'?'du Québec':'de France'} · sons ciblés : ${U.length?sl(U):'aucun'}. Ils colorent les transcriptions et nourrissent les métamots.`;
   $('#tgt').innerHTML=U.length?U.map((p,i)=>`<b class="k${i%8}">/${esc(p)}/</b>`).join(''):'<span>aucun son ciblé</span>';
   for(const b of document.querySelectorAll('.ph button')){const i=kOf(b.dataset.p);if(i<0)b.removeAttribute('data-k');else b.dataset.k=i%8;b.setAttribute('aria-pressed',st.cust.includes(b.dataset.p))}
   for(const b of document.querySelectorAll('#pre button'))b.setAttribute('aria-pressed',st.sel.includes(b.dataset.t));
@@ -305,7 +342,7 @@ const inc=()=>{if(!tm)return;reps++;$('#reps').textContent=plural(reps,'répéti
 $('#plus').addEventListener('click',inc);
 
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||tab!=='vir')return;
   const tag=(e.target.tagName||'').toLowerCase();if(['input','select','textarea'].includes(tag))return;
   if(e.key===' '&&tm){e.preventDefault();inc();return}
   if(tag==='button'&&(e.key==='Enter'||e.key===' '))return;
@@ -319,15 +356,33 @@ const grpN=n=>n===1?'1er groupe':n+'e groupe';
 function conjHTML(c){
   return `<p class="hint">${esc(c.inf)} · ${grpN(c.groupe)} · auxiliaire ${esc(c.aux)}</p>`+c.modes.map((m,i)=>`<details${i?'':' open'}><summary>${esc(m.mode)}</summary><div class="cj">${m.temps.map(r=>`<div><h4>${esc(r.temps)}</h4><ul>${r.formes.map(f=>f?`<li>${esc(f.t)} <span class="ipa">/${marks(f.p)}/</span></li>`:'<li>—</li>').join('')}</ul></div>`).join('')}</div></details>`).join('');
 }
-function word(){
-  const r=V.mot($('#w').value,{v:st.v,sujet:$('#wg').value});
-  if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
-  let h=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p>`;
-  if(r.conj)h+=conjHTML(r.conj);
-  else h+=`<p class="hint">${r.cat}${r.cat==='nom'?(r.genre==='f'?' féminin':' masculin'):''}${r.connu?', au lexique':', genre et sens devinés'}</p>`;
-  if(r.derives.length)h+=`<h3>${r.conj?'Mots tirés du verbe':'Mots tirés de ce mot'}</h3><ul class="der">${r.derives.map(d=>`<li><b>${esc(d.t)}</b> <span class="ipa" style="display:inline">/${marks(d.p)}/</span><span>${esc(d.cat)}, ${esc(d.proc)}</span></li>`).join('')}</ul>`;
-  $('#wo').innerHTML=h;
+// Un mot tiré se décline à son tour : le fil garde le chemin, avec la catégorie et le genre que la règle lui donne.
+let trail=[];
+const hint=d=>({t:d.t,cat:d.cat==='nom'?'n':d.cat==='adjectif'?'adj':'',genre:d.g||''});
+const lk=d=>d.cat==='adverbe'?null:`data-w="${esc(d.t)}" data-c="${hint(d).cat}" data-g="${hint(d).genre}"`;
+function combosHTML(r){
+  if(!r.combos||!r.combos.length)return '';
+  const by=new Map;for(const d of r.combos){if(!by.has(d.via))by.set(d.via,[]);by.get(d.via).push(d)}
+  return `<details class="cmb" open><summary>Combinaisons de combinaisons (${r.combos.length})</summary><p class="hint">Chaque mot tiré donne à son tour ses dérivés : deux procédés empilés, jamais deux fois le même.</p><ul class="der">${[...by].map(([via,l])=>`<li><span>par ${esc(via)}</span><div class="chips sm">${l.map(d=>`<button ${lk(d)||'disabled'} title="${esc(d.proc)}">${esc(d.t)}<span class="ipa">/${marks(d.p)}/</span></button>`).join('')}</div></li>`).join('')}</ul></details>`;
 }
+function word(keep){
+  const t=$('#w').value.trim().toLowerCase(),h=trail.length&&trail[trail.length-1].t===t?trail[trail.length-1]:null;
+  if(keep!==true&&!h)trail=[];
+  const r=V.mot(t,{v:st.v,sujet:$('#wg').value,...(h&&h.cat?{cat:h.cat,genre:h.genre||undefined}:{})});
+  if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
+  let o=trail.length>1?`<p class="crumbs">${trail.map((c,i)=>i<trail.length-1?`<button class="lk" data-i="${i}">${esc(c.t)}</button>`:`<b>${esc(c.t)}</b>`).join(' › ')}</p>`:'';
+  o+=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p>`;
+  if(r.conj)o+=conjHTML(r.conj);
+  else o+=`<p class="hint">${r.cat}${r.cat==='nom'?(r.genre==='f'?' féminin':' masculin'):''}${r.connu?', au lexique':', genre et sens devinés'}</p>`;
+  if(r.derives.length)o+=`<h3>${r.conj?'Mots tirés du verbe':'Mots tirés de ce mot'}</h3><ul class="der">${r.derives.map(d=>`<li>${lk(d)?`<button class="lk" ${lk(d)}>${esc(d.t)}</button>`:`<b>${esc(d.t)}</b>`} <span class="ipa" style="display:inline">/${marks(d.p)}/</span><span>${esc(d.cat)}, ${esc(d.proc)}</span></li>`).join('')}</ul>`;
+  $('#wo').innerHTML=o+combosHTML(r);
+}
+$('#wo').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-w],button[data-i]');if(!b)return;
+  if(b.dataset.i!==undefined)trail=trail.slice(0,+b.dataset.i+1);
+  else{if(!trail.length)trail=[{t:$('#w').value.trim().toLowerCase(),cat:'',genre:''}];trail.push({t:b.dataset.w,cat:b.dataset.c,genre:b.dataset.g})}
+  $('#w').value=trail[trail.length-1].t;word(true);$('#w').scrollIntoView({block:'nearest'});
+});
 let mmr=null;
 function meta(seed){
   seed=seed||1+Math.floor(Math.random()*999999);
@@ -337,12 +392,12 @@ function meta(seed){
 }
 $('#mm').addEventListener('click',()=>meta());
 $('#mmc').addEventListener('click',()=>{if(!mmr)return;$('#wo').innerHTML=`<p><b>${esc(mmr.mot.t)}</b></p>`+conjHTML(mmr.conj);$('#wo').scrollIntoView({block:'start'})});
-$('#wgo').addEventListener('click',word);
+$('#wgo').addEventListener('click',()=>word());
 $('#w').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();word()}});
-$('#wg').addEventListener('change',word);
+$('#wg').addEventListener('change',()=>word());
 for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{word();if(mmr)meta(mmr.seed)});
 $('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;setTimeout(()=>{$('#nder').textContent=V.nDerives('fr')},50);
-paintSets();syncCtl();paintTargets();fresh();word();
+paintSets();syncCtl();paintTargets();go(location.hash.slice(1));fresh();word();
 }
 </script>
 </body>

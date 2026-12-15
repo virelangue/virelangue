@@ -118,6 +118,16 @@ const scenario = async () => {
   for (let i = 0; i < 15; i++) inv('-10').click();
   if ($('#inv').value !== '0') f.push('mots inventés non bornés à 0 : ' + $('#inv').value);
   if (!await until(() => +$('#nder').textContent > 1000)) f.push('compte des mots dérivés absent : ' + $('#nder').textContent);
+  // Onglets : Virelangues ouvert au chargement, Mots et métamots dans le sien, l'adresse suit.
+  const shown = id => !$(id).hidden && $(id).getClientRects().length > 0;
+  if (!shown('#p-vir') || shown('#p-mots') || $('#t-vir').getAttribute('aria-selected') !== 'true') f.push('onglet Virelangues non ouvert au chargement');
+  if ($('#p-vir').contains($('#mots')) || !$('#p-mots').contains($('#w')) || !$('#p-mots').contains($('#mm'))) f.push('Mots et métamots hors de leur onglet');
+  $('#t-mots').click();
+  if (shown('#p-vir') || !shown('#p-mots') || !shown('#w') || shown('#stage')) f.push('onglet Mots et métamots non affiché');
+  if (location.hash !== '#mots' || $('#t-mots').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Mots : ' + location.hash);
+  if (!/Québec/.test($('#mctx').textContent) || !/\//.test($('#mctx').textContent)) f.push('variante et sons absents de l’onglet Mots : ' + $('#mctx').textContent);
+  before = text(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true })); await sleep(300);
+  if (text() !== before) f.push('raccourci G actif hors de l’onglet Virelangues');
   // Mots : un verbe inventé conjugué, un nom inventé dérivé, un métamot.
   if (!await until(() => /libellulerai/.test($('#wo').textContent))) f.push('libelluler non conjugué au chargement');
   $('#w').value = 'libellule'; $('#wgo').click();
@@ -128,7 +138,19 @@ const scenario = async () => {
   if (!/-tu \?/.test($('#mmo').textContent) || !/^dé/.test($('#mmw').textContent)) f.push('métamot absent : ' + $('#mmo').textContent.slice(0, 200));
   $('#mmc').click();
   if (!/Subjonctif/.test($('#wo').textContent)) f.push('conjugaison du métamot absente');
+  // Combinaisons de combinaisons : re- sur dé-, et un mot tiré se décline à son tour, avec son fil.
+  $('#w').value = 'douaner'; $('#wgo').click();
+  if (!/Combinaisons de combinaisons \(\d+\)/.test($('#wo').textContent) || !$('#wo button[data-w="redédouaner"]')) f.push('redédouaner absent des combinaisons : ' + $('#wo').textContent.slice(0, 200));
+  $('#wo button[data-w="dédouaner"]').click();
+  if ($('#w').value !== 'dédouaner' || !/je dédouanerai/.test($('#wo').textContent) || !/douaner\s*›\s*dédouaner/.test($('#wo .crumbs')?.textContent || '')) f.push('dédouaner non décliné depuis douaner');
+  $('#wo button[data-w="dédouanoir"]').click();
+  if (!/nom masculin/.test($('#wo').textContent) || /Indicatif/.test($('#wo').textContent)) f.push('dédouanoir pris pour un verbe');
+  $('#wo .crumbs button').click();
+  if ($('#w').value !== 'douaner' || $('#wo .crumbs')) f.push('retour à douaner par le fil');
   if (/undefined|NaN|null/.test($('#mots').textContent)) f.push('valeur vide dans Mots et métamots');
+  if ($('#mots').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Mots plus large que la page');
+  $('#mset').click();
+  if (!shown('#p-vir') || shown('#p-mots') || location.hash !== '') f.push('retour à l’onglet Virelangues : ' + location.hash);
   const plus = document.querySelector('.num button[data-f="props"][data-d="1"]');
   for (let i = 0; i < 20; i++) plus.click();
   if (+$('#props').value < 23) f.push('plafond sur les propositions : ' + $('#props').value);

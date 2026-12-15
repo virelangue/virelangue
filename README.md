@@ -6,22 +6,24 @@ Générateur de virelangues français aléatoires, construits à partir de la tr
 
 ## Ce que fait la page
 
+- Deux onglets : Virelangues (la phrase, les sons, les réglages), Mots et métamots (adresse `#mots`). Les raccourcis clavier ne jouent que dans le premier.
 - Choix d'une ou plusieurs paires de sons proches (s/ʃ, z/ʒ, t/t͡s…), ou d'une cible composée dans un tableau de phonèmes.
 - Variante de France ou du Québec : mots d'ici, affrication de t/d devant i, y, u (t͡s, d͡z), voyelles i, y, u relâchées en syllabe fermée, nasales et â québécois, allongement et diphtongaison en syllabe finale fermée (père [paɛ̯ʁ], fête [faɛ̯t], rose [ʁoʊ̯z]).
 - Langue de la voix de lecture affichée et cherchée en fr-QC pour le Québec.
 - Difficulté sans plafond : nombre de propositions, ornements et densité ouverts.
-- Mots inventés, de 0 à 100 % (20 % par défaut) : part des noms, adjectifs, verbes et adverbes tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines. À 0 %, rien que des mots courants.
+- Mots inventés, de 0 à 100 % (20 % par défaut) : part des noms, adjectifs, verbes et adverbes tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines. Près d'un tiers de ces mots empilent deux procédés (« redédouaner », « enchatement », « chatonner »). À 0 %, rien que des mots courants.
 - Phrases accordées : singulier ou pluriel (« les cerises des blaireaux »), verbe au présent, à l'imparfait, au futur ou au passé composé, accordé au sujet.
 - Ligne API surlignée, score, germe reproductible, lecture à voix haute (synthèse du navigateur), chrono d'une minute, historique local.
 - Raccourcis : Entrée ou G génère, C copie, L lit, Espace lance le chrono.
 - Métamots : des adjectifs et des noms chargés en sons ciblés, agglutinés, verbalisés et conjugués, à la manière de « Quand te dégrosgrasgrandgraindorgeras-tu ? Je me dégrosgrasgrandgraindorgerai quand tous les gros gras grands grains d'orge se seront dégrosgrasgrandgraindorgés. » Même germe, mêmes sons, même variante : même métamot.
-- Mots : n'importe quel mot, existant ou inventé. Un verbe est conjugué à tous les modes et temps (indicatif, subjonctif, conditionnel avec ses deux passés, impératif, infinitif, participe, gérondif), avec avoir ou être, accord et pronominaux (« je me suis libellulée »). Un nom ou un adjectif donne pluriel, féminin, adverbe (libellulement), verbe (libelluler), et d'autres dérivés. Chaque forme a sa transcription API.
+- Mots : n'importe quel mot, existant ou inventé. Un verbe est conjugué à tous les modes et temps (indicatif, subjonctif, conditionnel avec ses deux passés, impératif, infinitif, participe, gérondif), avec avoir ou être, accord et pronominaux (« je me suis libellulée »). Un nom ou un adjectif donne pluriel, féminin, adverbe (libellulement), verbe (libelluler), et d'autres dérivés. Chaque forme a sa transcription API. Un mot tiré se décline à son tour d'un toucher, avec le fil du chemin (douaner › dédouaner › dédouanoir).
+- Combinaisons de combinaisons : les dérivés des dérivés, deux procédés empilés et jamais deux fois le même (re- sur dé- : « redédouaner » ; dé- sur re- : « déredouaner » ; « dédouanement », « indouanable », « douanabilité »). Nouveaux procédés : pré-, sur-, mini-, in-…-able, -oir, -ier, -issime, -âtre.
 
 ## Technique
 
 - `site/index.html` : la page et son interface.
 - `site/engine.js` : le moteur (lexique, morphologie, règles de variante, génération), seule copie, chargée par la page et par les tests.
-- Lexique par racines, sans formes ni transcriptions : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions (665 racines en France, 807 au Québec). Féminins, pluriels, conjugaisons, adverbes en -ment et API viennent des règles ; une vingtaine de racines seulement portent une prononciation que les règles ne trouvent pas (sushi, doigt, parfum…). Les règles de dérivation en tirent environ 6 500 mots de plus (8 000 au Québec), sans hiatus ni son hors de l'inventaire.
+- Lexique par racines, sans formes ni transcriptions : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions (665 racines en France, 807 au Québec). Féminins, pluriels, conjugaisons, adverbes en -ment et API viennent des règles ; une vingtaine de racines seulement portent une prononciation que les règles ne trouvent pas (sushi, doigt, parfum…). Les règles de dérivation en tirent environ 7 900 mots de plus (9 400 au Québec), sans hiatus ni son hors de l'inventaire ; les dérivés de ces dérivés sont calculés à la demande.
 - Aucune dépendance et aucun appel réseau : la page s'ouvre aussi depuis le disque.
 - Morphologie dans `site/engine.js`, sans liste de formes : transcription graphie → API par règles ; conjugaison par temps primitifs, avec une centaine de modèles du 3e groupe et d'irréguliers désignés par leur fin d'infinitif (le plus long l'emporte) et les règles d'orthographe du 1er groupe (appelle, achète, cède, mangeons, plaçons, envoie) ; temps composés, accords et pronoms bâtis par-dessus ; règles de pluriel, de féminin et de dérivation (-ment, -er, -eux, -age, -eur, -able…).
 - `tools/couverture.js` mesure cette morphologie contre deux références ouvertes que le dépôt n'embarque pas : le dictionnaire de prononciations ipa-dict (`data/fr_FR.txt`, licence MIT) et les données de conjugaison de Verbiste (`verbs-fr.xml`, `conjugations-fr.xml`, licence GPL).
