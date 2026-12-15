@@ -21,7 +21,7 @@ for (const v of ['fr', 'qc']) {
     const inv = inventory(v), bad = [];
     for (const pr of V.PRESETS[v]) for (const [props, orn, den] of [[1, 0, 2], [1, 1, 3], [2, 2, 5], [4, 5, 9]]) {
       const r = V.gen({ groups: [pr.t], props, orn, den, v, seed: 7919 });
-      if (!r.text || /undefined|NaN|null/.test(r.text + r.ipa)) bad.push(`texte invalide ${pr.t.join('/')}: ${r.text}`);
+      if (!r.text || /undefined|NaN|\bnull\b/.test(r.text + r.ipa)) bad.push(`texte invalide ${pr.t.join('/')}: ${r.text}`);
       for (const t of r.tokens) for (const ph of t.ph) if (!inv.has(ph)) bad.push(`phonème inconnu ${ph} dans ${t.t}`);
     }
     assert.deepEqual(bad, []);
