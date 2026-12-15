@@ -101,12 +101,19 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 .der li .lk{min-height:28px}
 .crumbs{color:var(--mut);font-size:15px}
 .chips.sm{gap:6px;margin-top:6px}.chips.sm button{min-height:40px;padding:5px 12px}.chips.sm button:disabled{cursor:default}
+/* Onglet Poèmes : zone de texte, état de chaque vers. */
+textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+#p-poemes input[type=text]{width:min(100%,26ch)}
+.pl{list-style:none;margin:0;padding:0}.pl li{border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}.pl li.br{margin-top:14px}
+.pl li>span{display:block;font-size:14px;color:var(--mut)}.pl .ko{color:var(--ink);font-weight:650}
+#pvo ol{list-style:none;padding:0;margin:10px 0 4px}#pvo li{border-top:1px solid var(--line);padding:4px 0}#pvo .lk{min-height:36px;font-weight:600}#pvo li>span{display:block;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
 <nav id="tabs" class="band"><div class="in" role="tablist" aria-label="Sections de la page">
   <button role="tab" id="t-vir" data-tab="vir" aria-controls="p-vir" aria-selected="true">Virelangues</button>
   <button role="tab" id="t-mots" data-tab="mots" aria-controls="p-mots" aria-selected="false" tabindex="-1">Mots et métamots</button>
+  <button role="tab" id="t-poemes" data-tab="poemes" aria-controls="p-poemes" aria-selected="false" tabindex="-1">Poèmes</button>
 </div></nav>
 
 <div id="p-vir" role="tabpanel" aria-labelledby="t-vir">
@@ -201,11 +208,50 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 </div></section>
 </div>
 
+<div id="p-poemes" role="tabpanel" aria-labelledby="t-poemes" hidden>
+<section class="band" id="poemes"><div class="in">
+  <div class="row ctx"><p class="hint" id="pctx"></p><button id="pset" class="btn">Changer la variante</button></div>
+  <div class="grid">
+  <div>
+    <h2>Poème</h2>
+    <p class="hint">Écris un vers par ligne, une ligne vide entre deux strophes. La page compte les syllabes, vérifie les rimes et la forme, puis propose la suite d'après le thème, les mots choisis et ce qui est déjà écrit. Touche une proposition pour l'ajouter.</p>
+    <textarea id="pt" rows="7" autocapitalize="sentences" spellcheck="true" aria-label="Poème" aria-describedby="pst"></textarea>
+    <p id="pst" class="hint" role="status"></p>
+    <div class="row"><button id="pv" class="btn">Proposer des vers</button><button id="pr" class="btn">Autres suggestions</button><button id="pcp" class="btn">Copier</button><button id="psay" class="btn" hidden>Écouter</button><button id="pe" class="btn">Effacer</button></div>
+    <div id="pvo" class="out"></div>
+    <div id="psg">
+      <h3 id="psfh">Pour finir le vers</h3><div id="psf" class="chips sm"></div>
+      <h3 id="pssh">Pour continuer</h3><div id="pss" class="chips sm"></div>
+      <h3 id="psoh">Mots-outils</h3><div id="pso" class="chips sm"></div>
+    </div>
+    <h3>Vers par vers</h3>
+    <ol id="pl" class="pl"></ol>
+  </div>
+  <div class="set">
+    <div><label class="lab" for="pf">Forme</label><select id="pf"></select></div>
+    <div id="pmb"><label class="lab" for="pm">Mètre</label><select id="pm"></select></div>
+    <div id="psb" hidden><label class="lab" for="pms">Syllabes de chaque vers</label><input type="text" id="pms" placeholder="8 8 6" autocomplete="off" inputmode="numeric" aria-describedby="psbh">
+      <label class="lab" for="pmr" style="margin-top:12px">Rimes</label><input type="text" id="pmr" placeholder="AAB CCB" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <p class="hint" id="psbh" style="margin-top:6px">Une espace sépare les strophes. Les syllabes se répètent si la liste est plus courte que le poème.</p></div>
+    <div><span class="lab" id="pcl">Compte des syllabes</span>
+      <div class="seg" role="radiogroup" aria-labelledby="pcl"><label><input type="radio" name="pc" value="" checked><span>Selon la forme</span></label><label><input type="radio" name="pc" value="classique"><span>Classique</span></label><label><input type="radio" name="pc" value="oral"><span>Oral</span></label></div>
+      <p class="hint" id="pch" style="margin-top:6px"></p></div>
+    <div><label class="lab" for="pth">Thème</label><select id="pth"></select></div>
+    <div><label class="lab" for="pw">Mots ou racines à placer</label>
+      <div class="row"><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="pwh"><button id="pwa" class="btn">Ajouter</button></div>
+      <div id="pwc" class="chips sm"></div>
+      <p class="hint" id="pwh" style="margin-top:6px">Une racine du lexique oriente le sens et donne ses dérivés, parfois inventés (marqués d'un astérisque). Touche un mot choisi pour l'enlever.</p></div>
+  </div>
+  </div>
+</div></section>
+</div>
+
 <section class="band foot"><div class="in">
   <p>Lexique embarqué : <strong id="nlex"></strong> racines en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici) : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions. Féminins, pluriels, conjugaisons et prononciations viennent des règles, qui tirent aussi de ces racines <strong id="nder"></strong> mots dérivés, la plupart inventés, et de chaque dérivé ses propres dérivés, calculés à la demande. Micro base vectorielle embarquée : chaque racine est rangée dans un de <strong id="nch"></strong> champs de sens (la mer, la cuisine, la fête…), parfois dans plusieurs, et devient un vecteur sur ces axes, diffusé vers les champs voisins ; la proximité de deux mots est le cosinus de leurs vecteurs, et un mot dérivé garde le vecteur de sa racine. Rien d'appris sur corpus : les vecteurs se lisent dans le lexique, deux mots d'un même champ sont donc aussi proches l'un que l'autre. La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
   <p>Mots et métamots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
+  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; verbes à la 3e personne, au présent, à l'imparfait, au futur ou au passé composé ; un mot dérivé peut tomber sur un mot rare qui existe ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis, dans l'onglet Virelangues : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
@@ -216,7 +262,7 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 {
 const $=s=>document.querySelector(s),V=window.VL;
 document.getElementById('ver').textContent=V.VERSION;
-const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:''};
+const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:'',pf:'libre',pm:0,pc:'',pth:'',pw:[],pms:'',pmr:'',pt:''};
 let hist=[],cur=null,busy=0;
 try{Object.assign(st,JSON.parse(localStorage.getItem('vl2.s')||'{}'));hist=JSON.parse(localStorage.getItem('vl2.h')||'[]')||[]}catch(e){}
 const save=()=>{try{localStorage.setItem('vl2.s',JSON.stringify(st));localStorage.setItem('vl2.h',JSON.stringify(hist.slice(0,15)))}catch(e){}};
@@ -230,11 +276,12 @@ const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const LV=[['Facile',1,0,2],['Moyen',1,1,3],['Difficile',2,2,5],['Ridicule',4,5,9],['Absurde',8,10,15]];
 
 // Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots).
-const TABS=['vir','mots'];let tab='vir';
+const TABS=['vir','mots','poemes'];let tab='vir';
 function go(t,focus){
   tab=TABS.includes(t)?t:'vir';
   for(const k of TABS){const on=k===tab,b=$('#t-'+k);$('#p-'+k).hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
   const h=tab==='vir'?'':'#'+tab;if(location.hash!==h)try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){}
+  if(tab==='poemes')poeme();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b){go(b.dataset.tab);scrollTo(0,0)}});
 $('#tabs').addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();go(TABS[(TABS.indexOf(tab)+d+TABS.length)%TABS.length],true)});
@@ -334,7 +381,7 @@ const SS=window.speechSynthesis;let voices=[];
 const tag=l=>String(l).replace(/^fr[-_]CA\b/i,'fr-QC');
 function pickVoice(force){if(!voices.length)return;let i=force?-1:voices.findIndex(v=>v.name===st.voice);const want=st.v==='qc'?/^fr-QC/i:/^fr[-_]FR/i;if(i<0)i=voices.findIndex(v=>want.test(tag(v.lang)));if(i<0)i=0;$('#voice').value=i;st.voice=voices[i].name}
 function loadVoices(){try{voices=SS.getVoices().filter(v=>/^fr/i.test(v.lang))}catch(e){voices=[]}
-  if(!voices.length)return;$('#say').hidden=false;$('#voicebox').hidden=false;
+  if(!voices.length)return;$('#say').hidden=false;$('#psay').hidden=false;$('#voicebox').hidden=false;
   $('#voice').innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(tag(v.lang))})</option>`).join('');pickVoice(false);$('#rate').value=st.rate}
 if(SS){loadVoices();try{SS.addEventListener('voiceschanged',loadVoices)}catch(e){}}
 $('#voice').addEventListener('change',()=>{st.voice=voices[+$('#voice').value]?.name||'';save()});
@@ -412,6 +459,73 @@ $('#wgo').addEventListener('click',()=>word());
 $('#w').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();word()}});
 $('#wg').addEventListener('change',()=>word());
 for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{word();if(mmr)meta(mmr.seed)});
+
+// ===== Onglet Poèmes =====
+// Le texte, la forme, le thème et les mots choisis vont au moteur ; il rend l'état de chaque vers et les suites possibles.
+const PO=V.poeme;let pseed=1,ptm=null,pold=null;
+const popts=x=>Object.assign({texte:$('#pt').value,forme:st.pf,metre:st.pm,compte:st.pc,theme:st.pth,mots:st.pw,syllabes:st.pms,schema:st.pmr,v:st.v,seed:pseed},x);
+const pform=()=>PO.FORMES.find(f=>f.id===st.pf)||PO.FORMES[0];
+function poemeSets(){
+  if(!PO.FORMES.some(f=>f.id===st.pf))st.pf='libre';if(!Array.isArray(st.pw))st.pw=[];
+  $('#pf').innerHTML=PO.FORMES.map(f=>`<option value="${f.id}">${esc(f.nom)}</option>`).join('');$('#pf').value=st.pf;
+  $('#pm').innerHTML=PO.METRES.map(([n,t])=>`<option value="${n}">${esc(t)}${n?' · '+n+' syllabes':''}</option>`).join('');$('#pm').value=String(+st.pm||0);
+  const th=V.sem.themes(st.v),nom=Object.fromEntries(V.sem.champs.map(f=>[f.c,f.nom]));if(st.pth&&!th.includes(st.pth))st.pth='';
+  $('#pth').innerHTML='<option value="">Aucun</option>'+th.map(c=>[c,nom[c]]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([c,n])=>`<option value="${esc(c)}">${esc(n[0].toUpperCase()+n.slice(1))}</option>`).join('');$('#pth').value=st.pth;
+  for(const r of document.querySelectorAll('input[name=pc]'))r.checked=r.value===(st.pc||'');
+  $('#pms').value=st.pms||'';$('#pmr').value=st.pmr||'';
+  const f=pform();$('#pmb').hidden=f.fixe||f.id==='mesure';$('#psb').hidden=f.id!=='mesure';
+  $('#pctx').textContent=`Variante ${st.v==='qc'?'du Québec':'de France'} : elle fixe le lexique des suggestions.`;
+  $('#pwc').innerHTML=st.pw.map((w,i)=>`<button data-i="${i}" aria-label="Enlever ${esc(w)}">${esc(w)}${V.sem.lemme(w,st.v)===null?'<span>hors lexique</span>':''}</button>`).join('');
+}
+const pchips=(el,L)=>{el.innerHTML=L.map(x=>`<button data-t="${esc(x.t)}">${esc(x.t)}${x.neo?'*':''}</button>`).join('')};
+function poeme(){
+  clearTimeout(ptm);ptm=null;if(tab!=='poemes')return;
+  const A=PO.analyse(popts()),S=PO.suggere(popts()),oral=A.oral;
+  $('#pch').textContent=oral?'Oral : seules les voyelles prononcées comptent.':'Classique : le e muet compte devant une consonne, pas devant une voyelle ni en fin de vers.';
+  $('#pl').innerHTML=A.lignes.filter(l=>l.i>=0).map(l=>{
+    const syl=l.cible?`${l.n} sur ${l.cible} syllabes${l.ok?'':', '+(l.n>l.cible?(l.n-l.cible)+' de trop':'il en manque '+(l.cible-l.n))}`:plural(l.n,'syllabe');
+    const rime=!l.lettre?'':l.rime==='ok'?`rime ${l.lettre}${l.riche>2?', riche':l.riche===2?', suffisante':''}`:l.rime==='meme'?`rime ${l.lettre} : même mot`:l.rime==='non'?`rime ${l.lettre} : ne rime pas`:`rime ${l.lettre}`;
+    const ces=l.cesure===null||!l.ok?'':l.cesure?'césure à l’hémistiche':'sans césure à l’hémistiche',ko=l.ok===false||l.rime==='non'||l.trop;
+    return `<li${l.br?' class="br"':''}>${esc(l.t.trim())}<span${ko?' class="ko"':''}>${ko?'À revoir : ':''}${[l.trop?'vers en trop pour cette forme':'',syl,rime,ces].filter(Boolean).join(' · ')}</span></li>`}).join('');
+  let s;
+  if(S.fini)s=`Le poème est complet : ${A.vers} vers${A.faux?', dont '+A.faux+' à revoir':''}.`;
+  else{s=`Vers ${S.vers}${S.total?' sur '+S.total:''}`;
+    if(S.cible)s+=S.reste>0?` · ${S.n} sur ${plural(S.cible,'syllabe')}, il en reste ${S.reste}`:S.reste===0?` · les ${S.cible} syllabes y sont : passe à la ligne`:` · ${S.n} syllabes, ${-S.reste} de trop`;
+    else if(S.n)s+=` · ${plural(S.n,'syllabe')}`;
+    if(S.lettre)s+=S.modele?` · rime ${S.lettre}, avec « ${S.modele} »`:` · rime ${S.lettre}, à poser`;
+    s+='.'}
+  $('#pst').textContent=s;
+  pchips($('#psf'),S.fin);pchips($('#pss'),S.suite);pchips($('#pso'),S.outils);
+  $('#psfh').hidden=$('#psf').hidden=!S.fin.length;$('#pssh').hidden=$('#pss').hidden=!S.suite.length;$('#psoh').hidden=$('#pso').hidden=!S.outils.length;
+  $('#pv').disabled=$('#pr').disabled=!!S.fini;$('#psf').dataset.br=S.strophe?'2':'1';
+}
+const plater=()=>{clearTimeout(ptm);ptm=setTimeout(poeme,180)};
+function pedit(text){const a=$('#pt');a.value=text;st.pt=text;pold=null;$('#pe').textContent='Effacer';$('#pvo').innerHTML='';save();poeme();a.focus();try{a.setSelectionRange(text.length,text.length);a.scrollTop=a.scrollHeight}catch(e){}}
+$('#pt').addEventListener('input',()=>{st.pt=$('#pt').value;pold=null;$('#pe').textContent='Effacer';$('#pvo').innerHTML='';save();plater()});
+$('#psg').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const fin=b.parentNode.id==='psf';pedit(PO.colle($('#pt').value,b.dataset.t)+(fin?'\n'.repeat(+$('#psf').dataset.br||1):''))});
+$('#pv').addEventListener('click',()=>{
+  const L=PO.vers(popts({k:5,seed:pseed++}));
+  $('#pvo').innerHTML=L.length?`<ol>${L.map(x=>`<li><button class="lk" data-v="${esc(x.vers)}" data-br="${x.strophe?2:1}">${esc(x.vers)}</button><span>${plural(x.n,'syllabe')}${x.cesure===null?'':x.cesure?' · césure à l’hémistiche':' · sans césure à l’hémistiche'}</span></li>`).join('')}</ol>`:'<p class="hint">Aucun vers ne tombe juste ici : raccourcis le début du vers, change de thème ou ajoute des mots.</p>';
+});
+$('#pvo').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const t=$('#pt').value,i=t.lastIndexOf('\n');pedit(t.slice(0,i+1)+b.dataset.v+'\n'.repeat(+b.dataset.br))});
+$('#pr').addEventListener('click',()=>{pseed++;$('#pvo').innerHTML='';poeme()});
+$('#pf').addEventListener('change',()=>{st.pf=$('#pf').value;st.pm=pform().metre||0;save();poemeSets();poeme()});
+$('#pm').addEventListener('change',()=>{st.pm=+$('#pm').value||0;save();poeme()});
+$('#pth').addEventListener('change',()=>{st.pth=$('#pth').value;save();poeme()});
+for(const r of document.querySelectorAll('input[name=pc]'))r.addEventListener('change',()=>{st.pc=r.value;save();poeme()});
+for(const k of ['pms','pmr'])$('#'+k).addEventListener('input',()=>{st[k]=$('#'+k).value;save();plater()});
+function paddw(){const a=$('#pw').value.toLowerCase().split(/[\s,;]+/).map(w=>w.trim()).filter(Boolean);if(!a.length)return;for(const w of a)if(!st.pw.includes(w)&&st.pw.length<12)st.pw.push(w);$('#pw').value='';save();poemeSets();poeme()}
+$('#pwa').addEventListener('click',paddw);
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();paddw()}});
+$('#pwc').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;st.pw.splice(+b.dataset.i,1);save();poemeSets();poeme()});
+$('#pset').addEventListener('click',()=>{go('vir');$('#sons').scrollIntoView({block:'start'})});
+$('#pcp').addEventListener('click',()=>{const s=$('#pt').value,b=$('#pcp');if(!s.trim())return;
+  const fb=()=>{const a=$('#pt');a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}flash(b,ok?'Copié':'Copie refusée')};
+  try{navigator.clipboard.writeText(s).then(()=>flash(b,'Copié'),fb)}catch(e){fb()}});
+$('#pe').addEventListener('click',()=>{if(pold!==null){const t=pold;pedit(t);return}const t=$('#pt').value;if(!t)return;pedit('');pold=t;$('#pe').textContent='Rétablir'});
+$('#psay').addEventListener('click',()=>{const t=$('#pt').value;if(!SS||!voices.length||!t.trim())return;try{SS.cancel();const u=new SpeechSynthesisUtterance(t);const v=voices[+$('#voice').value]||voices[0];u.voice=v;u.lang=v.lang;u.rate=+st.rate;SS.speak(u)}catch(e){}});
+for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{poemeSets();poeme()});
+$('#pt').value=typeof st.pt==='string'?st.pt:'';poemeSets();
 $('#nch').textContent=V.sem.axes;$('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;
 // Mots dérivés : le compte parcourt tout le lexique. Il avance par tranches de 12 ms pour ne pas figer la page et se garde par version.
 {const k='vl2.nd.'+V.VERSION;let n=null;try{n=localStorage.getItem(k)}catch(e){}
