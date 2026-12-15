@@ -111,6 +111,13 @@ const scenario = async () => {
   if (!/0, 61, 165|6, 48, 127/.test(bg.backgroundColor) || !/gradient/.test(bg.backgroundImage)) f.push('fond bleu du Québec absent : ' + bg.backgroundColor);
   if (bg.animationName !== 'none' || !/^0s/.test(bg.transitionDuration)) f.push('animation sur le fond');
   if (!/[\u032f]|ː/.test(window.VL.ALLV.qc.map(e => e.pq).join(' '))) f.push('ni allongement ni diphtongue en variante du Québec');
+  // Mots inventés : réglage borné de 0 à 100 %, et compte des dérivés affiché.
+  const inv = d => document.querySelector(`.num button[data-f="inv"][data-d="${d}"]`);
+  for (let i = 0; i < 15; i++) inv('10').click();
+  if ($('#inv').value !== '100') f.push('mots inventés non plafonnés à 100 : ' + $('#inv').value);
+  for (let i = 0; i < 15; i++) inv('-10').click();
+  if ($('#inv').value !== '0') f.push('mots inventés non bornés à 0 : ' + $('#inv').value);
+  if (!await until(() => +$('#nder').textContent > 1000)) f.push('compte des mots dérivés absent : ' + $('#nder').textContent);
   // Mots : un verbe inventé conjugué, un nom inventé dérivé, un métamot.
   if (!await until(() => /libellulerai/.test($('#wo').textContent))) f.push('libelluler non conjugué au chargement');
   $('#w').value = 'libellule'; $('#wgo').click();

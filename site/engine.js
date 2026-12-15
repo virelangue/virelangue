@@ -2,7 +2,7 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.2.0';
+const VERSION='1.3.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
 // Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
@@ -54,109 +54,6 @@ function E(t,p,ov){const ph=toks(p),pq=QC(p,t,ov);return {t,p:N(p),ph,pq,phq:tok
 const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');const[p,ov]=x.slice(i+1).split('|');return E(x.slice(0,i),p,ov)});
 const adj=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const pre=x[0]==='+';if(pre)x=x.slice(1);const[m,f]=x.split('/');const[mt,mp]=m.split('=');let ft=mt,fp=mp;if(f){const[a,b]=f.split('=');ft=a;fp=b||mp}return {pre,m:E(mt,mp),f:E(ft,fp)}});
 
-const NM=list(`chat=ʃa,chien=ʃjɛ̃,chiot=ʃjo,chou=ʃu,chapeau=ʃapo,château=ʃato,chasseur=ʃasœʁ,chausson=ʃosɔ̃,chameau=ʃamo,champ=ʃɑ̃,chant=ʃɑ̃,cheval=ʃəval,chef=ʃɛf,chêne=ʃɛn,chocolat=ʃɔkɔla,chiffon=ʃifɔ̃,chouchou=ʃuʃu,sac=sak,sel=sɛl,sou=su,soleil=sɔlɛj,singe=sɛ̃ʒ,saucisson=sosisɔ̃,serpent=sɛʁpɑ̃,sifflet=siflɛ,souci=susi,sachet=saʃɛ,sapin=sapɛ̃,sabot=sabo,cerf=sɛʁ,citron=sitʁɔ̃,cygne=siɲ,seau=so,saut=so,sirop=siʁo,sorcier=sɔʁsje,savon=savɔ̃,salon=salɔ̃,soldat=sɔlda,sultan=syltɑ̃,sanglier=sɑ̃glije,serveur=sɛʁvœʁ,saule=sol,sol=sɔl,seuil=sœj,sushi=suʃi,sucre=sykʁ,sucrier=sykʁije,poisson=pwasɔ̃,pinson=pɛ̃sɔ̃,garçon=gaʁsɔ̃,glaçon=glasɔ̃,cuisinier=kɥizinje,zèbre=zɛbʁ,zéro=zeʁo,zigzag=zigzag,oiseau=wazo,lézard=lezaʁ,raisin=ʁɛzɛ̃,cousin=kuzɛ̃,voisin=vwazɛ̃,blouson=bluzɔ̃,gazon=gazɔ̃,buisson=bɥisɔ̃,gilet=ʒilɛ,jardin=ʒaʁdɛ̃,juge=ʒyʒ,jongleur=ʒɔ̃glœʁ,jambon=ʒɑ̃bɔ̃,journal=ʒuʁnal,geai=ʒɛ,genou=ʒənu,gendarme=ʒɑ̃daʁm,pigeon=piʒɔ̃,bijou=biʒu,fromage=fʁɔmaʒ,nuage=nɥaʒ,village=vilaʒ,plumage=plymaʒ,jus=ʒy,jeu=ʒø,ange=ɑ̃ʒ,tambour=tɑ̃buʁ,tapis=tapi,taureau=tɔʁo,tonton=tɔ̃tɔ̃,toit=twa,thé=te,tigre=tigʁ,tonnerre=tɔnɛʁ,trottoir=tʁɔtwaʁ,tatou=tatu,tracteur=tʁaktœʁ,trésor=tʁezɔʁ,tricot=tʁiko,train=tʁɛ̃,thon=tɔ̃,tonneau=tɔno,talon=talɔ̃,tutu=tyty,dindon=dɛ̃dɔ̃,dé=de,doigt=dwa,docteur=dɔktœʁ,dauphin=dofɛ̃,dragon=dʁagɔ̃,dos=do,papa=papa,pape=pap,pain=pɛ̃,panier=panje,papillon=papijɔ̃,pirate=piʁat,poivron=pwavʁɔ̃,pompier=pɔ̃pje,plombier=plɔ̃bje,poulet=pulɛ,poireau=pwaʁo,peuplier=pøplije,pneu=pnø,paon=pɑ̃,pot=po,port=pɔʁ,puits=pɥi,pou=pu,bateau=bato,bébé=bebe,boulanger=bulɑ̃ʒe,bonbon=bɔ̃bɔ̃,bouton=butɔ̃,buffet=byfɛ,bureau=byʁo,baron=baʁɔ̃,balai=balɛ,blaireau=blɛʁo,brochet=bʁɔʃɛ,broc=bʁo,bol=bɔl,bord=bɔʁ,bœuf=bœf,bus=bys,bruit=bʁɥi,caillou=kaju,canard=kanaʁ,coq=kɔk,crapaud=kʁapo,couteau=kuto,cadeau=kado,cou=ku,clou=klu,coucou=kuku,cœur=kœʁ,cuir=kɥiʁ,crabe=kʁab,cratère=kʁatɛʁ,crocodile=kʁɔkɔdil,gâteau=gato,gorille=gɔʁij,goûter=gute,grain=gʁɛ̃,gant=gɑ̃,grenier=gʁənje,grillon=gʁijɔ̃,gravier=gʁavje,fermier=fɛʁmje,facteur=faktœʁ,feu=fø,fil=fil,flocon=flɔkɔ̃,fauteuil=fotœj,fusil=fyzi,feutre=føtʁ,fruit=fʁɥi,veau=vo,vélo=velo,vent=vɑ̃,ver=vɛʁ,verre=vɛʁ,violon=vjɔlɔ̃,vautour=votuʁ,vœu=vø,loup=lu,lapin=lapɛ̃,lion=ljɔ̃,lit=li,renard=ʁənaʁ,rat=ʁa,roi=ʁwa,rocher=ʁɔʃe,ruisseau=ʁɥiso,moulin=mulɛ̃,mouton=mutɔ̃,melon=məlɔ̃,mur=myʁ,mot=mo,navet=navɛ,nain=nɛ̃,nœud=nø,écureuil=ekyʁœj,écrou=ekʁu,éléphant=elefɑ̃,épouvantail=epuvɑ̃taj,ours=uʁs,oursin=uʁsɛ̃,âne=an,élan=elɑ̃,oncle=ɔ̃kl,ogre=ɔgʁ,artichaut=aʁtiʃo,escargot=ɛskaʁgo,océan=ɔseɑ̃,os=ɔs,œuf=œf,aspirateur=aspiʁatœʁ,huissier=ɥisje,parfum=paʁfœ̃,lundi=lœ̃di,emprunt=ɑ̃pʁœ̃,embrun=ɑ̃bʁœ̃,agneau=aɲo,champignon=ʃɑ̃piɲɔ̃,peigne=pɛɲ,rossignol=ʁɔsiɲɔl`),NF=list(`chaussette=ʃosɛt,chaussure=ʃosyʁ,chanson=ʃɑ̃sɔ̃,chèvre=ʃɛvʁ,chaise=ʃɛz,chouette=ʃwɛt,cheminée=ʃəmine,chemise=ʃəmiz,chenille=ʃənij,chaîne=ʃɛn,chance=ʃɑ̃s,chose=ʃoz,souris=suʁi,saucisse=sosis,sauce=sos,serviette=sɛʁvjɛt,sirène=siʁɛn,cerise=səʁiz,cigale=sigal,soupe=sup,sœur=sœʁ,sorcière=sɔʁsjɛʁ,sardine=saʁdin,salade=salad,seiche=sɛʃ,sacoche=sakɔʃ,souche=suʃ,sauterelle=sotʁɛl,sucette=sysɛt,statue=staty,suie=sɥi,tasse=tas,tisane=tizan,tortue=tɔʁty,tarte=taʁt,tante=tɑ̃t,tomate=tɔmat,trompette=tʁɔ̃pɛt,toupie=tupi,trousse=tʁus,tresse=tʁɛs,truite=tʁɥit,tuile=tɥil,dinde=dɛ̃d,dent=dɑ̃,danse=dɑ̃s,douche=duʃ,dame=dam,dentelle=dɑ̃tɛl,dune=dyn,pomme=pɔm,poule=pul,plume=plym,pipe=pip,patate=patat,pie=pi,poupée=pupe,prune=pʁyn,puce=pys,plage=plaʒ,page=paʒ,pluie=plɥi,pelouse=pəluz,peur=pœʁ,bouche=buʃ,bouteille=butɛj,barbe=baʁb,baleine=balɛn,banane=banan,biche=biʃ,brosse=bʁɔs,bûche=byʃ,bougie=buʒi,bise=biz,brise=bʁiz,blouse=bluz,cage=kaʒ,cabane=kaban,carotte=kaʁɔt,cuillère=kɥijɛʁ,cuisine=kɥizin,cuisse=kɥis,crêpe=kʁɛp,corde=kɔʁd,queue=kø,gare=gaʁ,guêpe=gɛp,grenouille=gʁənuj,gazelle=gazɛl,gazette=gazɛt,girafe=ʒiʁaf,jupe=ʒyp,joue=ʒu,jument=ʒymɑ̃,gelée=ʒəle,jalousie=ʒaluzi,neige=nɛʒ,loge=lɔʒ,tige=tiʒ,zizanie=zizani,fusée=fyze,fourchette=fuʁʃɛt,fourmi=fuʁmi,fraise=fʁɛz,flûte=flyt,fée=fe,fête=fɛt,feuille=fœj,fleur=flœʁ,flamme=flam,ficelle=fisɛl,phrase=fʁaz,valise=valiz,vache=vaʃ,voiture=vwatyʁ,vipère=vipɛʁ,valse=vals,vapeur=vapœʁ,ventouse=vɑ̃tuz,louve=luv,lune=lyn,laine=lɛn,limace=limas,rose=ʁoz,roue=ʁu,reine=ʁɛn,ruche=ʁyʃ,rivière=ʁivjɛʁ,ruse=ʁyz,mouche=muʃ,mousse=mus,moustache=mustaʃ,marmite=maʁmit,musique=myzik,muse=myz,niche=niʃ,nuit=nɥi,noix=nwa,nouille=nuj,huître=ɥitʁ,autruche=otʁyʃ,araignée=aʁeɲe,abeille=abɛj,étoile=etwal,orange=ɔʁɑ̃ʒ,île=il,usine=yzin,écharpe=eʃaʁp,assiette=asjɛt,ombre=ɔ̃bʁ,ondée=ɔ̃de,oie=wa,montagne=mɔ̃taɲ,vigne=viɲ,ligne=liɲ,baignoire=bɛɲwaʁ,châtaigne=ʃatɛɲ`),ADJ=adj(`sec=sɛk/sèche=sɛʃ,frais=fʁɛ/fraîche=fʁɛʃ,blanc=blɑ̃/blanche=blɑ̃ʃ,sot=so/sotte=sɔt,chaud=ʃo/chaude=ʃod,chic=ʃik/chic,chauve=ʃov,chétif=ʃetif/chétive=ʃetiv,chiffonné=ʃifɔne/chiffonnée,séché=seʃe/séchée,fâché=faʃe/fâchée,enchanté=ɑ̃ʃɑ̃te/enchantée,ensorcelé=ɑ̃sɔʁsəle/ensorcelée,sérieux=seʁjø/sérieuse=seʁjøz,soucieux=susjø/soucieuse=susjøz,sage=saʒ,sourd=suʁ/sourde=suʁd,doux=du/douce=dus,roux=ʁu/rousse=ʁus,gris=gʁi/grise=gʁiz,gras=gʁa/grasse=gʁas,suisse=sɥis,sucré=sykʁe/sucrée,salé=sale/salée,jaune=ʒon,jaloux=ʒalu/jalouse=ʒaluz,joyeux=ʒwajø/joyeuse=ʒwajøz,gentil=ʒɑ̃ti/gentille=ʒɑ̃tij,joufflu=ʒufly/joufflue,juteux=ʒytø/juteuse=ʒytøz,rouge=ʁuʒ,rose=ʁoz,vert=vɛʁ/verte=vɛʁt,vif=vif/vive=viv,fou=fu/folle=fɔl,fier=fjɛʁ/fière,fin=fɛ̃/fine=fin,faux=fo/fausse=fos,fougueux=fugø/fougueuse=fugøz,tendre=tɑ̃dʁ,tordu=tɔʁdy/tordue,têtu=tety/têtue,tatillon=tatijɔ̃/tatillonne=tatijɔn,touffu=tufy/touffue,dodu=dody/dodue,doré=dɔʁe/dorée,droit=dʁwa/droite=dʁwat,dur=dyʁ/dure,pâle=pal,plat=pla/plate=plat,pressé=pʁese/pressée,poli=pɔli/polie,propre=pʁɔpʁ,pointu=pwɛ̃ty/pointue,pimpant=pɛ̃pɑ̃/pimpante=pɛ̃pɑ̃t,pataud=pato/pataude=patod,pur=pyʁ/pure,bavard=bavaʁ/bavarde=bavaʁd,blond=blɔ̃/blonde=blɔ̃d,brun=bʁœ̃/brune=bʁyn,bossu=bɔsy/bossue,barbu=baʁby/barbue,boudeur=budœʁ/boudeuse=budøz,bougon=bugɔ̃/bougonne=bugɔn,creux=kʁø/creuse=kʁøz,cru=kʁy/crue,cuit=kɥi/cuite=kɥit,court=kuʁ/courte=kuʁt,curieux=kyʁjø/curieuse=kyʁjøz,craintif=kʁɛ̃tif/craintive=kʁɛ̃tiv,crépu=kʁepy/crépue,gai=ge/gaie,gourmand=guʁmɑ̃/gourmande=guʁmɑ̃d,glacé=glase/glacée,grognon=gʁɔɲɔ̃/grognonne=gʁɔɲɔn,lent=lɑ̃/lente=lɑ̃t,lisse=lis,lourd=luʁ/lourde=luʁd,mou=mu/molle=mɔl,muet=mɥɛ/muette=mɥɛt,mûr=myʁ/mûre,nu=ny/nue,ronchon=ʁɔ̃ʃɔ̃/ronchonne=ʁɔ̃ʃɔn,rusé=ʁyze/rusée,rieur=ʁijœʁ/rieuse=ʁijøz,rond=ʁɔ̃/ronde=ʁɔ̃d,zélé=zele/zélée,zébré=zebʁe/zébrée,usé=yze/usée,velu=vəly/velue,vorace=vɔʁas,verni=vɛʁni/vernie,violet=vjɔlɛ/violette=vjɔlɛt,visqueux=viskø/visqueuse=viskøz,mignon=miɲɔ̃/mignonne=miɲɔn,humble=œ̃bl,défunt=defœ̃/défunte=defœ̃t,+gros=gʁo/grosse=gʁos,+grand=gʁɑ̃/grande=gʁɑ̃d,+petit=pəti/petite=pətit,+bon=bɔ̃/bonne=bɔn,+joli=ʒɔli/jolie`),VT=list(`cherche=ʃɛʁʃ,sèche=sɛʃ,suce=sys,suçote=sysɔt,sucre=sykʁ,saisit=sezi,chasse=ʃas,chausse=ʃos,chatouille=ʃatuj,chipe=ʃip,change=ʃɑ̃ʒ,chante=ʃɑ̃t,choisit=ʃwazi,casse=kas,coupe=kup,croque=kʁɔk,cache=kaʃ,cuisine=kɥizin,cueille=kœj,cuit=kɥi,gratte=gʁat,goûte=gut,grignote=gʁiɲɔt,garde=gaʁd,gobe=gɔb,gâche=gaʃ,gâte=gat,jette=ʒɛt,juge=ʒyʒ,gifle=ʒifl,tire=tiʁ,tond=tɔ̃,tâte=tat,touche=tuʃ,tresse=tʁɛs,tord=tɔʁ,trempe=tʁɑ̃p,taquine=takin,tapote=tapɔt,dévore=devɔʁ,dessine=desin,décoiffe=dekwaf,déchire=deʃiʁ,dépose=depoz,dorlote=dɔʁlɔt,pousse=pus,porte=pɔʁt,prend=pʁɑ̃,pique=pik,pince=pɛ̃s,pèse=pɛz,pêche=pɛʃ,pétrit=petʁi,plie=pli,bouscule=buskyl,brosse=bʁɔs,brode=bʁɔd,boit=bwa,bat=ba,fouette=fwɛt,froisse=fʁwas,ficelle=fisɛl,frotte=fʁɔt,frise=fʁiz,vole=vɔl,voit=vwa,vend=vɑ̃,visse=vis,vise=viz,lave=lav,lèche=lɛʃ,lance=lɑ̃s,range=ʁɑ̃ʒ,ronge=ʁɔ̃ʒ,rase=ʁaz,mange=mɑ̃ʒ,mord=mɔʁ,siffle=sifl,suit=sɥi,séduit=sedɥi,secoue=səku,salue=saly,soulève=sulɛv,souffle=sufl,saupoudre=sopudʁ,essuie=esɥi,astique=astik,attache=ataʃ,écrase=ekʁaz,épluche=eplyʃ,embrasse=ɑ̃bʁas,zieute=zjøt,peigne=pɛɲ,soigne=swaɲ,gagne=gaɲ,signe=siɲ`),VI=list(`chuchote=ʃyʃɔt,zézaie=zezɛ,siffle=sifl,sursaute=syʁsot,soupire=supiʁ,sanglote=sɑ̃glɔt,sautille=sotij,chancelle=ʃɑ̃sɛl,chavire=ʃaviʁ,chute=ʃyt,tousse=tus,tremble=tʁɑ̃bl,trotte=tʁɔt,tourne=tuʁn,trépigne=tʁepiɲ,tressaille=tʁesaj,danse=dɑ̃s,dort=dɔʁ,digère=diʒɛʁ,pleure=plœʁ,part=paʁ,pouffe=puf,bougonne=bugɔn,bâille=baj,bégaie=begɛ,boude=bud,grogne=gʁɔɲ,glisse=glis,galope=galɔp,gigote=ʒigɔt,jase=ʒaz,jubile=ʒybil,jongle=ʒɔ̃gl,file=fil,flâne=flan,frissonne=fʁisɔn,ronfle=ʁɔ̃fl,rougit=ʁuʒi,râle=ʁal,radote=ʁadɔt,ricane=ʁikan,rit=ʁi,roucoule=ʁukul,louche=luʃ,miaule=mjol,mijote=miʒɔt,nage=naʒ,crie=kʁi`),ADV=list(`souvent=suvɑ̃,sans cesse=sɑ̃ sɛs,sans souci=sɑ̃ susi,sagement=saʒmɑ̃,sèchement=sɛʃmɑ̃,sitôt=sito,aussitôt=osito,sur-le-champ=syʁ lə ʃɑ̃,sous peu=su pø,çà et là=sa e la,chaque soir=ʃak swaʁ,chaque jour=ʃak ʒuʁ,doucement=dusmɑ̃,tout doucement=tu dusmɑ̃,tout de suite=tu d sɥit,toujours=tuʒuʁ,très tôt=tʁɛ to,trop tard=tʁo taʁ,tranquillement=tʁɑ̃kilmɑ̃,tant bien que mal=tɑ̃ bjɛ̃ kə mal,à tâtons=a tatɔ̃|a tɑtɔ̃,de bon cœur=də bɔ̃ kœʁ,partout=paʁtu,par-ci par-là=paʁ si paʁ la,pas à pas=pa z‿a pa|pɑ z‿a pɑ,jour et nuit=ʒuʁ e nɥi,joyeusement=ʒwajøzmɑ̃,gentiment=ʒɑ̃timɑ̃,gaiement=gemɑ̃,fièrement=fjɛʁmɑ̃,follement=fɔlmɑ̃,vivement=vivmɑ̃,vite=vit,lentement=lɑ̃tmɑ̃,bruyamment=bʁɥijamɑ̃,sournoisement=suʁnwazmɑ̃,beaucoup=boku`);
-const NMQ=list(`char=ʃaʁ,chum=t͡ʃɔm,dépanneur=depanœʁ,bleuet=bløɛ,maringouin=maʁɛ̃gwɛ̃,ouaouaron=wawaʁɔ̃,siffleux=siflø,suisse=sɥis,carcajou=kaʁkaʒu,chevreuil=ʃəvʁœj,orignal=ɔʁiɲal,caribou=kaʁibu,castor=kastɔʁ,pic-bois=pikbwa,cabanon=kabanɔ̃,chalet=ʃalɛ,banc de neige=bɑ̃ d nɛʒ,poêle=pwal,chandail=ʃɑ̃daj,bas=bɑ,soulier=sulje,cégep=seʒɛp,guichet=giʃɛ,cellulaire=selylɛʁ,courriel=kuʁjɛl,magasinage=magazinaʒ,pâté chinois=pate ʃinwa|pɑte ʃinwa,sirop d'érable=siʁo deʁabl,beigne=bɛɲ,bonhomme=bɔnɔm,gugusse=gygys,bazou=bazu,toutou=tutu,suçon=sysɔ̃,chiard=ʃjaʁ,dégât=dega,placotage=plakɔtaʒ,niaiseux=njɛzø,flo=flo,pitou=pitu,minou=minu,boss=bɔs,piton=pitɔ̃,cossin=kɔsɛ̃,traîneau=tʁɛno,toboggan=tɔbɔgɑ̃,dépotoir=depɔtwaʁ,tuyau=tɥijo,écureux=ekyʁø`);
-const NFQ=list(`tuque=tyk,poutine=putin,tourtière=tuʁtjɛʁ,cabane à sucre=kaban a sykʁ,tire=tiʁ,bécosse=bekɔs,patente=patɑ̃t,bébelle=bebɛl,guenille=gənij,débarbouillette=debaʁbujɛt,gougoune=gugun,sloche=slɔʃ,gadoue=gadu,poudrerie=pudʁəʁi,épinette=epinɛt,outarde=utaʁd,mouffette=mufɛt,chicane=ʃikan,jasette=ʒazɛt,piasse=pjas,cenne=sɛn,blonde=blɔ̃d,job=d͡ʒɔb,tabagie=tabaʒi,binerie=binʁi,motoneige=mɔtɔnɛʒ,cantine=kɑ̃tin,crème glacée=kʁɛm glase,mitaine=mitɛn,bine=bin,chaudière=ʃodjɛʁ,catalogne=katalɔɲ,galerie=galʁi`);
-const ADJQ=adj(`quétaine=ketɛn,niaiseux=njɛzø/niaiseuse=njɛzøz,écœurant=ekœʁɑ̃/écœurante=ekœʁɑ̃t,plate=plat,tannant=tanɑ̃/tannante=tanɑ̃t,smatte=smat,chicaneux=ʃikanø/chicaneuse=ʃikanøz,épais=epɛ/épaisse=epɛs,croche=kʁɔʃ,mêlé=mele/mêlée,pogné=pɔɲe/pognée,chaudasse=ʃodas,gossant=gɔsɑ̃/gossante=gɔsɑ̃t,tiguidou=tigidu,flyé=flaje/flyée,tata=tata,débiscaillé=debiskaje/débiscaillée,magané=magane/maganée,frette=fʁɛt,bébête=bebɛt,téteux=tetø/téteuse=tetøz`);
-const VTQ=list(`magasine=magazin,niaise=njɛz,achale=aʃal,taponne=tapɔn,gosse=gɔs,checke=t͡ʃɛk,pogne=pɔɲ,garroche=gaʁɔʃ,zigonne=zigɔn,chicane=ʃikan,flatte=flat,patente=patɑ̃t,pitche=pit͡ʃ,catche=kat͡ʃ,maganne=magan,taponne=tapɔn,bizoune=bizun`);
-const VIQ=list(`placote=plakɔt,chiale=ʃjal,capote=kapɔt,pellette=pɛlɛt,niaise=njɛz,zigonne=zigɔn,brette=bʁɛt,sacre=sakʁ,dégèle=deʒɛl,jase=ʒaz,patine=patin,glisse=glis`);
-const ADVQ=list(`pantoute=pɑ̃tut,astheure=astœʁ,icitte=isit,en masse=ɑ̃ mas,à matin=a matɛ̃,drette là=dʁɛt la,tantôt=tɑ̃to,de même=də mɛm,en titi=ɑ̃ titi,pas pire=pa piʁ|pɑ piʁ,en tabarnouche=ɑ̃ tabaʁnuʃ,à soir=a swaʁ,tout le temps=tu l tɑ̃,en simonaque=ɑ̃ simɔnak,ben raide=bɛ̃ ʁɛd`);
-const uniq=a=>{const s=new Set;return a.filter(e=>{const k=e.t;if(s.has(k))return false;s.add(k);return true})};
-const LX={fr:{NM,NF,ADJP:ADJ.filter(a=>a.pre),ADJN:ADJ.filter(a=>!a.pre),VT,VI,ADV},
- qc:{NM:uniq([...NM,...NMQ]),NF:uniq([...NF,...NFQ]),ADJP:ADJ.filter(a=>a.pre),ADJN:[...ADJ.filter(a=>!a.pre&&!ADJQ.some(b=>b.m.t===a.m.t)),...ADJQ],VT:uniq([...VT,...VTQ]),VI:uniq([...VI,...VIQ]),ADV:uniq([...ADV,...ADVQ])}};
-const PREPS=`sur=syʁ,sous=su~z,dans=dɑ̃~z,avec=avɛk,sans=sɑ̃~z,vers=vɛʁ,pour=puʁ,chez=ʃe~z,contre=kɔ̃tʁ,derrière=dɛʁjɛʁ,devant=dəvɑ̃,près de=pʁɛ də~de,loin de=lwɛ̃ də~de,autour de=otuʁ də~de,à côté de=a kote də~de`.split(',').map(x=>{const[a,b]=x.split('~');const e=list(a)[0];if(b==='de')e.de=1;else if(b)e.lz=b;return e});
-const DE=Object.assign(E('de','də'),{de:1});
-const CJ={et:E('et','e'),mais:E('mais','mɛ'),puis:E('puis','pɥi'),si:E('si','si'),alors:E('alors','alɔʁ'),car:E('car','kaʁ')};
-const LINK=['et','mais','puis','alors','car'];
-const dt=(t,p,vt,vp,lz)=>({...E(t,p),vt,vp:vp&&N(vp),lz});
-const DET={m:[dt('le','lə',"l'",'l'),dt('un','œ̃','un','œ̃n','n'),dt('ce','sə','cet','sɛt'),dt('mon','mɔ̃','mon','mɔ̃n','n'),dt('son','sɔ̃','son','sɔ̃n','n'),dt('ton','tɔ̃','ton','tɔ̃n','n'),dt('chaque','ʃak')],
- f:[dt('la','la',"l'",'l'),dt('une','yn'),dt('cette','sɛt'),dt('ma','ma','mon','mɔ̃n','n'),dt('sa','sa','son','sɔ̃n','n'),dt('ta','ta','ton','tɔ̃n','n'),dt('chaque','ʃak')]};
-
-const PR={fr:[['s ʃ','sifflante, chuintante'],['z ʒ','zézaiement, jeu'],['s z','sourde, sonore'],['ʃ ʒ','les deux chuintantes'],['t d','dentales'],['p b','bilabiales'],['k g','vélaires'],['f v','labiodentales'],['ʁ l','r et l'],['ʁ','r seul'],['p t k','occlusives sourdes'],['y u','u et ou'],['i y','i et u'],['e ɛ','é et è'],['o ɔ','o fermé, o ouvert'],['ø œ','eu fermé, eu ouvert'],['ɑ̃ ɔ̃','an et on'],['ɛ̃ ɑ̃','in et an'],['ɥ w','ui et oi']]};
-const nasq=k=>toks(k).map(s=>NAS[s]||s);
-PR.qc=[['t t͡s','t et ts'],['d d͡z','d et dz'],['t͡s d͡z','tsi et dzu'],['s t͡s','s et ts'],['z d͡z','z et dz'],['i ɪ','i tendu, i relâché'],['y ʏ','u tendu, u relâché'],['u ʊ','ou tendu, ou relâché'],['a ɑ','patte et pâle'],['ʃ t͡ʃ','ch et tch'],['ɛ aɛ̯','mettre et fête'],['ɔ ɑɔ̯','botte et bord'],['œ aœ̯','neuf et cœur'],['ɔ oʊ̯','botte et rose'],['ɪ iː','vite et cuir'],['a aː','patte et plage'],...PR.fr.map(([k,d])=>[nasq(k).join(' '),d])];
-const PRESETS={};for(const v in PR)PRESETS[v]=PR[v].map(([t,d])=>({t:toks(t),d,k:toks(t).join(' ')}));
-const ALLV={};for(const v of ['fr','qc']){const L=LX[v];ALLV[v]=[...L.NM,...L.NF,...[...L.ADJN,...L.ADJP].flatMap(a=>a.m.t===a.f.t?[a.m]:[a.m,a.f]),...L.VT,...L.VI.filter(e=>!L.VT.some(w=>w.t===e.t)),...L.ADV]}
-const count=(p,v)=>ALLV[v].filter(e=>(v==='qc'?e.phq:e.ph).includes(p)).length;
-// Retour vers la France : une voyelle longue ou une diphtongue redevient sa voyelle de base.
-const BASE=Object.fromEntries([['aɛ̯','ɛ'],['ɑʊ̯','ɑ'],['ɑɔ̯','ɔ'],['oʊ̯','o'],['øʏ̯','ø'],['aœ̯','œ'],['ẽɪ̯̃','ẽ'],['õʊ̯̃','õ'],['œ̃ʏ̯̃','œ̃']].map(([a,b])=>[N(a),N(b)]));
-const mapVar=(p,to)=>{if(to==='qc')return NAS[p]||p;p=BASE[p]||p.replace(/ː$/,'');const r=Object.entries(NAS).find(([a,b])=>b===p);return r?r[0]:p};
-
-function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const tk=(x,e,sT=' ',sP=' ')=>{const p=x.q?(e.pq||QC(e.p,e.t)):e.p,ph=toks(p);return {t:e.t,p,ph,v0:e.v0!==undefined?e.v0:ELI.has(toks(e.p)[0]),sT,sP}};
-const P=(x,e)=>x.q?e.phq:e.ph;
-function lw(x,ph,key){let c=0;const m=new Set;for(const p of ph)if(x.T.has(p)){c++;m.add(p)}let b=1;if(m.size>1)for(const g of x.G)if(g.length>1&&g.filter(p=>m.has(p)).length>1)b*=1.6;let v=x.k*Math.log(1+c)+Math.log(Math.min(b,6));const u=key?x.used.get(key)||0:0;if(u)v-=u*(key[0]==='#'?.7:3+x.k*1.5);return v}
-function pick(x,arr,ph,key){const ls=arr.map(e=>lw(x,ph(e),key&&key(e)));const mx=Math.max(...ls);let tot=0;const ws=ls.map(v=>{const e=Math.exp(v-mx);tot+=e;return e});let r=x.R()*tot;for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i]}return arr[arr.length-1]}
-const use=(x,k)=>x.used.set(k,(x.used.get(k)||0)+1);
-function dform(x,d,next){if(next.v0&&d.vt){const el=d.vt.endsWith("'");return tk(x,E(d.vt,d.vp),el?'':' ',el?'':(d.lz?'‿':' '))}return tk(x,d)}
-const COMMA=()=>({t:',',p:'',ph:[],punct:1}),PIPE=()=>({t:',',p:'|',ph:[],punct:1});
-function NP(x,dep=0){
-  const o=x.o,L=x.L,g=x.R()<.5?'m':'f';
-  const n=pick(x,g==='m'?L.NM:L.NF,e=>P(x,e),e=>e.t);use(x,n.t);
-  let pre=null;
-  if(!n.v0&&x.R()<Math.min(.5,.08+.1*o)){pre=pick(x,L.ADJP,a=>P(x,a[g]),a=>a[g].t);use(x,pre[g].t)}
-  const pa=.15+.2*o,na=Math.floor(pa)+(x.R()<pa%1?1:0),posts=[];
-  for(let i=0;i<na;i++){const a=pick(x,L.ADJN,a=>P(x,a[g]),a=>a[g].t);use(x,a[g].t);posts.push(a[g])}
-  const first=pre?pre[g]:n;
-  const d=pick(x,DET[g],dd=>dform(x,dd,first).ph,dd=>'#'+dd.t);use(x,'#'+d.t);
-  const out=[dform(x,d,first)];
-  if(pre)out.push(tk(x,pre[g]));
-  out.push(tk(x,n));
-  posts.forEach((a,i)=>{if(i>0)out.push(i===posts.length-1?tk(x,CJ.et):COMMA());out.push(tk(x,a))});
-  if(o>0&&x.R()<o/(o+2+dep))out.push(...joinPrep(x,DE,NP(x,dep+1)));
-  return out;
-}
-function joinPrep(x,pr,np){
-  const f=np[0];let t=tk(x,pr);
-  if(pr.de){
-    if(f.t==='le'){t=tk(x,E(pr.t.replace(/de$/,'du'),pr.p.replace(/də$/,'dy')));np=np.slice(1)}
-    else if(f.v0){t=tk(x,E(pr.t.replace(/de$/,"d'"),pr.p.replace(/ə$/,'')),'','')}
-  }else if(pr.lz&&f.v0){t=tk(x,E(pr.t,pr.p+pr.lz),' ','‿')}
-  return [t,...np];
-}
-const one=(x,L)=>{const e=pick(x,L,e=>P(x,e),e=>e.t);use(x,e.t);return tk(x,e)};
-const PP=x=>joinPrep(x,pick(x,PREPS,e=>P(x,e),e=>'p'+e.t),NP(x));
-function clause(x){
-  const o=x.o,t=NP(x),tr=x.R()<.6;
-  t.push(one(x,tr?x.L.VT:x.L.VI));if(tr)t.push(...NP(x));
-  const npp=Math.floor(o/2)+(x.R()<(o%2?.55:.3)?1:0);for(let i=0;i<npp;i++)t.push(...PP(x));
-  if(x.R()<Math.min(.85,.25+.15*o))t.push(one(x,x.L.ADV));
-  return t;
-}
-function sentence(x,n){
-  const out=[],si=n>=2&&x.R()<.35;
-  for(let i=0;i<n;i++){
-    if(i===0){if(si)out.push(tk(x,CJ.si))}
-    else if(i===1&&si)out.push(PIPE());
-    else out.push(PIPE(),tk(x,CJ[LINK[Math.floor(x.R()*LINK.length)]]));
-    out.push(...clause(x));
-  }
-  return out;
-}
-function fixQC(t){for(let i=0;i<t.length-1;i++){const a=t[i],b=t[i+1];if(a.punct||b.punct||a.sP===' ')continue;const l=a.ph[a.ph.length-1];if((l==='t'||l==='d')&&AFF.has(b.ph[0])){a.p=a.p.replace(/[td]$/,l==='t'?TS:DZ);a.ph=toks(a.p)}}return t}
-function score(t,G,T){
-  const ph=t.flatMap(k=>k.ph),seq=ph.filter(p=>T.has(p));
-  const d=ph.length?seq.length/ph.length:0;let alt=0,bal=0,miss=0,sw=0,ng=0;
-  for(const g of G){if(g.length<2)continue;ng++;const gs=new Set(g),s=seq.filter(p=>gs.has(p));let k=0;for(let i=1;i<s.length;i++)if(s[i]!==s[i-1])k++;sw+=k;alt+=s.length>1?k/(s.length-1):0;const c=g.map(p=>s.filter(q=>q===p).length);bal+=Math.min(...c)/Math.max(1,...c);if(c.some(v=>!v))miss++}
-  const sc=d+(ng?(.18*alt+.15*bal-.12*miss)/ng:0)-(!ng&&T.size&&!seq.length?.1:0);
-  return {s:sc,d,sw,n:seq.length,tot:ph.length};
-}
-function gen({groups=[],props=1,orn=1,den=3,seed=1,v='fr'}){
-  props=Math.max(1,Math.floor(props)||1);orn=Math.max(0,Math.floor(orn)||0);den=Math.max(1,+den||1);
-  const R=rng(seed),G=groups.map(g=>g.map(N)).filter(g=>g.length),T=new Set(G.flat()),q=v==='qc';
-  const est=props*(4+3*orn)*(1+orn/3),C=Math.max(4,Math.min(80,Math.round(1500/est)));
-  let best=null;
-  for(let i=0;i<C;i++){
-    const x={R,T,G,q,L:LX[q?'qc':'fr'],k:T.size?.6*den**1.3:0,used:new Map,o:orn};
-    let t=sentence(x,props);if(q)t=fixQC(t);
-    const sc=score(t,G,T);
-    if(!best||sc.s>best.sc.s)best={t,sc};
-  }
-  const t=best.t;t[0]={...t[0],t:t[0].t.charAt(0).toUpperCase()+t[0].t.slice(1)};
-  return {tokens:t,score:best.sc,...flat(t)};
-}
-function flat(t){let text='',ipa='';t.forEach((k,i)=>{const pv=t[i-1];if(k.punct){text+=k.t;if(k.p)ipa+=' '+k.p;return}if(pv){text+=pv.punct?' ':pv.sT;ipa+=pv.punct?' ':pv.sP}text+=k.t;ipa+=k.p});return {text:text+'.',ipa}}
-const LEXN={fr:ALLV.fr.length,qc:ALLV.qc.length};
 // ===== Morphologie : graphie → API, conjugaison, flexion, dérivation, métamots =====
 // Aucune liste de formes : des racines (modèles du 3e groupe, exceptions) et des règles. Couverture mesurée par tools/couverture.js.
 const M=(()=>{
@@ -211,6 +108,7 @@ function g2p(word, opt = {}) {
     // ---- voyelles ----
     if (s.startsWith('eau')) { push('o', 3); continue; }
     if (s.startsWith('emment') && i + 6 === L) { push('amɑ̃', 6); continue; }
+    if (/^(?:âill)/.test(s)) { push('aj', 4); continue; }
     if (/^(?:ai|aî|ei|eî)/.test(s)) {
       if (s.startsWith('aill') || s.startsWith('eill')) { push(ch === 'a' ? 'aj' : 'ɛj', 4); continue; }
       if (/^ls?$/.test(rest(i + 2))) { push(ch === 'a' ? 'aj' : 'ɛj', 3); continue; }
@@ -916,6 +814,183 @@ const HASPI = /^h(?:a[iïrcnsl]|eu|i[bs]|on|ur|ou|aï|ér|ach|ue|oq)/;
 
 return {g2p,api,simple,conjugue,derive,pluriel,feminin,adverbe,verbe,metamot,genreDe};
 })();
+// ===== Lexique : des racines, pas des formes =====
+// Chaque entrée est une graphie de base : nom au singulier, adjectif au masculin, verbe à l'infinitif.
+// Féminins, pluriels, conjugaisons, adverbes en -ment, dérivés et transcriptions viennent des règles de M.
+// « mot=API » : prononciation que les règles ne trouvent pas ; « |API » : variante du Québec imposée.
+// Adjectifs : « + » se place devant le nom, « ~ » a un adverbe en -ment usuel, « m/f » féminin irrégulier.
+const R={
+ NM:`chat,chien,chiot,chou,chapeau,château,chasseur,chausson,chameau,champ,chant,cheval,chef,chêne,chocolat,chiffon,chouchou,sac,sel,sou,soleil,singe,saucisson,serpent,sifflet,souci,sachet,sapin,sabot,cerf,citron,cygne,seau,saut,sirop,sorcier,savon,salon,soldat,sultan,sanglier,serveur,saule,sol,seuil,sushi=suʃi,sucre,sucrier,poisson,pinson,garçon,glaçon,cuisinier,zèbre,zéro,zigzag,oiseau,lézard,raisin,cousin,voisin,blouson,gazon,buisson,gilet,jardin,juge,jongleur,jambon,journal,geai,genou,gendarme,pigeon,bijou,fromage,nuage,village,plumage,jus,jeu,ange,tambour,tapis,taureau=tɔʁo,tonton,toit,thé,tigre,tonnerre,trottoir,tatou,tracteur,trésor,tricot,train,thon,tonneau,talon,tutu,dindon,dé,doigt=dwa,docteur,dauphin,dragon,dos,papa,pape,pain,panier,papillon,pirate,poivron,pompier,plombier,poulet,poireau,peuplier=pøplije,pneu,paon,pot,port,puits,pou,bateau,bébé,boulanger,bonbon,bouton,buffet,bureau,baron,balai,blaireau,brochet,broc,bol,bord,bœuf,bus,bruit,caillou,canard,coq,crapaud,couteau,cadeau,cou,clou,coucou,cœur,cuir,crabe,cratère,crocodile,gâteau,gorille,goûter,grain,gant,grenier,grillon,gravier,fermier,facteur,feu,fil,flocon,fauteuil,fusil,feutre,fruit,veau,vélo,vent,ver,verre,violon,vautour,vœu,loup,lapin,lion,lit,renard,rat,roi,rocher,ruisseau,moulin,mouton,melon,mur,mot,navet,nain,nœud,écureuil,écrou,éléphant,épouvantail,ours,oursin,âne,élan,oncle,ogre,artichaut,escargot,océan,os,œuf,aspirateur,huissier,parfum=paʁfœ̃,lundi,emprunt,embrun,agneau,champignon,peigne,rossignol`,
+ NF:`chaussette,chaussure,chanson,chèvre,chaise,chouette,cheminée,chemise,chenille,chaîne,chance,chose,souris,saucisse,sauce,serviette,sirène,cerise,cigale,soupe,sœur,sorcière,sardine,salade,seiche,sacoche,souche,sauterelle,sucette,statue,suie,tasse,tisane,tortue,tarte,tante,tomate,trompette,toupie,trousse,tresse,truite,tuile,dinde,dent,danse,douche,dame,dentelle,dune,pomme,poule,plume,pipe,patate,pie,poupée,prune,puce,plage,page,pluie,pelouse,peur,bouche,bouteille,barbe,baleine,banane,biche,brosse,bûche,bougie,bise,brise,blouse,cage,cabane,carotte,cuillère,cuisine,cuisse,crêpe,corde,queue,gare,guêpe,grenouille,gazelle,gazette,girafe,jupe,joue,jument,gelée,jalousie,neige,loge,tige,zizanie,fusée,fourchette,fourmi,fraise,flûte,fée,fête,feuille,fleur,flamme,ficelle,phrase,valise,vache,voiture,vipère,valse,vapeur,ventouse,louve,lune,laine,limace,rose,roue,reine,ruche,rivière,ruse,mouche,mousse,moustache,marmite,musique,muse,niche,nuit,noix,nouille,huître,autruche,araignée=aʁeɲe,abeille,étoile,orange,île,usine,écharpe,assiette,ombre,ondée,oie,montagne,vigne,ligne,baignoire,châtaigne`,
+ ADJ:`~sec,frais,blanc,sot,chaud,chic/chic,chauve,chétif,chiffonné,séché,fâché,enchanté,ensorcelé,sérieux,soucieux,~sage,sourd,~doux,roux,gris,gras,suisse,sucré,salé,jaune,jaloux,~joyeux,~gentil,joufflu,juteux,rouge,rose,vert,~vif,~fou,~fier=fjɛʁ,fin,faux,fougueux,tendre,tordu,têtu=tety/têtue=tety,tatillon,touffu,dodu=dody/dodue=dody,doré,droit,dur,pâle,plat,pressé,poli,propre,pointu,pimpant,pataud,pur,bavard,blond,brun,bossu,barbu,boudeur,bougon,creux,cru,cuit,court,curieux,craintif,crépu,~gai=ge/gaie=ge,gourmand,glacé,grognon,~lent,lisse,lourd,mou,muet,mûr,nu,ronchon,rusé,rieur=ʁijœʁ/rieuse=ʁijøz,rond,zélé,zébré,usé,velu,vorace,verni,violet,visqueux,mignon,humble,défunt,+gros/grosse=gʁos,+grand,+petit,+bon,+joli,~bruyant,~sournois,~tranquille`,
+ VT:`chercher,sécher,sucer,suçoter,sucrer,saisir,chasser,chausser,chatouiller,chiper,changer,chanter,choisir,casser,couper,croquer,cacher,cuisiner,cueillir,cuire,gratter,goûter,grignoter,garder,gober,gâcher,gâter,jeter,juger,gifler,tirer,tondre,tâter,toucher,tresser,tordre,tremper,taquiner,tapoter,dévorer,dessiner,décoiffer,déchirer,déposer,dorloter,pousser,porter,prendre,piquer,pincer,peser,pêcher,pétrir,plier,bousculer,brosser,broder,boire,battre,fouetter,froisser,ficeler,frotter,friser,voler,voir,vendre,visser,viser,laver,lécher,lancer,ranger,ronger,raser,manger,mordre,siffler,suivre,séduire,secouer,saluer,soulever,souffler,saupoudrer,essuyer,astiquer,attacher,écraser,éplucher,embrasser,zieuter,peigner,soigner,gagner,signer`,
+ VI:`chuchoter,zézayer,siffler,sursauter,soupirer,sangloter,sautiller,chanceler,chavirer,chuter,tousser,trembler,trotter,tourner,trépigner,tressaillir,danser,dormir,digérer,pleurer,partir,pouffer,bougonner,bâiller,bégayer,bouder,grogner,glisser,galoper,gigoter,jaser,jubiler,jongler,filer,flâner,frissonner,ronfler,rougir,râler,radoter,ricaner,rire,roucouler,loucher,miauler,mijoter,nager,crier`,
+ ADV:`souvent,sans cesse,sans souci,sitôt,aussitôt,sur-le-champ=syʁ lə ʃɑ̃,sous peu,çà et là,chaque soir,chaque jour,tout doucement,tout de suite=tu d sɥit,toujours,très tôt,trop tard,tant bien que mal=tɑ̃ bjɛ̃ kə mal,à tâtons=a tatɔ̃|a tɑtɔ̃,de bon cœur,partout,par-ci par-là=paʁ si paʁ la,pas à pas=pa z‿a pa|pɑ z‿a pɑ,jour et nuit,vite,beaucoup`,
+ NMQ:`char,chum=t͡ʃɔm,dépanneur,bleuet,maringouin,ouaouaron,siffleux,suisse,carcajou,chevreuil,orignal,caribou,castor,pic-bois,cabanon,chalet,banc de neige=bɑ̃ d nɛʒ,poêle,chandail,bas=bɑ,soulier,cégep=seʒɛp,guichet,cellulaire,courriel,magasinage,pâté chinois=pate ʃinwa|pɑte ʃinwa,sirop d'érable,beigne,bonhomme,gugusse,bazou,toutou,suçon,chiard,dégât,placotage,niaiseux,flo,pitou,minou,boss=bɔs,piton,cossin,traîneau,toboggan,dépotoir,tuyau,écureux`,
+ NFQ:`tuque,poutine,tourtière,cabane à sucre,tire,bécosse,patente,bébelle,guenille=gənij,débarbouillette,gougoune,sloche,gadoue,poudrerie,épinette,outarde,mouffette,chicane,jasette,piasse,cenne,blonde,job=d͡ʒɔb,tabagie,binerie,motoneige,cantine,crème glacée,mitaine,bine,chaudière,catalogne,galerie`,
+ ADJQ:`quétaine,niaiseux,écœurant,plate,tannant,smatte,chicaneux,épais,croche,mêlé=mele/mêlée=mele,pogné,chaudasse,gossant,tiguidou/tiguidou,flyé=flaje/flyée=flaje,tata/tata,débiscaillé,magané,frette,bébête,téteux`,
+ VTQ:`magasiner,niaiser,achaler,taponner,gosser,checker,pogner,garrocher,zigonner,chicaner,flatter,patenter,pitcher,catcher,maganer,bizouner`,
+ VIQ:`placoter,chialer,capoter,pelleter,niaiser,zigonner,bretter,sacrer,dégeler,jaser,patiner,glisser`,
+ ADVQ:`pantoute,astheure,icitte,en masse,à matin,drette là,tantôt,de même,en titi,pas pire=pa piʁ|pɑ piʁ,en tabarnouche,à soir,tout le temps=tu l tɑ̃,en simonaque,ben raide=bɛ̃ ʁɛd`,
+ // formes fléchies dont la prononciation s'écarte de la règle
+ X:`œufs=ø,bœufs=bø,gaiment=gemɑ̃`,
+ // radical verbal dont le son s'écarte de la règle, remplacé dans toutes les formes conjuguées
+ VX:`checker=ʃɛk>t͡ʃɛk,pitcher=pitʃ>pit͡ʃ,catcher=katʃ>kat͡ʃ`};
+const PRON=new Map,PRONQ=new Map;
+const rd=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');if(i<0)return x;const t=x.slice(0,i),[p,ov]=x.slice(i+1).split('|');PRON.set(t,N(p));if(ov)PRONQ.set(t,N(ov));return t});
+rd(R.X);
+const VX=new Map(R.VX.split(',').map(x=>{const[t,r]=x.split('=');return [t,r.split('>').map(N)]}));
+for(const[t,[a,b]]of VX)PRON.set(t,N(M.g2p(t)).replace(a,b));
+const pron=t=>PRON.get(t)||N(t.split(' ').map(w=>M.g2p(w)).join(' '));
+const W=t=>Object.assign(E(t,pron(t),PRONQ.get(t)),{ov:PRONQ.get(t)});
+// Forme fléchie : la prononciation de la base tient tant que la graphie ne fait qu'ajouter s ou x.
+const FL=(e,t)=>t===e.t?e:(t===e.t+'s'||t===e.t+'x')&&!PRON.has(t)?Object.assign(E(t,e.p,e.ov),{ov:e.ov}):W(t);
+const radj=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const fl=x.match(/^[+~]*/)[0];x=x.slice(fl.length);const[m,f]=x.split('/'),mt=rd(m)[0],ft=f?rd(f)[0]:M.feminin(mt);return {pre:fl.includes('+'),adv:fl.includes('~'),m:W(mt),f:W(ft)}});
+const rv=(s,tr)=>rd(s).filter(t=>M.simple(t)).map(t=>Object.assign(W(t),{inf:t,tr}));
+const uniq=a=>{const s=new Set;return a.filter(e=>{const k=e.t;if(s.has(k))return false;s.add(k);return true})};
+const advOf=A=>A.filter(a=>a.adv).map(a=>W(M.adverbe(a.m.t)));
+const NM=rd(R.NM).map(W),NF=rd(R.NF).map(W),ADJ=radj(R.ADJ),VT=rv(R.VT,1),VI=rv(R.VI,0),ADV=[...rd(R.ADV).map(W),...advOf(ADJ)];
+const NMQ=rd(R.NMQ).map(W),NFQ=rd(R.NFQ).map(W),ADJQ=radj(R.ADJQ),VTQ=rv(R.VTQ,1),VIQ=rv(R.VIQ,0),ADVQ=[...rd(R.ADVQ).map(W),...advOf(ADJQ)];
+const LX={fr:{NM,NF,ADJP:ADJ.filter(a=>a.pre),ADJN:ADJ.filter(a=>!a.pre),VT,VI,ADV},
+ qc:{NM:uniq([...NM,...NMQ]),NF:uniq([...NF,...NFQ]),ADJP:ADJ.filter(a=>a.pre),ADJN:[...ADJ.filter(a=>!a.pre&&!ADJQ.some(b=>b.m.t===a.m.t)),...ADJQ],VT:uniq([...VT,...VTQ]),VI:uniq([...VI,...VIQ]),ADV:uniq([...ADV,...ADVQ])}};
+const PREPS=`sur=syʁ,sous=su~z,dans=dɑ̃~z,avec=avɛk,sans=sɑ̃~z,vers=vɛʁ,pour=puʁ,chez=ʃe~z,contre=kɔ̃tʁ,derrière=dɛʁjɛʁ,devant=dəvɑ̃,près de=pʁɛ də~de,loin de=lwɛ̃ də~de,autour de=otuʁ də~de,à côté de=a kote də~de`.split(',').map(x=>{const[a,b]=x.split('~');const e=list(a)[0];if(b==='de')e.de=1;else if(b)e.lz=b;return e});
+const DE=Object.assign(E('de','də'),{de:1});
+const CJ={et:E('et','e'),mais:E('mais','mɛ'),puis:E('puis','pɥi'),si:E('si','si'),alors:E('alors','alɔʁ'),car:E('car','kaʁ')};
+const LINK=['et','mais','puis','alors','car'];
+const dt=(t,p,vt,vp,lz)=>({...E(t,p),vt,vp:vp&&N(vp),lz});
+const DET={m:[dt('le','lə',"l'",'l'),dt('un','œ̃','un','œ̃n','n'),dt('ce','sə','cet','sɛt'),dt('mon','mɔ̃','mon','mɔ̃n','n'),dt('son','sɔ̃','son','sɔ̃n','n'),dt('ton','tɔ̃','ton','tɔ̃n','n'),dt('chaque','ʃak')],
+ f:[dt('la','la',"l'",'l'),dt('une','yn'),dt('cette','sɛt'),dt('ma','ma','mon','mɔ̃n','n'),dt('sa','sa','son','sɔ̃n','n'),dt('ta','ta','ton','tɔ̃n','n'),dt('chaque','ʃak')],
+ p:[dt('les','le','les','lez','z'),dt('des','de','des','dez','z'),dt('ces','se','ces','sez','z'),dt('mes','me','mes','mez','z'),dt('ses','se','ses','sez','z'),dt('tes','te','tes','tez','z')]};
+
+const PR={fr:[['s ʃ','sifflante, chuintante'],['z ʒ','zézaiement, jeu'],['s z','sourde, sonore'],['ʃ ʒ','les deux chuintantes'],['t d','dentales'],['p b','bilabiales'],['k g','vélaires'],['f v','labiodentales'],['ʁ l','r et l'],['ʁ','r seul'],['p t k','occlusives sourdes'],['y u','u et ou'],['i y','i et u'],['e ɛ','é et è'],['o ɔ','o fermé, o ouvert'],['ø œ','eu fermé, eu ouvert'],['ɑ̃ ɔ̃','an et on'],['ɛ̃ ɑ̃','in et an'],['ɥ w','ui et oi']]};
+const nasq=k=>toks(k).map(s=>NAS[s]||s);
+PR.qc=[['t t͡s','t et ts'],['d d͡z','d et dz'],['t͡s d͡z','tsi et dzu'],['s t͡s','s et ts'],['z d͡z','z et dz'],['i ɪ','i tendu, i relâché'],['y ʏ','u tendu, u relâché'],['u ʊ','ou tendu, ou relâché'],['a ɑ','patte et pâle'],['ʃ t͡ʃ','ch et tch'],['ɛ aɛ̯','mettre et fête'],['ɔ ɑɔ̯','botte et bord'],['œ aœ̯','neuf et cœur'],['ɔ oʊ̯','botte et rose'],['ɪ iː','vite et cuir'],['a aː','patte et plage'],...PR.fr.map(([k,d])=>[nasq(k).join(' '),d])];
+const PRESETS={};for(const v in PR)PRESETS[v]=PR[v].map(([t,d])=>({t:toks(t),d,k:toks(t).join(' ')}));
+const ALLV={};for(const v of ['fr','qc']){const L=LX[v];ALLV[v]=uniq([...L.NM,...L.NF,...[...L.ADJN,...L.ADJP].flatMap(a=>a.m.t===a.f.t?[a.m]:[a.m,a.f]),...L.VT,...L.VI,...L.ADV])}
+const count=(p,v)=>ALLV[v].filter(e=>(v==='qc'?e.phq:e.ph).includes(p)).length;
+// Retour vers la France : une voyelle longue ou une diphtongue redevient sa voyelle de base.
+const BASE=Object.fromEntries([['aɛ̯','ɛ'],['ɑʊ̯','ɑ'],['ɑɔ̯','ɔ'],['oʊ̯','o'],['øʏ̯','ø'],['aœ̯','œ'],['ẽɪ̯̃','ẽ'],['õʊ̯̃','õ'],['œ̃ʏ̯̃','œ̃']].map(([a,b])=>[N(a),N(b)]));
+const mapVar=(p,to)=>{if(to==='qc')return NAS[p]||p;p=BASE[p]||p.replace(/ː$/,'');const r=Object.entries(NAS).find(([a,b])=>b===p);return r?r[0]:p};
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const tk=(x,e,sT=' ',sP=' ')=>{const p=x.q?(e.pq||QC(e.p,e.t)):e.p,ph=toks(p);return {t:e.t,p,ph,v0:e.v0!==undefined?e.v0:ELI.has(toks(e.p)[0]),sT,sP}};
+const P=(x,e)=>x.q?e.phq:e.ph;
+function lw(x,ph,key){let c=0;const m=new Set;for(const p of ph)if(x.T.has(p)){c++;m.add(p)}let b=1;if(m.size>1)for(const g of x.G)if(g.length>1&&g.filter(p=>m.has(p)).length>1)b*=1.6;let v=x.k*Math.log(1+c)+Math.log(Math.min(b,6));const u=key?x.used.get(key)||0:0;if(u)v-=u*(key[0]==='#'?.7:3+x.k*1.5);return v}
+function pick(x,arr,ph,key){const ls=arr.map(e=>lw(x,ph(e),key&&key(e)));const mx=Math.max(...ls);let tot=0;const ws=ls.map(v=>{const e=Math.exp(v-mx);tot+=e;return e});let r=x.R()*tot;for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i]}return arr[arr.length-1]}
+const use=(x,k)=>x.used.set(k,(x.used.get(k)||0)+1);
+function dform(x,d,next){if(next.v0&&d.vt){const el=d.vt.endsWith("'");return tk(x,E(d.vt,d.vp),el?'':' ',el?'':(d.lz?'‿':' '))}return tk(x,d)}
+const COMMA=()=>({t:',',p:'',ph:[],punct:1}),PIPE=()=>({t:',',p:'|',ph:[],punct:1});
+// ===== Mots tirés des racines par les règles : dérivés, souvent inventés =====
+// Construit à la demande, une fois par variante. Un mot dont un son sort de l'inventaire est écarté.
+const DER={};
+function derives(v){
+  if(DER[v])return DER[v];
+  const L=LX[v],q=v==='qc',inv=new Set([...INV[v].c,...INV[v].v].map(x=>x[0]));
+  const seen=new Set(ALLV[v].map(e=>e.t)),D={NM:[],NF:[],ADJ:[],VT:[],VI:[],ADV:[]};
+  // Pas de voyelles en hiatus : « séchéesque », « féer » se disent mal et ne sonnent pas français.
+  const ok=e=>e.ph.length>1&&(q?e.phq:e.ph).every(p=>inv.has(p))&&!e.ph.some((p,i)=>i&&VOW.has(p)&&VOW.has(e.ph[i-1]));
+  const put=(k,e)=>{if(!seen.has(e.t)&&ok(e)){seen.add(e.t);D[k].push(e)}};
+  const nom=t=>put(M.genreDe(t)==='f'?'NF':'NM',W(t));
+  const adj=t=>{if(seen.has(t))return;const m=W(t),f=W(M.feminin(t));if(ok(m)&&ok(f)){seen.add(t);D.ADJ.push({pre:false,m,f})}};
+  const verb=(t,tr)=>{if(M.simple(t))put(tr?'VT':'VI',Object.assign(W(t),{inf:t,tr}))};
+  const take=(d,from)=>{
+    if(d.proc==='pluriel'||d.proc==='féminin')return;
+    if(d.cat==='nom')nom(d.t);
+    else if(d.cat==='adjectif')adj(d.t);
+    else if(d.cat==='adverbe')put('ADV',W(d.t));
+    else if(d.cat==='verbe')verb(d.t,from?from.tr:/en-|em-|^dé/.test(d.proc)||/^e[nm]/.test(d.t)?1:0);
+  };
+  const one=t=>!/[\s'-]/.test(t);
+  for(const [k,g] of [['NM','m'],['NF','f']])for(const n of L[k])if(one(n.t))for(const d of M.derive(n.t,{cat:'n',genre:g}))take(d);
+  for(const a of [...L.ADJP,...L.ADJN])if(one(a.m.t))for(const d of M.derive(a.m.t,{cat:'adj'}))if(!(d.cat==='adverbe'&&a.adv))take(d);
+  for(const e of uniq([...L.VT,...L.VI]))for(const d of M.derive(e.inf,{cat:'v'}))take(d,d.cat==='verbe'?e:null);
+  return DER[v]=D;
+}
+// Conjugaison des verbes du lexique, à la 3e personne, gardée en cache.
+const CONJ=new Map,TEMPS=[['présent',.55],['imparfait',.15],['futur simple',.15],['passé composé',.15]];
+function vform(x,e,pl,g){
+  let r=x.R(),tm='présent';for(const[t,w]of TEMPS){if(r<w){tm=t;break}r-=w}
+  const key=e.inf+'|'+g;let c=CONJ.get(key);if(c===undefined){c=M.conjugue(e.inf,{genre:g});CONJ.set(key,c)}
+  const form=t=>{const f=c&&c.modes[0].temps.find(r=>r.temps===t),o=f&&f.formes[pl?5:2];if(!o)return null;
+    const vx=VX.get(e.inf),ip=N(o.p.replace(/^(?:il|ɛl)(?:z‿| )/,'')),k=E(o.t.replace(/^(?:il|elle)s? /,''),vx?ip.replace(vx[0],vx[1]):ip);return (x.q?k.phq:k.ph).every(p=>x.I.has(p))?k:null};
+  return form(tm)||form('présent')||e;
+}
+// Tirage dans les mots inventés (dérivés) avec la probabilité x.inv, sinon dans les racines.
+const pool=(x,k,base)=>x.D&&x.D[k].length&&x.R()<x.inv?x.D[k]:base;
+const plu=e=>FL(e,M.pluriel(e.t));
+function NP(x,dep=0){
+  const o=x.o,L=x.L,g=x.R()<.5?'m':'f',K=g==='m'?'NM':'NF';
+  let n=pick(x,pool(x,K,L[K]),e=>P(x,e),e=>e.t);use(x,n.t);
+  const pl=x.R()<.25&&!/[\s'-]/.test(n.t);if(pl)n=plu(n);
+  let pre=null;
+  if(!n.v0&&x.R()<Math.min(.5,.08+.1*o)){pre=pick(x,L.ADJP,a=>P(x,a[g]),a=>a[g].t);use(x,pre[g].t)}
+  const pa=.15+.2*o,na=Math.floor(pa)+(x.R()<pa%1?1:0),posts=[];
+  for(let i=0;i<na;i++){const a=pick(x,pool(x,'ADJ',L.ADJN),a=>P(x,a[g]),a=>a[g].t);use(x,a[g].t);posts.push(pl?plu(a[g]):a[g])}
+  const first=pre?(pl?plu(pre[g]):pre[g]):n;
+  const d=pick(x,pl?DET.p:DET[g],dd=>dform(x,dd,first).ph,dd=>'#'+dd.t);use(x,'#'+d.t);
+  const out=[dform(x,d,first)];
+  if(pre)out.push(tk(x,first));
+  out.push(tk(x,n));
+  posts.forEach((a,i)=>{if(i>0)out.push(i===posts.length-1?tk(x,CJ.et):COMMA());out.push(tk(x,a))});
+  if(o>0&&x.R()<o/(o+2+dep))out.push(...joinPrep(x,DE,NP(x,dep+1)));
+  return Object.assign(out,{pl,g});
+}
+function joinPrep(x,pr,np){
+  const f=np[0];let t=tk(x,pr);
+  if(pr.de){
+    if(f.t==='le'){t=tk(x,E(pr.t.replace(/de$/,'du'),pr.p.replace(/də$/,'dy')));np=np.slice(1)}
+    else if(f.t==='les'){t={...tk(x,E(pr.t.replace(/de$/,'des'),pr.p.replace(/də$/,'de')+(f.sP==='‿'?'z':''))),sT:f.sT,sP:f.sP};np=np.slice(1)}
+    else if(f.t==='des'){np=np.slice(1);if(np[0].v0)t=tk(x,E(pr.t.replace(/de$/,"d'"),pr.p.replace(/ə$/,'')),'','')}
+    else if(f.v0){t=tk(x,E(pr.t.replace(/de$/,"d'"),pr.p.replace(/ə$/,'')),'','')}
+  }else if(pr.lz&&f.v0){t=tk(x,E(pr.t,pr.p+pr.lz),' ','‿')}
+  return [t,...np];
+}
+const one=(x,L)=>{const e=pick(x,L,e=>P(x,e),e=>e.t);use(x,e.t);return tk(x,e)};
+const PP=x=>joinPrep(x,pick(x,PREPS,e=>P(x,e),e=>'p'+e.t),NP(x));
+function clause(x){
+  const o=x.o,t=NP(x),tr=x.R()<.6,K=tr?'VT':'VI';
+  const v=pick(x,pool(x,K,x.L[K]),e=>P(x,e),e=>e.t);use(x,v.t);
+  t.push({...tk(x,vform(x,v,t.pl,t.g)),verbe:1,pl:t.pl});if(tr)t.push(...NP(x));
+  const npp=Math.floor(o/2)+(x.R()<(o%2?.55:.3)?1:0);for(let i=0;i<npp;i++)t.push(...PP(x));
+  if(x.R()<Math.min(.85,.25+.15*o))t.push(one(x,pool(x,'ADV',x.L.ADV)));
+  return t;
+}
+function sentence(x,n){
+  const out=[],si=n>=2&&x.R()<.35;
+  for(let i=0;i<n;i++){
+    if(i===0){if(si)out.push(tk(x,CJ.si))}
+    else if(i===1&&si)out.push(PIPE());
+    else out.push(PIPE(),tk(x,CJ[LINK[Math.floor(x.R()*LINK.length)]]));
+    out.push(...clause(x));
+  }
+  return out;
+}
+function fixQC(t){for(let i=0;i<t.length-1;i++){const a=t[i],b=t[i+1];if(a.punct||b.punct||a.sP===' ')continue;const l=a.ph[a.ph.length-1];if((l==='t'||l==='d')&&AFF.has(b.ph[0])){a.p=a.p.replace(/[td]$/,l==='t'?TS:DZ);a.ph=toks(a.p)}}return t}
+function score(t,G,T){
+  const ph=t.flatMap(k=>k.ph),seq=ph.filter(p=>T.has(p));
+  const d=ph.length?seq.length/ph.length:0;let alt=0,bal=0,miss=0,sw=0,ng=0;
+  for(const g of G){if(g.length<2)continue;ng++;const gs=new Set(g),s=seq.filter(p=>gs.has(p));let k=0;for(let i=1;i<s.length;i++)if(s[i]!==s[i-1])k++;sw+=k;alt+=s.length>1?k/(s.length-1):0;const c=g.map(p=>s.filter(q=>q===p).length);bal+=Math.min(...c)/Math.max(1,...c);if(c.some(v=>!v))miss++}
+  const sc=d+(ng?(.18*alt+.15*bal-.12*miss)/ng:0)-(!ng&&T.size&&!seq.length?.1:0);
+  return {s:sc,d,sw,n:seq.length,tot:ph.length};
+}
+function gen({groups=[],props=1,orn=1,den=3,inv=20,seed=1,v='fr'}){
+  inv=Math.max(0,Math.min(100,+inv||0))/100;props=Math.max(1,Math.floor(props)||1);orn=Math.max(0,Math.floor(orn)||0);den=Math.max(1,+den||1);
+  const R=rng(seed),G=groups.map(g=>g.map(N)).filter(g=>g.length),T=new Set(G.flat()),q=v==='qc',vv=q?'qc':'fr',I=new Set([...INV[vv].c,...INV[vv].v].map(x=>x[0]));
+  const est=props*(4+3*orn)*(1+orn/3),C=Math.max(4,Math.min(80,Math.round(1500/est)));
+  let best=null;
+  for(let i=0;i<C;i++){
+    const x={R,T,G,q,L:LX[vv],D:inv>0?derives(vv):null,inv,I,k:T.size?.6*den**1.3:0,used:new Map,o:orn};
+    let t=sentence(x,props);if(q)t=fixQC(t);
+    const sc=score(t,G,T);
+    if(!best||sc.s>best.sc.s)best={t,sc};
+  }
+  const t=best.t;t[0]={...t[0],t:t[0].t.charAt(0).toUpperCase()+t[0].t.slice(1)};
+  return {tokens:t,score:best.sc,...flat(t)};
+}
+function flat(t){let text='',ipa='';t.forEach((k,i)=>{const pv=t[i-1];if(k.punct){text+=k.t;if(k.p)ipa+=' '+k.p;return}if(pv){text+=pv.punct?' ':pv.sT;ipa+=pv.punct?' ':pv.sP}text+=k.t;ipa+=k.p});return {text:text+'.',ipa}}
+// Nombre de racines du lexique, et nombre de mots que les règles en tirent (calculé à la demande).
+const LEXN={};for(const v of ['fr','qc']){const L=LX[v];LEXN[v]=L.NM.length+L.NF.length+L.ADJP.length+L.ADJN.length+uniq([...L.VT,...L.VI]).length+L.ADV.length}
+const nDerives=v=>{const D=derives(v);return D.NM.length+D.NF.length+D.ADJ.length+D.VT.length+D.VI.length+D.ADV.length};
 // Mots connus du lexique, par graphie : entrée, catégorie et genre.
 const LEXI={};for(const v of ['fr','qc']){const L=LX[v],m=new Map;
   for(const a of [...L.ADJP,...L.ADJN]){m.set(a.m.t,{e:a.m,cat:'adj',g:'m'});if(!m.has(a.f.t))m.set(a.f.t,{e:a.f,cat:'adj',g:'f'})}
@@ -941,5 +1016,5 @@ function metamot({groups=[],seed=1,v='fr',adj=3}={}){
 }
 const conjugue=(inf,o={})=>qcConj(M.conjugue(inf,o),o.v);
 
-return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,ALLV,DET,PREPS,mapVar,QC,ipa,mot,metamot,conjugue,M};
+return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,derives,ALLV,DET,PREPS,mapVar,QC,ipa,mot,metamot,conjugue,M};
 });
