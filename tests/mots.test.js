@@ -1,0 +1,111 @@
+// Tests de la morphologie : graphie → API, conjugaison, flexion, dérivation, métamots. Ils chargent site/engine.js.
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const V = require('../site/engine.js');
+
+const C = s => s.normalize('NFC');
+const forme = (inf, mode, temps, i, o) => {
+  const c = V.conjugue(inf, o);
+  assert.ok(c, `${inf} non conjugué`);
+  const f = c.modes.find(m => m.mode === mode).temps.find(t => t.temps === temps).formes[i];
+  return f && `${f.t} /${f.p}/`.normalize('NFC');
+};
+
+test('graphie → API : mots courants et mots inventés', () => {
+  const cases = { chat: 'ʃa', oiseau: 'wazo', grenouille: 'gʁənuj', libellule: 'libɛlyl', libellulement: 'libɛlylmɑ̃', parking: 'paʁkiŋ',
+    femme: 'fam', ville: 'vil', fille: 'fij', second: 'səgɔ̃', examen: 'ɛgzamɛ̃', prudemment: 'pʁydamɑ̃', chrysanthème: 'kʁizɑ̃tɛm' };
+  for (const [w, p] of Object.entries(cases)) assert.equal(V.M.g2p(w), V.N(p), w);
+});
+
+test('tous les modes et temps, verbe inventé du 1er groupe', () => {
+  const c = V.conjugue('libelluler');
+  assert.deepEqual(c.modes.map(m => [m.mode, m.temps.length]),
+    [['Indicatif', 8], ['Subjonctif', 4], ['Conditionnel', 3], ['Impératif', 2], ['Infinitif', 2], ['Participe', 2], ['Gérondif', 2]]);
+  const want = [
+    ['Indicatif', 'futur simple', 0, 'je libellulerai /ʒə libɛlylʁe/'],
+    ['Indicatif', 'futur simple', 1, 'tu libelluleras /ty libɛlylʁa/'],
+    ['Indicatif', 'passé simple', 5, 'ils libellulèrent /il libɛlylɛʁ/'],
+    ['Indicatif', 'passé composé', 3, 'nous avons libellulé /nuz‿avɔ̃ libɛlyle/'],
+    ['Indicatif', 'passé antérieur', 0, "j'eus libellulé /ʒy libɛlyle/"],
+    ['Subjonctif', 'imparfait', 2, "qu'il libellulât /kil libɛlyla/"],
+    ['Subjonctif', 'plus-que-parfait', 5, "qu'ils eussent libellulé /kilz‿ys libɛlyle/"],
+    ['Conditionnel', 'passé deuxième forme', 3, 'nous eussions libellulé /nuz‿ysjɔ̃ libɛlyle/'],
+    ['Impératif', 'passé', 2, 'ayez libellulé /ɛje libɛlyle/'],
+    ['Infinitif', 'passé', 0, 'avoir libellulé /avwaʁ libɛlyle/'],
+    ['Participe', 'présent', 0, 'libellulant /libɛlylɑ̃/'],
+    ['Gérondif', 'passé', 0, 'en ayant libellulé /ɑ̃n‿ɛjɑ̃ libɛlyle/'],
+  ];
+  for (const [m, t, i, f] of want) assert.equal(forme('libelluler', m, t, i), C(f), `${m} ${t} ${i}`);
+});
+
+test('irréguliers, 2e et 3e groupes, orthographe du 1er groupe', () => {
+  const want = [
+    ['aller', 'Indicatif', 'présent', 5, 'ils vont /il vɔ̃/'], ['aller', 'Indicatif', 'futur simple', 0, "j'irai /ʒiʁe/"],
+    ['être', 'Subjonctif', 'présent', 3, 'que nous soyons /kə nu swajɔ̃/'], ['être', 'Indicatif', 'présent', 2, 'il est /il ɛ/'],
+    ['avoir', 'Indicatif', 'passé simple', 4, 'vous eûtes /vuz‿yt/'], ['faire', 'Indicatif', 'présent', 4, 'vous faites /vu fɛt/'],
+    ['faire', 'Indicatif', 'imparfait', 0, 'je faisais /ʒə fəzɛ/'], ['vouloir', 'Impératif', 'présent', 0, 'veuille /vœj/'],
+    ['prendre', 'Indicatif', 'présent', 5, 'ils prennent /il pʁɛn/'], ['dire', 'Indicatif', 'présent', 4, 'vous dites /vu dit/'],
+    ['résoudre', 'Indicatif', 'présent', 3, 'nous résolvons /nu ʁezɔlvɔ̃/'], ['naître', 'Participe', 'passé', 0, 'né /ne/'],
+    ['finir', 'Subjonctif', 'présent', 3, 'que nous finissions /kə nu finisjɔ̃/'], ['haïr', 'Indicatif', 'présent', 0, 'je hais /ʒə ɛ/'],
+    ['appeler', 'Indicatif', 'présent', 0, "j'appelle /ʒapɛl/"], ['acheter', 'Indicatif', 'futur simple', 0, "j'achèterai /ʒaʃɛtʁe/"],
+    ['céder', 'Indicatif', 'présent', 5, 'ils cèdent /il sɛd/'], ['manger', 'Indicatif', 'imparfait', 0, 'je mangeais /ʒə mɑ̃ʒɛ/'],
+    ['placer', 'Indicatif', 'passé simple', 3, 'nous plaçâmes /nu plasam/'], ['envoyer', 'Conditionnel', 'présent', 0, "j'enverrais /ʒɑ̃vɛʁɛ/"],
+  ];
+  for (const [inf, m, t, i, f] of want) assert.equal(forme(inf, m, t, i), C(f), `${inf} ${m} ${t} ${i}`);
+});
+
+test('auxiliaire être, accord, pronominaux, impersonnels', () => {
+  assert.equal(forme('venir', 'Indicatif', 'passé composé', 5, { genre: 'f' }), C('elles sont venues /ɛl sɔ̃ vəny/'));
+  assert.equal(forme('se lever', 'Indicatif', 'plus-que-parfait', 0, { genre: 'f' }), C("je m'étais levée /ʒə metɛ ləve/"));
+  assert.equal(forme('se lever', 'Impératif', 'présent', 0), C('lève-toi /lɛv twa/'));
+  assert.equal(forme("s'asseoir", 'Indicatif', 'présent', 3), C('nous nous asseyons /nu nuz‿asɛjɔ̃/'));
+  assert.equal(forme('falloir', 'Indicatif', 'futur simple', 2), C('il faudra /il fodʁa/'));
+  assert.equal(forme('falloir', 'Indicatif', 'futur simple', 0), null);
+  assert.equal(V.conjugue('se libelluler').aux, 'être');
+});
+
+test('pluriel, féminin, adverbe, verbe tiré d’un nom', () => {
+  const pl = { cheval: 'chevaux', travail: 'travaux', détail: 'détails', bijou: 'bijoux', trou: 'trous', œil: 'yeux', bleu: 'bleus', jeu: 'jeux', nez: 'nez', libellule: 'libellules' };
+  for (const [a, b] of Object.entries(pl)) assert.equal(V.M.pluriel(a), b, a);
+  const fe = { heureux: 'heureuse', menteur: 'menteuse', acteur: 'actrice', fier: 'fière', vif: 'vive', cruel: 'cruelle', bon: 'bonne', muet: 'muette', complet: 'complète', beau: 'belle', long: 'longue', public: 'publique', gris: 'grise', gros: 'grosse' };
+  for (const [a, b] of Object.entries(fe)) assert.equal(V.M.feminin(a), b, a);
+  const av = { libellule: 'libellulement', lent: 'lentement', vrai: 'vraiment', prudent: 'prudemment', brillant: 'brillamment', heureux: 'heureusement', énorme: 'énormément', gentil: 'gentiment', fou: 'follement' };
+  for (const [a, b] of Object.entries(av)) assert.equal(V.M.adverbe(a), b, a);
+  const vb = { libellule: 'libelluler', savon: 'savonner', bloc: 'bloquer', travail: 'travailler', zigzag: 'zigzaguer', bijou: 'bijouter' };
+  for (const [a, b] of Object.entries(vb)) assert.equal(V.M.verbe(a), b, a);
+});
+
+test('mot inventé : prononciation, genre deviné, dérivés', () => {
+  const r = V.mot('libellule');
+  assert.equal(r.cat, 'nom');
+  assert.equal(r.genre, 'f');
+  const t = r.derives.map(d => d.t);
+  for (const w of ['libellules', 'libellulement', 'libelluler', 'libelluleux']) assert.ok(t.includes(w), w);
+  assert.ok(r.derives.every(d => d.p && !/undefined/.test(d.p)));
+  const v = V.mot('libelluler');
+  assert.equal(v.cat, 'verbe');
+  assert.ok(v.derives.some(d => d.t === 'libellulage'));
+  assert.equal(V.mot('grand').cat, 'adjectif');
+});
+
+const inventory = v => new Set([...V.INV[v].c, ...V.INV[v].v].map(x => x[0]));
+for (const v of ['fr', 'qc']) test(`${v} : métamots reproductibles, sons de l'inventaire`, () => {
+  const inv = inventory(v), bad = [];
+  for (const pr of V.PRESETS[v]) for (const seed of [1, 2, 3, 42]) {
+    const a = V.metamot({ groups: [pr.t], seed, v }), b = V.metamot({ groups: [pr.t], seed, v });
+    assert.deepEqual(a.phrases, b.phrases);
+    assert.match(a.mot.t, /^dés?[a-zàâäéèêëîïôöûüùçœæ]+er$/);
+    assert.match(a.phrases[1].t, /^Quand te dé.*-tu \?$/);
+    assert.ok(a.phrases[2].t.includes(' se seront dé'));
+    for (const f of [a.mot, ...a.phrases]) for (const w of f.p.split(/[ ‿]/)) for (const p of V.toks(w)) if (!inv.has(p)) bad.push(`${p} dans ${f.t}`);
+    if (/undefined|NaN|null/.test(JSON.stringify(a))) bad.push('valeur vide ' + a.mot.t);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('métamot : les sons visés gagnent', () => {
+  const r = V.metamot({ groups: [['g', 'ʁ']], seed: 1 });
+  const ph = V.toks(r.mot.p.replace(/[ ‿]/g, ''));
+  assert.ok(ph.filter(p => p === 'g' || p === 'ʁ').length >= 5, r.mot.t);
+});

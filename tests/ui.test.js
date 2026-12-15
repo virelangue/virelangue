@@ -111,6 +111,17 @@ const scenario = async () => {
   if (!/0, 61, 165|6, 48, 127/.test(bg.backgroundColor) || !/gradient/.test(bg.backgroundImage)) f.push('fond bleu du Québec absent : ' + bg.backgroundColor);
   if (bg.animationName !== 'none' || !/^0s/.test(bg.transitionDuration)) f.push('animation sur le fond');
   if (!/[\u032f]|ː/.test(window.VL.ALLV.qc.map(e => e.pq).join(' '))) f.push('ni allongement ni diphtongue en variante du Québec');
+  // Mots : un verbe inventé conjugué, un nom inventé dérivé, un métamot.
+  if (!await until(() => /libellulerai/.test($('#wo').textContent))) f.push('libelluler non conjugué au chargement');
+  $('#w').value = 'libellule'; $('#wgo').click();
+  if (!/libellulement/.test($('#wo').textContent)) f.push('libellulement absent : ' + $('#wo').textContent.slice(0, 200));
+  $('#w').value = 'se lever'; $('#wg').value = 'f'; $('#wg').dispatchEvent(new Event('change', { bubbles: true }));
+  if (!/je me suis levée/.test($('#wo').textContent)) f.push('accord avec être absent');
+  $('#mm').click();
+  if (!/-tu \?/.test($('#mmo').textContent) || !/^dé/.test($('#mmw').textContent)) f.push('métamot absent : ' + $('#mmo').textContent.slice(0, 200));
+  $('#mmc').click();
+  if (!/Subjonctif/.test($('#wo').textContent)) f.push('conjugaison du métamot absente');
+  if (/undefined|NaN|null/.test($('#mots').textContent)) f.push('valeur vide dans Mots et métamots');
   const plus = document.querySelector('.num button[data-f="props"][data-d="1"]');
   for (let i = 0; i < 20; i++) plus.click();
   if (+$('#props').value < 23) f.push('plafond sur les propositions : ' + $('#props').value);
