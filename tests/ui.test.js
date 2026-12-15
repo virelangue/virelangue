@@ -104,6 +104,13 @@ const scenario = async () => {
   before = text(); $('#go').click();
   if (!await until(() => text() !== before && text().length > 100)) f.push('pas de phrase longue en mode Québec');
   if (!/\d+ mots/.test($('#meta').textContent)) f.push('compte de mots absent : ' + $('#meta').textContent);
+  if (!/germe \d+/.test($('#meta').textContent)) f.push('germe absent : ' + $('#meta').textContent);
+  if ($('label[for=seed]').textContent !== 'Germe') f.push('étiquette Germe absente');
+  if (/graine|canada|fr-CA/i.test(document.body.innerText)) f.push('graine, Canada ou fr-CA affiché');
+  const bg = getComputedStyle($('#stage'));
+  if (!/0, 61, 165|6, 48, 127/.test(bg.backgroundColor) || !/gradient/.test(bg.backgroundImage)) f.push('fond bleu du Québec absent : ' + bg.backgroundColor);
+  if (bg.animationName !== 'none' || !/^0s/.test(bg.transitionDuration)) f.push('animation sur le fond');
+  if (!/[\u032f]|ː/.test(window.VL.ALLV.qc.map(e => e.pq).join(' '))) f.push('ni allongement ni diphtongue en variante du Québec');
   const plus = document.querySelector('.num button[data-f="props"][data-d="1"]');
   for (let i = 0; i < 20; i++) plus.click();
   if (+$('#props').value < 23) f.push('plafond sur les propositions : ' + $('#props').value);

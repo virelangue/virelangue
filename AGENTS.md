@@ -20,7 +20,7 @@ Ces règles valent pour toute personne et tout agent qui modifie ce dépôt.
 - La version est `VERSION` dans `site/engine.js`, et nulle part ailleurs.
 - Toute modification de `site/` monte la version ; une PR qui ne touche pas `site/` la laisse telle quelle. La CI le vérifie.
 - MAJEUR : retrait d'un réglage ou d'une fonction, ou historique enregistré qui n'est plus relu.
-- MINEUR : nouvelle fonction, nouveau réglage, mots ou règles ajoutés, génération modifiée (une même graine peut alors donner une autre phrase).
+- MINEUR : nouvelle fonction, nouveau réglage, mots ou règles ajoutés, génération modifiée (un même germe peut alors donner une autre phrase).
 - CORRECTIF : correction sans autre changement visible.
 - Une fusion sur `main` avec une nouvelle version déploie sur GitHub Pages, puis crée le tag `vX.Y.Z` et la release. Ne crée pas de tag à la main.
 
