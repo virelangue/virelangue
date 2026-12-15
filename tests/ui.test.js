@@ -133,7 +133,9 @@ const scenario = async () => {
   if (shown('#p-vir') || !shown('#p-mots') || !shown('#w') || shown('#stage')) f.push('onglet Mots et métamots non affiché');
   if (location.hash !== '#mots' || $('#t-mots').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Mots : ' + location.hash);
   if (!/Québec/.test($('#mctx').textContent) || !/\//.test($('#mctx').textContent)) f.push('variante et sons absents de l’onglet Mots : ' + $('#mctx').textContent);
-  before = text(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true })); await sleep(300);
+  // Les clics sur « Mots inventés » ont lancé une génération différée : on attend qu'elle soit affichée avant de comparer.
+  do { before = text(); await sleep(250); } while (before !== text());
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true })); await sleep(300);
   if (text() !== before) f.push('raccourci G actif hors de l’onglet Virelangues');
   // Mots : un verbe inventé conjugué, un nom inventé dérivé, un métamot.
   if (!await until(() => /libellulerai/.test($('#wo').textContent))) f.push('libelluler non conjugué au chargement');
