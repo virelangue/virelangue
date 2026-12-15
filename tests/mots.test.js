@@ -127,7 +127,7 @@ for (const v of ['fr', 'qc']) test(`${v} : métamots reproductibles, sons de l'i
     assert.match(a.phrases[1].t, /^Quand te dé.*-tu \?$/);
     assert.ok(a.phrases[2].t.includes(' se seront dé'));
     for (const f of [a.mot, ...a.phrases]) for (const w of f.p.split(/[ ‿]/)) for (const p of V.toks(w)) if (!inv.has(p)) bad.push(`${p} dans ${f.t}`);
-    if (/undefined|NaN|null/.test(JSON.stringify(a))) bad.push('valeur vide ' + a.mot.t);
+    if (/undefined|NaN|\bnull\b/.test(JSON.stringify(a))) bad.push('valeur vide ' + a.mot.t);
   }
   assert.deepEqual(bad, []);
 });

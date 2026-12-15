@@ -118,13 +118,27 @@ const scenario = async () => {
   if (!/0, 61, 165|6, 48, 127/.test(bg.backgroundColor) || !/gradient/.test(bg.backgroundImage)) f.push('fond bleu du Québec absent : ' + bg.backgroundColor);
   if (bg.animationName !== 'none' || !/^0s/.test(bg.transitionDuration)) f.push('animation sur le fond');
   if (!/[\u032f]|ː/.test(window.VL.ALLV.qc.map(e => e.pq).join(' '))) f.push('ni allongement ni diphtongue en variante du Québec');
+  // Sens, thème et enfilades : thème choisi ou tiré affiché avec la phrase, aucun thème à 0 % de sens, bornes tenues.
+  const set = (id, v) => { const e = $(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+  const meta = () => $('#meta').textContent;
+  if ($('#theme').options.length < 30) f.push('liste des thèmes trop courte : ' + $('#theme').options.length);
+  set('#theme', 'M');
+  if (!await until(() => /thème : mer/.test(meta()))) f.push('thème choisi non affiché : ' + meta());
+  set('#theme', '');
+  if (!await until(() => /thème tiré : \p{L}/u.test(meta()))) f.push('thème tiré non affiché : ' + meta());
+  set('#sens', 0);
+  if (!await until(() => /germe \d+/.test(meta()) && !/thème/.test(meta()))) f.push('thème affiché à 0 % de sens : ' + meta());
+  set('#sens', 250); set('#enf', -5);
+  if ($('#sens').value !== '100' || $('#enf').value !== '0') f.push('sens ou enfilades hors bornes : ' + $('#sens').value + ', ' + $('#enf').value);
+  if (!await until(() => /thème tiré : /.test(meta()))) f.push('pas de phrase à 100 % de sens et 0 % d’enfilades : ' + meta());
   // Mots inventés : réglage borné de 0 à 100 %, et compte des dérivés affiché.
   const inv = d => document.querySelector(`.num button[data-f="inv"][data-d="${d}"]`);
   for (let i = 0; i < 15; i++) inv('10').click();
   if ($('#inv').value !== '100') f.push('mots inventés non plafonnés à 100 : ' + $('#inv').value);
   for (let i = 0; i < 15; i++) inv('-10').click();
   if ($('#inv').value !== '0') f.push('mots inventés non bornés à 0 : ' + $('#inv').value);
-  if (!await until(() => +$('#nder').textContent > 1000)) f.push('compte des mots dérivés absent : ' + $('#nder').textContent);
+  // Le compte parcourt tout le lexique par tranches, en arrière-plan : il arrive après quelques secondes.
+  if (!await until(() => +$('#nder').textContent > 50000, 45000)) f.push('compte des mots dérivés absent : ' + $('#nder').textContent);
   // Onglets : Virelangues ouvert au chargement, Mots et métamots dans le sien, l'adresse suit.
   const shown = id => !$(id).hidden && $(id).getClientRects().length > 0;
   if (!shown('#p-vir') || shown('#p-mots') || $('#t-vir').getAttribute('aria-selected') !== 'true') f.push('onglet Virelangues non ouvert au chargement');
@@ -141,6 +155,11 @@ const scenario = async () => {
   if (!await until(() => /libellulerai/.test($('#wo').textContent))) f.push('libelluler non conjugué au chargement');
   $('#w').value = 'libellule'; $('#wgo').click();
   if (!/libellulement/.test($('#wo').textContent)) f.push('libellulement absent : ' + $('#wo').textContent.slice(0, 200));
+  // Sens : un mot du lexique montre ses champs et ses voisins, qui se déclinent d'un toucher.
+  $('#w').value = 'baleine'; $('#wgo').click();
+  if (!/Sens et mots voisins \(12\)/.test($('#wo').textContent) || !/Champs : mer/.test($('#wo').textContent)) f.push('sens de baleine absent : ' + $('#wo').textContent.slice(0, 200));
+  const vz = $('#wo .cmb .chips button[data-w]');
+  if (vz) { const w = vz.dataset.w; vz.click(); if ($('#w').value !== w || !/baleine\s*›/.test($('#wo .crumbs')?.textContent || '')) f.push('voisin non décliné : ' + w); } else f.push('aucun voisin à toucher');
   $('#w').value = 'se lever'; $('#wg').value = 'f'; $('#wg').dispatchEvent(new Event('change', { bubbles: true }));
   if (!/je me suis levée/.test($('#wo').textContent)) f.push('accord avec être absent');
   $('#mm').click();
@@ -156,7 +175,7 @@ const scenario = async () => {
   if (!/nom masculin/.test($('#wo').textContent) || /Indicatif/.test($('#wo').textContent)) f.push('dédouanoir pris pour un verbe');
   $('#wo .crumbs button').click();
   if ($('#w').value !== 'douaner' || $('#wo .crumbs')) f.push('retour à douaner par le fil');
-  if (/undefined|NaN|null/.test($('#mots').textContent)) f.push('valeur vide dans Mots et métamots');
+  if (/undefined|NaN|\bnull\b/.test($('#mots').textContent)) f.push('valeur vide dans Mots et métamots');
   if ($('#mots').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Mots plus large que la page');
   $('#mset').click();
   if (!shown('#p-vir') || shown('#p-mots') || location.hash !== '') f.push('retour à l’onglet Virelangues : ' + location.hash);
@@ -166,7 +185,7 @@ const scenario = async () => {
   return f;
 };
 
-test('interface dans Chrome', { timeout: 120000 }, async t => {
+test('interface dans Chrome', { timeout: 170000 }, async t => {
   const bin = findChrome();
   if (!bin) {
     if (process.env.CI) assert.fail('Chrome introuvable en CI');
@@ -190,7 +209,7 @@ test('interface dans Chrome', { timeout: 120000 }, async t => {
     await chrome.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
     await within(loaded, 20000, 'chargement de la page');
     log('page chargée');
-    const res = await chrome.send('Runtime.evaluate', { expression: `(${scenario})()`, awaitPromise: true, returnByValue: true }, 60000);
+    const res = await chrome.send('Runtime.evaluate', { expression: `(${scenario})()`, awaitPromise: true, returnByValue: true }, 120000);
     log('scénario terminé');
     if (res.exceptionDetails) assert.fail(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
     assert.deepEqual(res.result.value, []);

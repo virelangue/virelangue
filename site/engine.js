@@ -2,7 +2,7 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.4.0';
+const VERSION='1.5.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
 // Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
@@ -48,7 +48,7 @@ const QC=(p,t,ov)=>{const ch=N(ov||p).split(' '),w=String(t||'').split(/\s+/),la
 const CONS=[['p','pain'],['b','bon'],['t','tasse'],['d','dé'],['k','cou'],['g','gant'],['f','fil'],['v','vent'],['s','sel'],['z','zéro'],['ʃ','chat'],['ʒ','jus'],['m','mot'],['n','nez'],['ɲ','cygne'],['ʁ','roi'],['l','lune'],['j','paille'],['w','oui'],['ɥ','huit']];
 const INV={fr:{c:CONS,v:[['i','lit'],['e','thé'],['ɛ','lait'],['a','patte'],['o','pot'],['ɔ','porte'],['u','loup'],['y','rue'],['ø','feu'],['œ','peur'],['ə','le'],['ɑ̃','an'],['ɔ̃','on'],['ɛ̃','vin'],['œ̃','un']]},
  qc:{c:[...CONS.slice(0,4),['t͡s','petit'],['d͡z','dur'],...CONS.slice(4,12),['t͡ʃ','chum'],['d͡ʒ','job'],...CONS.slice(12)],v:[['i','lit'],['ɪ','vite'],['e','thé'],['ɛ','lait'],['a','patte'],['ɑ','pâle'],['o','pot'],['ɔ','porte'],['u','loup'],['ʊ','poule'],['y','rue'],['ʏ','jupe'],['ø','feu'],['œ','peur'],['ə','le'],['ã','an'],['õ','on'],['ẽ','vin'],['œ̃','un'],
-  ['iː','cuir'],['yː','mur'],['uː','ours'],['aː','plage'],['ɑː','trottoir'],['ɛː','chèvre'],['ɔː','loge'],['ãː','ange'],['aɛ̯','fête'],['ɑʊ̯','pâle'],['ɑɔ̯','bord'],['oʊ̯','rose'],['øʏ̯','creuse'],['aœ̯','cœur'],['ẽɪ̯̃','dinde'],['õʊ̯̃','ronde'],['œ̃ʏ̯̃','humble']]}};
+  ['iː','cuir'],['yː','mur'],['uː','ours'],['aː','plage'],['ɑː','trottoir'],['ɛː','chèvre'],['ɔː','loge'],['œː','fleuve'],['ãː','ange'],['aɛ̯','fête'],['ɑʊ̯','pâle'],['ɑɔ̯','bord'],['oʊ̯','rose'],['øʏ̯','creuse'],['aœ̯','cœur'],['ẽɪ̯̃','dinde'],['õʊ̯̃','ronde'],['œ̃ʏ̯̃','humble']]}};
 for(const k in INV)for(const g of ['c','v'])INV[k][g]=INV[k][g].map(([p,e])=>[N(p),e]);
 function E(t,p,ov){const ph=toks(p),pq=QC(p,t,ov);return {t,p:N(p),ph,pq,phq:toks(pq),v0:ELI.has(ph[0])}}
 const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');const[p,ov]=x.slice(i+1).split('|');return E(x.slice(0,i),p,ov)});
@@ -430,7 +430,7 @@ const eGrave = inf => EGRAVE.has(inf) || EGRAVE.has(inf.replace(/^(?:re|ré|dé|
 // Verbes conjugués avec être.
 const ETRE = new Set('aller venir devenir revenir parvenir intervenir survenir advenir provenir redevenir arriver partir repartir sortir ressortir entrer rentrer monter remonter descendre redescendre tomber retomber naître renaître mourir décéder rester retourner éclore'.split(' '));
 // h aspiré : pas d'élision ni de liaison.
-const HASP = /^h(?:a[iïrcnsl]|eu|i[bs]|on|ur|ou|aï|ér|ach|aï|ue|ur|oq)/;
+const HASP = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[eé]|oq|upp|utt|ulo|ubl|umer|ord|ott|eau|enn|och|ock|omar|éler|ê)/;
 const vInit = w => /^[aeiouyàâéèêëîïôûœ]/.test(w) || (/^h/.test(w) && !HASP.test(w));
 
 function findModel(inf) {
@@ -599,6 +599,7 @@ const MODES = [
   ['Gérondif', [['présent', 'ppr'], ['passé', 'ppr', 1]]],
 ];
 // Tableau complet d'un verbe, existant ou inventé. opt.genre 'm' ou 'f' (sujet et accord avec être), opt.pre : préfixe figé {t, p}.
+// opt.modes, opt.temps : listes de noms qui bornent le tableau aux modes et aux temps voulus (tirage des phrases).
 function conjugue(inf0, opt = {}) {
   let inf = String(inf0).toLowerCase().trim(), pron = false;
   const m = inf.match(/^(?:se\s+|s['’])(.+)$/);
@@ -615,8 +616,10 @@ function conjugue(inf0, opt = {}) {
   const imps = IMPERS[inf.replace(/^re/, '')] || null, okP = i => !imps || imps.includes(i);
   const out = [];
   for (const [mode, tenses] of MODES) {
+    if (opt.modes && !opt.modes.includes(mode)) continue;
     const rows = [];
     for (const [name, tense, comp] of tenses) {
+      if (opt.temps && !opt.temps.includes(name)) continue;
       let forms = [];
       if (mode === 'Infinitif') {
         const verb = comp ? [{ t: etre ? 'être' : 'avoir', p: etre ? 'ɛtʁ' : 'avwaʁ' }, PP(T, etre ? (g === 'f' ? 2 : 0) : 0, pre)] : [W(T, 'inf', 0, pre)];
@@ -846,7 +849,7 @@ function metamot(L, T, R, opt = {}) {
   return { mot: { t: C.inf, p: C.modes[4].temps[0].formes[0].p }, inf: C.inf, base: { adjs, head, tail, genre: g }, conj: C,
     phrases: [{ t: s1.t + '.', p: s1.p }, { t: s2.t + ' ?', p: s2.p }, { t: s3.t + '.', p: s3.p }] };
 }
-const HASPI = /^h(?:a[iïrcnsl]|eu|i[bs]|on|ur|ou|aï|ér|ach|ue|oq)/;
+const HASPI = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[eé]|oq|upp|utt|ulo|ubl|umer|ord|ott|eau|enn|och|ock|omar|éler|ê)/;
 
 return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,verbe,metamot,genreDe};
 })();
@@ -855,18 +858,344 @@ return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,ver
 // Féminins, pluriels, conjugaisons, adverbes en -ment, dérivés et transcriptions viennent des règles de M.
 // « mot=API » : prononciation que les règles ne trouvent pas ; « |API » : variante du Québec imposée.
 // Adjectifs : « + » se place devant le nom, « ~ » a un adverbe en -ment usuel, « m/f » féminin irrégulier.
+const CH=`
+a|animaux|F4j4o2i2k1
+m chat:Sd,chien:d,chiot,cheval:Vj,chameau:r,singe:R,cerf:F,sanglier:F,zèbre,lézard:S,tigre,taureau=tɔʁo:j,tatou,blaireau:BF,veau:j,loup:FILRy,lapin:j,lion,renard:FR,rat:K,mouton:j,écureuil:F,éléphant:G,ours:F,âne:j,élan:FHV,agneau:j,gorille,crocodile:e,bœuf:j,serpent:LR,castor:Qe,hérisson:F,putois,chacal,chaton:H,poulain:j,bison,lama,koala,panda,kangourou:V,léopard,guépard:V,jaguar=ʒagwaʁ,puma,cochon:Kj,bouc:j,bélier:j,dromadaire:r,mulet:j,museau:k,pelage,terrier:FZ,troupeau:j,fauve:L,chimpanzé,ouistiti,tamanoir,lièvre:V,furet:R,loir:NS,mulot,sabot:t,croc:L,chamois:Z,bouquetin:Z,porcelet:j,louveteau,renardeau,lionceau,ourson:H,caniche,dogue,matou,minet,toutou:HJ
+f chèvre:j,souris:Gd,girafe:G,gazelle:V,vache:Sj,jument:j,louve:F,biche:F,tortue:S,grenouille:e,vipère:LR,queue:Sku,patte:k,griffe:L,crinière,fourrure:IYt,corne,tanière:FR,meute:F,belette:R,marmotte:INS,taupe:Z,loutre:e,hyène,panthère,lionne,tigresse,chatte,chienne,brebis:j,truie:j,génisse:j,mule:j,antilope:V,hermine:I,gueule:k,trompe,bosse:DKLYk,moustache:k,fouine:R,couleuvre,salamandre:e,bête,bestiole,ménagerie:A,niche:d,cage:R,laisse
+a velu,~féroce:CL,~sauvage:CFZ,~docile:S,poilu,rayé:Yt,tacheté,griffu,vorace:n,zébré,touffu:F,farouche:CL,câlin:H,craintif:L
+t dresser:c,dompter:G,flairer,traquer:CFR,caresser:HS,apprivoiser,mordre:L,ronger:LZ,lécher,griffer:L,seller,atteler:j,flatter:HRS,museler
+i miauler:q,galoper:JV,trotter:V,ronronner:HOS,aboyer:q,hurler:Lq,rugir:q,bêler:q,brouter:j,ramper:S,bondir:JV,grogner:Lq,japper:q,rôder:NR,ruminer:S,gambader:HJ
+mq carcajou:Q,chevreuil:F,orignal:FQ,caribou:IQ,siffleux,suisse:F,pitou:H,minou:H,écureux:F,ouaouaron:Qe
+fq mouffette:KQ
+o|oiseaux|a2w4F2q2v1
+m oiseau,pinson,geai,pigeon:u,dindon:j,poulet:jn,coq:j,canard:e,coucou:RT,vautour,paon,cygne:e,rossignol:z,corbeau:N,moineau:u,merle,hibou:N,aigle:Z,faucon:V,perroquet:q,pélican:M,flamant,héron:e,pingouin:I,manchot:I,goéland:M,poussin:j,caneton:e,oisillon,nid:HSd,bec,duvet:HSYkx,plumage,perchoir,envol:Vw,serin,colibri,pivert:F,toucan,busard,épervier,martinet,étourneau,sansonnet,roitelet,chardonneret,ramier,vol:R
+f chouette:N,pie:R,poule:j,dinde:IPj,oie:j,autruche:V,plume:ESY,hirondelle:Vw,mésange,cigogne,colombe:H,mouette:M,alouette,perdrix:F,caille,fauvette,grive,buse,tourterelle:H,bécasse,pintade:j,cane:e,aile,volière,couvée,nichée,huppe,bergeronnette,linotte
+a ailé,huppé:gu,déplumé,criard:q,migrateur:r
+t plumer,couver,picorer:n,percher,nicher
+i roucouler:Hq,voler:Vw,planer:Sw,voleter,piailler:q,gazouiller:q,pépier:q,caqueter:q,glousser:q,voltiger,pondre:j
+mq pic-bois:F
+fq outarde:Qw
+i|petites bêtes|a2v2j2F1
+m papillon:v,pou:K,ver:Z,grillon:q,escargot:S,moustique:G,scarabée,cafard:KLR,frelon:L,bourdon:q,puceron:Gj,hanneton,cloporte,ténia,cocon:HS,essaim,criquet,taon,charançon,moucheron:G,asticot:K,vermisseau,termite,têtard:e,insecte,dard:L
+f chenille,cigale:z,puce:GV,guêpe:L,fourmi:Gj,mouche:K,limace:S,ruche,abeille:s,araignée=aʁeɲe:L,sauterelle:V,coccinelle,libellule:Ve,luciole:Nl,mite:t,punaise:EKO,tique,larve,fourmilière,toile:ARYt,sangsue=sɑ̃sy:De,chrysalide,mante,blatte:K,antenne:d,piqûre:DL,termitière,nuée:w
+a minuscule:G,rampant,gluant:KY,grouillant
+t piquer:DLR,butiner:v,grignoter:n,tisser:Yt,infester,pulluler
+i bourdonner:q,grouiller,fourmiller,zigzaguer:V,vrombir:Oq,striduler:q
+mq maringouin:L
+M|mer|e4r2w2n1a1
+m poisson:n,bateau:r,thon:n,dauphin:a,océan:G,crabe,oursin,port:u,embrun,brochet:e,phare:lr,marin:m,matelot:m,capitaine:Cm,navire:r,voilier:r,canot:CQr,radeau:C,filet:JOn,hameçon,coquillage,galet:Z,rivage,récif,requin:L,homard:n,phoque:Ia,morse:Ia,mât,gouvernail,hublot,quai:r,sable:YZx,naufrage:CKL,corail,cachalot:G,calmar,goémon,varech=vaʁɛk,ponton,chalutier,paquebot:G,équipage:r,pêcheur:m,large,littoral,îlot,remous:V,roulis,cabillaud:n,hareng:n,maquereau:n,bulot,bigorneau,flot:V,sillage,cap:QZr,golfe,lagon,atoll,cordage,ancrage,tangage
+f sirène:quy,sardine:n,seiche,truite:e,plage:Yx,huître:Sn,île:Z,dune:Z,baleine:Ga,vague:Y,marée,algue:v,ancre,voile:Jr,barque:r,coque,proue,poupe,rame,crevette:n,moule:Sn,méduse:L,pieuvre,écume,bouée,crique,baie:Q,falaise:Z,jetée,épave:K,houle,morue:n,sole:n,raie,anguille:RVe,langouste:n,palourde,coquille:Y,marine,flotte:C,chaloupe,goélette,pêche:s,nageoire,écaille:Y,otarie:a,lame,rade,digue,escale:r,tempête:CLw,boussole:Zr,mer
+a salé:n,marin,iodé,houleux,échoué
+t pêcher,naviguer,accoster,amarrer,ramer,chavirer,écoper,hisser:G,larguer
+i nager:Je,plonger:JVe,flotter:Sw,voguer:r,sombrer:L,tanguer,dériver:S,barboter:e,surnager
+e|eau douce|M4w3v2j1
+m ruisseau,seau:Bd,lac:QS,étang:S,torrent:V,marais,puits:Z,canal,barrage,fleuve:GQ,gué,roseau:v,nénuphar:v,bassin:Bj,jet:Vr,tourbillon:V,ricochet:JV,courant:V,pont:ru,moulin,robinet:Od,arrosoir:Oj,tuyau:O,goulot:b,déluge:w,gouffre:Z,ruisselet,delta,affluent,bief,lavoir:B,abreuvoir:j,crapaud:a
+f rivière:Q,fontaine:uy,source,cascade:V,mare:S,flaque:Kw,goutte:DGbw,rive,berge,écluse,vase:K,chute:ILQZ,pluie:w,rosée:Nw,bulle:BEYb,éclaboussure:K,noyade:L,crue,rigole,citerne,pompe:O,nappe:cd,lagune,onde,vasque,gouttière:d,inondation:L,eau
+a mouillé,humide:w,trempé,limpide:lw,boueux:KZ,liquide,ruisselant,~clair:El,trouble:R
+t arroser:Pbjw,mouiller,tremper:w,noyer,éclabousser:K,verser:b,puiser,inonder,asperger,submerger
+i couler,ruisseler,jaillir:V,déborder,goutter,clapoter:q,dégouliner,suinter,gicler
+fq sloche:I,gadoue:IK
+F|forêt|v4a3o2Z2N1
+m chêne,sapin:IP,saule:e,peuplier=pøplije,buisson,champignon:n,bois:Y,tronc,rameau,feuillage,sentier:Zr,fourré,taillis,bosquet,hêtre,bouleau,érable:Q,pin,cèdre,orme,frêne,tilleul:b,châtaignier,noisetier,chasseur:Cm,bûcheron:Qm,gland,lichen,gibier:n,piège:CLR,ravin:Z,brouillard:w,braconnier:R,fagot:x,copeau:OY,houx:IP,lierre,maquis,élagage,marron:ls,cèpe:n,arbre
+f souche,bûche:IPsx,feuille:Yv,branche,écorce:YZ,racine,mousse:BSYbs,fougère,clairière:l,ronce,épine:LYv,lisière,futaie,brindille:G,cabane:Jd,chasse:C,noisette:s,châtaigne:s,sève,cime:Z,résine:Y,broussaille,forêt:Gy,trace:R,piste:ACIJRrz,battue,ramure,orée,myrtille:s,girolle:n,faîne
+a boisé,feuillu,moussu,~sombre:LNl,épineux,sylvestre,noueux,tordu:KOY
+t chasser:Vw,cueillir:v,abattre:J,scier:O,élaguer,débusquer,ramasser,fendre:KOVYZ,pister:R
+i errer:Sr
+mq cabanon:d,chalet:IQd
+fq épinette:Q,cabane à sucre:Qs
+v|plantes et fleurs|j4F4l2s1i1
+m bouquet:HP,pétale,lilas,muguet,jasmin,coquelicot,tournesol=tuʁnəsɔl:l,pissenlit,bleuet:FQs,narcisse,œillet=œjɛ,iris,géranium=ʒeʁanjɔm,bourgeon,bouton:Dkt,chardon:L,trèfle,gazon:j,bambou:Y,cactus:L,lotus=lɔtys,nectar:bs,pollen,parfum=paʁfœ̃:BH,fleuriste:m,herbier:E,pavot,glaïeul,camélia,dahlia,mimosa,bégonia,chèvrefeuille,liseron,lis,liseré,rosier,laurier,thym:n,romarin:n,fenouil=fənuj:n,persil:n,basilic:n,plant,semis:j,arôme:ns,cyprès,palmier:x,baobab:G,bonsaï=bɔ̃zaj
+f rose:Hy,fleur:H,tige:Y,violette,tulipe,marguerite,pâquerette,jonquille,jacinthe,pivoine,orchidée,lavande:B,ortie:L,herbe,mauve,capucine,primevère,azalée,glycine,pensée:E,corolle
+a fleuri,fané:T,vert:l,parfumé:B,odorant,vivace:V
+t planter:Oj,semer:JRVj,effeuiller,sentir,humer:S,embaumer
+i pousser,faner,germer:j,bourgeonner,verdir
+j|jardin et ferme|v4a3n3Z2O2
+m jardin:S,champ:Z,grain:GMYw,navet:AKn,poireau:n,poivron:n,artichaut:n,melon:s,raisin:s,chou:n,fermier:m,tracteur:r,épouvantail:Ly,râteau:O,potager,verger:s,foin,blé,maïs,seigle,engrais:K,fumier:K,sillon,labour,enclos,poulailler:Ao,clapier,grenier:d,hangar,pré:Z,pâturage,berger:Zm,jardinier:m,paysan:m,moissonneur:m,semeur,haricot:n,radis:n,concombre:n,cornichon:n,potiron:n,oignon=ɔɲɔ̃:n,céleri:n,épinard:n,cresson:n,légume:n,pommier:s,poirier:s,cerisier:s,prunier:s,figuier:s,olivier,noyer,tuteur:h,arrosage:e,compost=kɔ̃pɔst:K,terreau:Z,purin:K,vignoble:b,pressoir:b,épi,chaume,silo,licol,joug
+f vigne:b,ferme,grange,étable,écurie,bergerie,porcherie:K,prairie:S,moisson,récolte,paille:Yb,gerbe,botte:It,citrouille:ny,courge:n,courgette:n,betterave:n,laitue:n,rhubarbe:s,serre:x,haie:J,clôture,barrière,brouette:Or,bêche:O,pioche:O,fourche:O,faux:O,faucille:O,charrue,semence,pelouse,tonnelle,treille,mangeoire,auge,traite:g,avoine,orge,luzerne,friche,jachère,glaise:YZ,tondeuse:BO
+a fertile,mûr:s,rustique:d,agricole,potager,champêtre,fumant:cx
+t tondre,labourer,bêcher,récolter,faucher:R,biner,sarcler,greffer,tailler:OYZt,engranger,moissonner,cultiver,arracher:O,désherber,ratisser,repiquer
+i jardiner,mûrir:Ts
+n|repas et plats|c4s3b2j2P1
+m saucisson,jambon,fromage,pain,sel,gâteau:Ps,goûter:s,œuf,os:k,riz,pâté,rôti,ragoût,potage,bouillon:Db,gratin,sandwich=sɑ̃dwitʃ,biscuit:s,croûton,lardon,gigot,steak=stɛk,beurre,poivre,vinaigre,cornet,festin:P,repas,dîner,souper,déjeuner,appétit:D,régal:Hs,menu,plat:c,dessert:Ps,hachis,boudin,cervelas,bifteck=biftɛk,jarret,pilon:c,flan:s,yaourt=jauʁt,camembert,gruyère=gʁyjɛʁ,roquefort,brie,couscous=kuskus,taboulé,pistou,navarin,cassoulet,velouté:Y,consommé,sushi=suʃi,ravioli,spaghetti,macaroni,chorizo,salami,pâtisson,morceau:Y,quignon,boulgour,soja,tofu=tɔfu,piment:x,cumin,safran:l,curry,gingembre,sésame:y,gruau,ail
+f saucisse,sauce,soupe:I,salade,tomate,patate,carotte,nouille,crêpe:s,gelée:IYsw,tarte:s,noix:s,moutarde,mayonnaise=majɔnɛz,omelette,purée,frite,galette:I,quiche,pizza=pidza,brioche:s,baguette:Yyz,tartine,miche,mie,croûte:DYZ,viande,côtelette,volaille,charcuterie:cu,choucroute,ratatouille,lentille,fève:PR,farine:Yc,levure,pâte:Yc,épice,cannelle:s,muscade,vinaigrette,bouchée,miette:Gc,ration,portion,tranche,rondelle:O,bolée:b,fricassée,blanquette,daube,terrine:c,rillette,andouille,paupiette,escalope,entrecôte,bavette,macédoine,compotée,semoule,polenta=pɔlɛnta,chapelure,garniture,recette:Ec,faim,gourmandise:s,fringale,ripaille:P,tambouille,bectance,pitance,gamelle:c
+a gourmand,cru,cuit,juteux:s,gras:Y,dodu=dody/dodue=dody,affamé,rassasié,goulu,épicé:x,fade,~tiède:Sx,croustillant=kʁustijɑ̃/croustillante=kʁustijɑ̃t,fondant,savoureux,~copieux:G,frit,farci,poivré,rance:K,croquant,goûteux,délicieux:H,~frugal
+t manger,dévorer:L,croquer:A,goûter,gober,avaler,mâcher,savourer:S,déguster:S,engloutir:MZ,mastiquer,saler,poivrer,tartiner,beurrer,farcir,nourrir,rassasier,mordiller:k,laper:b,bouffer,ingurgiter,assaisonner,épicer,napper
+i dîner,souper,déjeuner,digérer,festoyer:P,saliver,jeûner,roter:Dq,bâfrer
+mq pâté chinois=pate ʃinwa|pɑte ʃinwa:Q,chiard,beigne:s
+fq poutine:Q,tourtière:Q,bine,binerie:u,cantine:Ecu
+s|fruits et douceurs|n3v2H2P2j1
+m chocolat,citron,bonbon,sucre:H,sirop:Db,sucrier:c,fruit,miel:DH,caramel,nougat,berlingot,macaron,éclair:LTVlw,beignet,cake=kɛk,sorbet:I,abricot,ananas,cassis,kiwi,pamplemousse,brugnon,coing,litchi,pruneau,chausson:tz,croissant,muffin=mœfin,sablé,praliné,bâtonnet,calisson,loukoum,palet:J,fondant,fraisier,clafoutis,pépin:KL,noyau,zeste:G,goût,délice:H,glaçage,coulis,nappage
+f cerise,sucette:h,pomme:y,prune,banane,fraise,orange,confiture,compote,praline,dragée:P,guimauve:S,meringue,madeleine,gaufre,glace:I,crème:B,chantilly,vanille,framboise,mûre:F,groseille,poire,figue,datte,mangue,clémentine,mandarine,mirabelle,nectarine,pastèque,grenade:C,goyave=gɔjav,papaye=papaj,amande,pistache,cacahuète,friandise:P,sucrerie,pâtisserie:u,tartelette,charlotte,marmelade,mélasse:K,gomme:EY,pastille=pastij:D,papillote:P,nougatine,pulpe,pelure,peau:Yk,douceur:HSY
+a sucré,~doux:HSYw,mielleux:R,acidulé,fruité,confit,caramélisé,sirupeux,amer=amɛʁ/amère:L,acide,velouté:SY,onctueux:S,exquis:AH,vanillé,chocolaté,pulpeux
+t sucrer,sucer,suçoter,peler,éplucher:c,presser:TVY,confire,glacer:IL,caraméliser,dénoyauter,adoucir
+i fondre:HYx
+mq sirop d'érable:FQ,suçon
+fq tire:IQ,crème glacée:I
+b|boissons|n3c2e2P2s1
+m thé:DS,jus,verre:Yc,vin,cidre,café:u,lait:j,cacao:s,tonneau,pot,broc,bol,gobelet,bouchon:KOr,flacon,biberon:h,glaçon:I,pichet,carafon,calice:y,bar:u,bistrot:u,zinc=zɛ̃g:Y,comptoir:g,grog:DIx,punch=pɔ̃ʃ,cocktail=kɔktɛl:P,soda,cola,champagne:P,rhum=ʁɔm:M,whisky,porto,kir,pastis=pastis,panaché,apéritif:P,digestif,élixir:Dy,philtre:y,breuvage:y,buveur,ivrogne,soûlard,cafetier:m,sommelier=sɔməlje:m,échanson,bock,fût,alambic:O
+f tasse:c,tisane:DINS,bouteille:P,soif:x,gorgée,gourde:r,carafe,cruche,chope,coupe:BJP,timbale,théière:c,cafetière:c,bière,limonade:s,citronnade:s,orangeade:s,grenadine:s,liqueur,vodka,lampée,rasade,infusion:DS,camomille:NS,verveine:S,menthe:v,buvette:P,taverne:u,cave:d,ivresse,cuite,canette,capsule,étiquette:Eg,barrique,outre,bonbonne,fiole:y
+a ivre,pétillant,mousseux,frappé:I,corsé,~sobre:S,assoiffé,soûl=su/soûle=sul,gazeux,imbuvable,éméché:P,pompette:P,désaltérant
+t boire,siroter:S,déboucher,servir:m,remplir:Y,vider:Y,infuser,diluer,filtrer,téter,distiller,décanter
+i trinquer:P,mousser:B,pétiller:l,tituber:D
+c|cuisine|n4d3x2O2b1
+m couteau:CO,cuisinier:m,boulanger:m,four:AKx,fourneau:x,poêlon=pwalɔ̃,plateau:Z,tablier:t,torchon:B,évier,frigo:I,placard:d,tiroir:d,couvercle,chaudron:y,fouet,tamis,rouleau:OY,entonnoir,grill=gʁil:x,réchaud:x,wok,mortier:O,hachoir,éplucheur,saladier,ramequin,ravier,couvert,pâtissier:m,marmiton:m,charcutier:m,boucher:m,traiteur:m,cuistot:m,mitron:m,gril,barbecue=baʁbəkju:x,fumet,graillon:K,égouttoir,congélateur:I,buffet:Pd,bocal,beurrier,poivrier,huilier,sachet
+f cuillère,fourchette,assiette,marmite,cuisine:d,serviette:B,casserole,louche,spatule,passoire,râpe:O,cocotte,soupière,saucière,salière,bouilloire:bx,planche:O,balance:g,boîte,conserve,vaisselle:B,cuisson:x,toque:t,hotte,cuisinière:mnx,friteuse,crêpière,sauteuse,écumoire,essoreuse,jatte,écuelle,popote,plonge:B,épluchure:K,huile:Y,graisse:KY,braise:lx,boulangerie:u,boucherie:u,rôtisserie:u,crêperie:u,pizzeria=pidzeʁja:u,cantine:E,cambuse:M
+a culinaire,tranchant:OY,émoussé:OY,ébréché:K,graisseux:KY,brûlant:x,bouillant:x
+t cuisiner,cuire:x,couper,pétrir:Y,fouetter:V,saupoudrer,rôtir:x,griller:x,hacher,râper:Y,émincer,mélanger:J,touiller,mitonner,réchauffer:x,dorer:l,flamber:x,gratiner,paner,mariner,pocher,braiser:x,trancher:O,découper:O,tamiser:l,battre:CJLz,malaxer:Y,étaler:SY,façonner:AY,enfourner:x,démouler,écumer,égoutter,essorer:B,concasser:Z,piler,délayer,lier,réduire:G,blanchir:Bl,ébouillanter:x
+i mijoter:S,frémir:LV,bouillonner:x,rissoler,grésiller:q,cramer:x
+mq poêle:dx
+fq chaudière:Ox
+d|maison|c3N2u2O2h2
+m salon,toit,tapis,fauteuil:S,lit:DN,mur,seuil,sol:Z,aspirateur:B,balai:By,escalier,plafond,plancher,couloir,vestibule,garage:r,balcon:A,volet,rideau:A,store,coussin:S,matelas:N,oreiller:NS,drap:N,édredon:NSx,canapé:S,divan:S,tabouret,banc:Su,meuble,bahut,coffre:Cgr,miroir:Bly,cadre:A,lustre:BYl,lampadaire:Nlu,chandelier=ʃɑ̃dəlje:l,paillasson,loquet:O,verrou:OR,cadenas:OR,portail,perron,palier,foyer:hx,logis,taudis:K,manoir:y,pavillon,immeuble:u,studio,dortoir:N,boudoir,cellier,débarras:K,interphone,carillon:Tqz,heurtoir,judas,parquet,lambris,carrelage,linoléum=linɔleɔm,radiateur:x,poêle:Ix,âtre:x,chenet:x,soufflet:Ox,ménage:Bh,déménagement:r,loyer:g,bail:g,locataire:h,voisin:h,voisinage:u,gîte:r,abri:S,refuge:ISZ,domicile,bercail,auvent,préau:E,napperon,bibelot,pouf,hamac:NS
+f chaise,cheminée:Ix,baignoire:B,loge:A,tuile:LY,maison,porte,fenêtre,vitre,chambre:N,mansarde,véranda,terrasse:u,cour:EJy,table:E,commode,armoire,étagère,lampe:l,bougie:INPlx,horloge:Tu,pendule:T,clé:OR,serrure:OR,poignée:O,sonnette:q,marche,rampe:A,poutre:O,cloison,façade,toiture,lucarne,persienne,tenture,moquette,carpette,couverture:EINS,couette:INS,housse,banquette:r,bibliothèque:Eu,penderie:t,remise:g,buanderie:B,chaumière:y,masure:K,bicoque,villa,demeure,résidence,baraque,hutte,tente:r,cahute,pièce:AOg,salle,antichambre,alcôve:N,entrée,sortie:E,issue:R,charpente:O,girouette:w,crémaillère:P,causeuse,bergère:jmy,ottomane,patère:t
+a propre:B,douillet:DS,meublé,vide:Y,spacieux:G,~étroit:GY,exigu,habité,désert:u,familial:h,feutré:Sq,calfeutré:I,délabré:K,vétuste:KT,~coquet:t,cossu:g,confortable:S,domestique
+t ranger:BE,meubler,habiter,loger,héberger,aménager,décorer:AP,tapisser,verrouiller:R,fermer,ouvrir,claquer:q,aérer,chauffer:x,éclairer:l,cirer:BY,louer:g,occuper,barricader:CL,calfeutrer
+i déménager:r,emménager,sonner:Tq,rentrer,cohabiter
+fq galerie:u,catalogne:Qt,bécosse:K
+u|ville|g3r3d2m2q1
+m trottoir,village,bus:r,facteur:Em,gendarme:Rm,pompier:mx,quartier,boulevard,carrefour:r,square:S,parc:Sj,kiosque,marché:g,magasin:g,bazar:Kg,cinéma:A,musée:A,théâtre:A,hôpital:D,hôtel:r,restaurant:n,métro:r,tramway=tʁamwɛ:r,taxi:r,réverbère:Nlx,passant:h,piéton:hr,citadin:h,badaud:h,maire:m,clocher:q,beffroi,donjon:Cy,rempart:C,faubourg,pavé:Z,caniveau:K,égout:K,embouteillage:r,vacarme:q,tumulte:q,ascenseur,stade:J,zoo=zoo:a,cirque:AZ,commissariat,tribunal,bureau:Em,guichet:A,panneau:O,néon:l,graffiti:A,monument:G,cimetière:N,bidonville:K,hameau,bourg,arrondissement,citoyen:h,concierge:m,éboueur:Km,balayeur:Bm,vigile:Cm,agent:m,policier:Rm,cambrioleur:R,clochard,riverain:h,urbanisme,béton:OZ,bitume:Z,asphalte:Z,macadam=makadam,passage:T,terminus=tɛʁminys:r,arrêt:S,horodateur:g,supermarché:g,dépôt:K,centre
+f usine:Om,gare:r,ville:G,rue,ruelle,avenue,place,impasse,statue:A,mairie,église,cathédrale:G,chapelle,école:E,poste:E,banque:g,boutique:gm,vitrine:gl,enseigne:l,pharmacie:D,librairie:E,épicerie:n,foule:Ph,cohue:PV,circulation:r,cloche:Tq,tour:GJy,muraille:CZ,citadelle:CZy,caserne:C,prison:R,piscine:J,patinoire:IJ,halle,brocante:g,foire:Pg,kermesse:JPg,banlieue:r,cité,capitale:G,métropole:G,bourgade,agglomération,chaussée,voirie,poubelle:K,benne:K,décharge:K,affiche:AE,pancarte,passerelle,arcade,esplanade,promenade:Sr,galerie:AZ,rotonde,guérite,cabine,station:IZ,laverie:B,garderie:h,crèche:IPh,clinique:D,morgue:N,mosquée,synagogue,pagode,auberge:r,guinguette:Pz,file:S
+a urbain,bondé:G,animé:P,pavé,citadin,municipal,~public,populaire,piétonnier,pollué:K,illuminé:Pl
+t bâtir:O,construire:O,démolir:K,paver:Z,peupler,visiter:r,encombrer,fréquenter,arpenter:VZ
+i flâner:S,déambuler:S,klaxonner:q,circuler:r,traîner:KST,musarder:S
+mq dépanneur:Qg,cégep=seʒɛp:EQ,dépotoir:K
+fq tabagie:g
+r|route et voyage|V3u2M2Z2T1
+m train:V,vélo:J,pneu,avion:Vw,camion:G,autobus=otɔbys,autocar,wagon,chemin:Z,voyage,départ:V,retour,détour:R,billet:g,passeport,bagage,sac:gt,guide:m,touriste:h,voyageur:h,pèlerin,nomade,vagabond,routard,chauffeur:m,pilote:Vm,conducteur:m,cycliste:JV,motard:V,moteur:OV,volant:Ot,guidon:O,frein:S,klaxon=klaksɔn:q,rétroviseur,capot,essieu,cric:O,carburant,bidon,péage:g,virage:V,tunnel:NZ,viaduc,rail,aéroport,hélicoptère:w,ballon:JPw,planeur:w,parachute:w,traîneau:IPQ,chariot:g,carrosse:y,fiacre,landau:h,tandem=tɑ̃dɛm:J,scooter=skutœʁ,kayak=kajak:e,périple:C,itinéraire,trajet,raccourci:V,lointain,horizon:w,désert:Zx,bivouac:CN,campement:C,souvenir:EHT,dépaysement=depeizmɑ̃,exil,convoi,cortège:P,attelage:a,relais,nord:I,sud=syd:x,funiculaire:Z,téléphérique:Z,bolide:V,tacot:S,corbillard:N,fourgon,cargo:M,ferry:M,zeppelin:w,aéronef:w,biplan,lieu,endroit
+f voiture,roue:OV,valise,fusée:PVw,route,autoroute:V,carte:EJP,étape:T,halte:S,frontière:Z,douane:g,croisière:M,excursion,randonnée:JZ,balade:S,expédition:C,aventure:C,odyssée:Cy,traversée:CM,escapade:RV,fugue:R,errance,destination,contrée:Z,région:Z,province,campagne:SZj,bicyclette:J,moto:V,mobylette,trottinette:JV,charrette:j,calèche,diligence,roulotte:A,caravane,remorque,ambulance:D,locomotive,voie,ornière:K,panne:KO,vitesse:V,essence,vignette,navette:Ot,correspondance,malle,sacoche:Og,besace:y,pirogue:e,gondole:e,péniche:e,montgolfière=mɔ̃gɔlfjɛʁ:w,soucoupe:w,selle,sangle:O,bride:a,ceinture:Ot,portière,glissière,borne:Z,bifurcation,déviation,bretelle:t,rocade,nationale,départementale,arrivée
+a lointain,nomade,perdu:L,étranger,exotique,routier,égaré:L,vagabond,itinérant,dépaysé=depeize/dépaysée=depeize,motorisé,cabossé:KY,~poussif:S
+t conduire,piloter,transporter,emporter:Vw,guider,parcourir:EV,traverser:V,franchir:VZ,quitter,doubler:GJV,dépasser:GV,garer,remorquer,charger:C,décharger,embarquer:M,débarquer:M,explorer:CZ,sillonner:V,atteindre,longer,contourner:R,escorter:C,convoyer,acheminer,expédier:E,rapatrier
+i partir:V,voyager,rouler:VYZ,arriver:T,vagabonder,cheminer:S,bifurquer,déraper:IKV,freiner:S,démarrer:V,caler:O,stationner:S,décoller:w,atterrir:w,camper:CFZ,pédaler:J,accélérer:V,ralentir:S,randonner:Z,bourlinguer:CM,émigrer,immigrer
+mq char:P,bazou:K,toboggan:IJQ
+fq motoneige:IQ
+t|vêtements|k3Y2l2B1g1
+m chapeau,gilet,blouson,tricot:OY,tutu:z,gant:I,feutre:EYl,peigne:B,fil:OY,talon:k,manteau:I,pantalon,pull=pyl,chandail:Q,veston,costume:AP,habit,uniforme:C,pyjama:N,peignoir:B,maillot:J,short=ʃɔʁt:J,jean=dʒin,caleçon,slip,collant,bas=ba|bɑ,soulier,escarpin,mocassin,bonnet:I,béret,képi:C,casque:C,turban,foulard,châle,col:IZ,ruban:PY,lacet:Z,nœud:LPY,ourlet,revers=ʁəvɛʁ,pli:Y,tissu:Y,velours:HY,coton:Y,satin:Y,lin:Y,cuir:Y,daim,jupon,corsage,corset,bavoir:h,bermuda,survêtement:J,imperméable:w,parapluie:w,parasol=paʁasɔl:x,éventail:x,mouchoir:B,cabas:g,bijou:g,collier:g,bracelet:g,diadème:y,déguisement:APR,masque:APR,accoutrement,haillon:K,chiffon:BK,lambeau:K,tailleur:m,couturier:m,cordonnier:m,chapelier=ʃapəlje:m,mannequin:A,cintre,dé:JO,patron:gm,canevas,macramé,crochet:O,pompon:P,galon,froufrou:q,falbala,gousset:g,capuchon,caban:M,ciré:M,paletot,pardessus=paʁdəsy,anorak:I,kimono,sari,pagne,kilt=kilt,justaucorps:Jz
+f chaussette:I,chaussure,chemise,blouse,jupe,écharpe:DI,trousse:EO,tresse:k,dentelle:Y,laine:IY,ficelle:OY,corde:ORYz,robe,veste,cape:y,casquette,cravate,bottine,sandale:x,pantoufle:NSy,basket=baskɛt:J,espadrille,semelle,manche:JR,poche:R,capuche,doublure:R,couture,broderie:A,maille:Y,pelote,aiguille:OT,épingle:GO,soie:SY,flanelle:Y,étoffe:Y,salopette:O,combinaison,culotte,layette:h,barboteuse:h,chemisette,camisole,nuisette:N,houppelande:y,redingote,pèlerine,toge,tunique,soutane,livrée,parure:g,bague:Hg,broche:g,perle:g,montre:T,voilette,mantille,étole,cagoule:R,moufle:I,mitaine:I,guêtre,jarretière,mode,friperie:g,mercerie:g,retouche:O,taille:Gk,pointure,agrafe:EO,boutonnière,emmanchure,encolure,fripe,nippe:K,loque:K,défroque,panoplie:P,perruque:AR,barrette,épaulette:C,collerette,crinoline,traîne,basque,paire
+a chic/chic:H,chiffonné:K,usé:KOT,~élégant:A,pimpant:P,~ample:G,serré,moulant,rapiécé:K,froissé:KLY,brodé,tricoté,soyeux:Y,laineux:Y,débraillé:K,démodé:T,endimanché:P,nu:k,chaussé,vêtu,coiffé:B,décolleté,cintré,ajusté:O,fripé:K,troué:K,élimé:K,uni,imprimé
+t chausser,tresser:Y,broder,froisser:KLY,ficeler:O,attacher:O,coudre,tricoter,repasser:B,plier:OYk,habiller,vêtir,déguiser:APR,coiffer:k,enfiler,boutonner,lacer,nouer:OY,raccommoder,repriser,rapiécer,ourler,teindre:l,essayer,porter:G,retrousser,agrafer,draper,ajuster:O,déboutonner,délacer,dénouer,ôter,retirer,chiffonner:K,friper:K
+fq tuque:IQ,gougoune:x,guenille=gənij:K
+k|corps|D3t2B2V1h1
+m doigt=dwa,dos,genou,cou,cœur:H,nez:R,front,menton,sourcil,cil,cheveu,poil:Y,ongle,pouce,poing:CG,poignet,coude,bras,ventre,nombril=nɔ̃bʁil,pied,orteil,mollet,muscle:G,sang:L,crâne,cerveau:E,squelette:Ny,visage,profil:Y,sourire:H,regard,geste:V,pas:S,souffle:Dqw,soupir:LSq,rot:q,hoquet:Dq,ronflement:Nq,frisson:DHILV,chignon,toupet,teint:l,buste:A,torse,flanc,rein,foie,poumon,estomac=ɛstɔma,gosier,palais,tympan:q,nerf:V,tendon,biceps=bisɛps:G,gras,bide,bedon,popotin,derrière,giron:H,sein,téton,lobe,goitre,rictus=ʁiktys:L,bâillement:N,éternuement:Dq,chatouillis:H,pouls=pu:D,corps,membre,organe,sens,toucher:Y,odorat,flair:R,tact:S,œil
+f dent:D,bouche,barbe,joue,cuisse,tête,figure,face,frimousse:H,bouille:H,langue:E,lèvre,gorge:DZ,nuque,épaule,poitrine,main,paume,jambe,cheville=ʃəvij:O,hanche,fesse,chair,veine:H,ride:T,larme:GL,sueur:Kx,salive,grimace:AL,moue:L,mine:CZm,voix:Dqz,oreille:q,narine,paupière,pupille=pypij,prunelle,mâchoire,gencive,canine,molaire,natte,mèche:Ox,boucle:Y,frange:B,chevelure,tignasse:K,calvitie=kalvisi,barbiche,côte:Z,colonne,vertèbre,rotule,phalange,plante,foulée:V,enjambée:V,démarche,posture,carrure:G,silhouette:l,bedaine,panse,trogne,binette,caboche,cervelle:E,moelle,tripe,rate,vessie,verrue:DK,cicatrice:CD,ampoule:DOl,crampe:D,chatouille:H,gifle:CL,fessée:CLh,caresse:HS,étreinte:H
+a chauve,joufflu,barbu,bossu,crépu,blond:l,brun:l,roux:l,pâle:Dl,sourd:q,muet:Sq,musclé:GJ,~maigre:G,ridé:TY,frisé:Y,bouclé,moustachu,chevelu,édenté,borgne,boiteux:D,trapu:G,svelte,potelé,ventru:GY,fluet:G,osseux,charnu,rougeaud:l,blême:DLl,livide:DLl,essoufflé:JV,hirsute:K,imberbe,glabre,gaucher,droitier,myope,bigleux
+t toucher:H,tâter:D,gratter:Yz,chatouiller:HJ,pincer:z,gifler:CL,embrasser:H,décoiffer:Kw,peigner:B,friser:Y,serrer:HOY,tendre,palper:D,masser:D,frictionner:D,empoigner,agripper,étreindre:H,enlacer:H,renifler:q,moucher:D,baisser,lever,hocher,secouer:VZ,étirer:GY,croiser,tordre:KOY,tapoter:z
+i loucher,tousser:Dq,rougir:l,bâiller:NS,transpirer:Dx,saigner:D,respirer:S,cligner,grimacer:AL,sourire:H,éternuer:Dq,cracher:K,suer:x,boiter:DS,trébucher:KZ,haleter:V,grelotter:DI,frissonner:DIL,trembler:LVZ,tressaillir:L,sursauter:LV
+B|toilette et propreté|k3d2e2t1D1
+m savon,bain:DS,shampoing=ʃɑ̃pwɛ̃,dentifrice,lavabo,rasoir,déodorant,séchoir,plumeau,détergent,lavage,rinçage,nettoyage,récurage,lessivage,coiffeur:m,barbier:m,ramoneur:mx,laveur:m,éclat:KOYl,bidet,hammam=amam:x,sauna:x,baume:D,onguent:D,talc,fard:A,vernis:AOY,maquillage:A,mascara,bac,baquet,étendoir
+f douche,brosse,éponge:SY,lessive,lotion,pommade:D,toilette,propreté,hygiène,buée:w,vapeur:x,cuvette,bassine,serpillière,raclette:In,lavette,poudre:CVYx,manucure,coiffure:k,permanente,teinture:l,épilation,savonnette,lime:OR,pince:O,blanchisserie:u,teinturerie:u,javel,cire:Y,encaustique,lingette
+a ~net,lisse:Y,verni:HY,immaculé:l,impeccable,soigné:DE,pur,frais:Iw,rincé,savonneux,récuré,briqué,astiqué,pomponné,rasé,brillant:El,étincelant:l
+t laver,brosser,raser,essuyer,astiquer,rincer,savonner,frotter:Y,nettoyer:D,balayer:Vw,épousseter,récurer,lustrer:l,polir:OYZ,désinfecter:D,shampouiner,doucher,baigner,sécher:wx,éponger,décrasser,décrotter,lessiver,détacher,dégraisser,dépoussiérer,parfumer,maquiller:AR,farder:A,pomponner,bichonner:H,toiletter:a,démêler,étendre:GS
+i briller:Al
+fq débarbouillette
+K|saleté et casse|B2L2d1u1O1
+m dégât,fouillis,désordre,chaos=kao,fatras,capharnaüm=kafaʁnaɔm,débris,déchet,détritus=detʁitys,rebut,gravats,tesson,trou:YZ,accroc,raté,gâchis,gaspillage,crottin:a,caca,pipi,crachat,vomi,pus:D,moisi,cambouis:O,résidu,souillon,pollueur,vandale:R,casseur:R,saccage:C,carnage:C,ravage,désastre:L,fiasco,dépotoir,cloaque,bourbier:e,tas:Y,amas,monceau:G,ramassis,couac:q,hic,pétrin,micmac:R
+f suie:x,tache:El,crasse,poussière:GTYZ,boue:YZe,saleté,ordure,pagaille,casse,fêlure,fissure:YZ,brèche,déchirure,éraflure,rayure:Yl,bavure,fuite:RVe,rouille:OTY,moisissure,pourriture,vermine:i,puanteur,odeur,fange,gadoue,bouillie,crotte:a,bouse:a,fiente:o,morve,bave,ruine:TZg,catastrophe:L,bévue,gaffe,bourde:E,maladresse,sottise,bêtise:E,ânerie,idiotie=idjɔsi,niaiserie,pollution,souillure,salissure,chiure,charogne:a
+a ~sale,crasseux,poisseux:Y,visqueux:Y,cassé,fêlé,fendu,rouillé:OT,moisi,pourri,puant,crotté,poussiéreux:Z,taché,souillé,déchiré,bancal:DO,branlant:O,détraqué:O,fichu,abîmé,esquinté,amoché,maladroit,~gauche,pataud:S,empoté:S,brouillon:E,négligé
+t casser,déchirer,gâcher,salir,tacher,abîmer,briser,écraser:CGY,renverser:V,percer:OY,trouer,fêler,rayer:Y,érafler,cabosser,détruire,saccager:C,ravager:C,piétiner,polluer,souiller,crotter,barbouiller:Al,encrasser,ruiner:g,bousiller,esquinter,amocher,bâcler,saboter:R,gaspiller:g,dilapider:g,éparpiller,disperser,chambouler,bousculer:V,embrouiller:R,emmêler,détraquer,dérégler,bazarder,empester,empuantir
+i puer,pourrir,moisir,rouiller:Y,baver,craquer:HYq,céder,crever,éclater:Lq,exploser:Lq,péter:q,foirer,patauger:e
+mq cossin:O,gugusse
+fq patente:O,bébelle:J
+aq magané,débiscaillé,croche,mêlé=mele/mêlée=mele:R
+tq maganer
+h|gens et famille|H3d2m2P1E1
+m papa,tonton,cousin,garçon,bébé:D,oncle,enfant,fils=fis,frère,père,parrain,mari,fiancé:H,ami:H,copain:H,camarade:E,jumeau,bambin,gamin,gosse,marmot,nourrisson,adolescent,adulte,vieillard:T,aïeul:T,ancêtre:T,parent,neveu,gendre,veuf,orphelin:L,héritier:g,aîné,cadet,benjamin=bɛ̃ʒamɛ̃,bonhomme:Q,monsieur,type,gars=ga,bougre,quidam=kidam,inconnu:L,étranger:r,invité:P,hôte:P,convive:Pn,compagnon,complice:HR,rival:CJL,ennemi:CL,peuple,clan,couple:H,prénom,surnom,nom,mariage:P,baptême:P,divorce:L,deuil:LN,berceau:N,hochet:J,doudou:HN,câlin:H,bisou:H,baiser:H,chagrin:L,caprice:L,secret:ENR,potin:q,commérage:q,ragot:q,pépé:T,papi:T,fiston,frangin,poupon,chérubin:H,garnement:R,galopin:RV,chenapan:LR,polisson:R,vaurien:LR,nigaud,benêt,bêta,gringalet:G,gaillard:G,costaud:G,colosse:G,nabot:G,avorton:G,moutard,loupiot,confident:H,témoin,célibataire,homme,monde,groupe
+f sœur,tante,dame:J,fille,mère,maman,marraine:y,cousine,voisine,nièce,épouse,femme,fiancée:H,amie:H,copine:H,jumelle,gamine,fillette,demoiselle,madame,veuve,orpheline,héritière:g,aînée,cadette,famille,tribu,fratrie,parenté:Q,lignée:T,naissance:PT,enfance:JT,jeunesse:TV,vieillesse:T,tendresse:H,dispute:CLq,querelle:CL,bise:HIPw,nounou:m,nourrice:m,marmaille,smala,bru,mémé:T,mamie:T,frangine,poupée:J,tétine,couche:BYZ,comptine:Ez,berceuse:HNSz,ribambelle,commère:q,pipelette:q,chipie:LR,peste:L,mégère:L,harpie:Ly,coquine:R,friponne:R,donzelle,matrone,dulcinée:H,génération:T,descendance:T,progéniture,noce:P,alliance:Hg,dot:g,personne,visite
+a ~gentil:H,~sage:ES,poli:Y,mignon:H,bavard:Eq,boudeur:L,têtu=tety/têtue=tety:L,sot,jeune:TV,aîné,cadet,adoptif,orphelin,veuf,marié,célibataire,~fidèle:H,familier,~intime,natal,paternel,maternel,fraternel,enfantin:J,~puéril,gâté:H,capricieux:Lw,turbulent:JV,espiègle:JR,dissipé:E,obéissant:S,serviable:H,dévoué:H,jaloux:L,ingrat:L,grincheux:L,pantouflard:S,casanier:S
+t gâter:HP,dorloter:DH,taquiner:HJR,garder:CST,bercer:DHNS,élever,adopter,épouser:H,gronder:L,punir:EL,consoler:H,cajoler:H,chouchouter:H,câliner:H,choyer:HS,nommer:E,surnommer,baptiser:P,marier:P,inviter:HP,accueillir:H,présenter:A,saluer,rencontrer,réunir,materner,éduquer:E,pouponner,langer,torcher:B,sermonner:Lq,chapitrer,gourmander
+i grandir:G,vieillir:T,bouder:L,obéir,désobéir:R,jaser:q,cancaner:q,papoter:q,bavarder:Eq,babiller:q,pleurnicher:L,chouiner:L
+mq chum=t͡ʃɔm:H,flo,niaiseux
+fq blonde:H,chicane:CQ,jasette:Qq
+aq smatte:H,tannant:L,niaiseux,téteux:R,bébête,tata/tata,épais:GY
+tq achaler:L,niaiser,gosser:L,chicaner:C
+iq placoter:q,chialer:L
+m|métiers|u3O3g2h2E1
+m chef:G,juge:R,docteur:D,serveur:n,plombier:O,huissier:g,soldat:C,baron:y,ouvrier:O,artisan:O,menuisier:O,charpentier:O,maçon:OZ,forgeron:Ox,serrurier:R,peintre:A,vitrier,couvreur,électricien:l,mécanicien:r,garagiste:r,ingénieur:E,architecte:A,avocat,notaire:g,banquier:g,comptable:g,épicier:n,marchand:g,vendeur:g,caissier:g,commerçant:g,libraire:E,imprimeur:E,journaliste:E,écrivain:E,professeur:E,instituteur:E,infirmier:D,dentiste:D,chirurgien:D,pharmacien:D,vétérinaire:a,meunier:j,vigneron:b,brasseur:b,laitier:j,fromager:n,poissonnier:M,horloger:T,bijoutier:g,opticien,tapissier:d,ébéniste:O,potier:Z,verrier,tisserand:t,teinturier:l,blanchisseur:B,cocher:r,postier:E,douanier:g,gardien:R,veilleur:N,domestique:d,valet:Jd,majordome:d,mineur:Z,carrier:Z,cantonnier:r,déménageur:G,livreur:r,coursier:V,apprenti:E,employé,stagiaire:E,salaire:g,atelier=atəlje:AO,chantier:O,métier,travail,boulot,labeur,outil:O,établi:O,client:g,collègue:h,syndicat,chômage,congé:PS,retraité:T,ministre,député,préfet,président,secrétaire:E,commis,greffier:E,clerc:E,scribe:E,archiviste:E,savant:E,chercheur:E,astronome:w,géomètre,arpenteur,inspecteur,détective:R,espion:CR,garde:C,bourreau:L,fossoyeur:N,sacristain,curé,moine:S,évêque,pape,rabbin,bedeau,sonneur:q,crieur:q,camelot:g,colporteur:g,chiffonnier:K,rémouleur:O,vannier,sabotier:t,palefrenier:a,cornac:a,dompteur:ACa,vacher:j,chevrier:j,cueilleur:j,vendangeur:b,scaphandrier:M,éclusier:e,passeur:e
+f boulangère:n,fermière:j,infirmière:D,maîtresse:E,institutrice:E,couturière:t,lingère:B,blanchisseuse:B,repasseuse:B,coiffeuse:k,vendeuse:g,caissière:g,serveuse:n,ouvrière:O,ouvreuse:A,hôtesse:r,gouvernante:d,servante:d,soubrette:d,factrice:E,directrice:E,patronne:g,apprentie:E,besogne,corvée:L,tâche,paie:g,grève:C,fabrique:O,forge:Ox,scierie:FO,menuiserie:O,imprimerie:E,carrière:Z,échoppe:g,officine:D,étude,agence,embauche,retraite:CST,promotion:g,réunion,pause:ST,vocation,équipe:J,brodeuse:t,fileuse:t,tricoteuse:t,laitière:j,crémière:gn,poissonnière:M,marchande:g,lavandière:B,bonne:d,tenancière:b,chanteuse:z,danseuse:Az,actrice:A
+a zélé,pressé:TV,~habile:JOR,~adroit:JOR,laborieux,besogneux,appliqué:E,consciencieux,minutieux:O,compétent,~expert,novice,débutant,chevronné:T,débordé:V,surmené,fainéant:S,paresseux:S,~oisif:S,salarié,bénévole:H,qualifié,~manuel:O,ouvrier,professionnel,artisanal
+t employer,embaucher,licencier,payer:g,fabriquer:O,produire,livrer:gr,réparer:O,vendre:g,diriger:z,commander:Cg,former:E,exercer,pratiquer,accomplir,exécuter,achever:T,entreprendre,gérer:g,administrer,recruter,rémunérer:g,congédier,remplacer,assister
+i travailler,trimer,bosser,peiner,besogner,chômer:S,paresser:S,œuvrer,turbiner,marner,flemmarder:S
+mq boss=bɔs
+fq job=d͡ʒɔb
+tq patenter:O,bizouner:O,zigonner:O,taponner
+iq zigonner,bretter:S
+y|conte et magie|N3L2H2A2C2
+m château:G,sorcier,roi:G,dragon:x,nain:G,ogre:GLn,trésor:CHg,sultan,vœu:HP,ange:Hw,géant:G,lutin:GPR,elfe,gnome=gnom:G,troll:L,fantôme:LN,vampire:N,monstre:L,diable:Vx,démon:x,magicien:AP,enchanteur,prince,chevalier:C,écuyer:C,troubadour:z,ménestrel:z,bouffon:A,fou,vizir,calife,génie:EG,korrigan,farfadet:R,grimoire:E,sortilège,sort:T,charme:H,maléfice:L,talisman,royaume:G,trône:G,sceptre,blason,parchemin:E,conte:E,mythe,mystère:EN,prodige:G,miracle,enchantement:H,envoûtement,présage:T,oracle,devin,prophète,mage,alchimiste,grigri:H,totem=tɔtɛm,fétiche,spectre:N,revenant:N,cyclope:G,centaure,griffon,phénix=feniks:x,sphinx=sfɛ̃ks,minotaure,cerbère,titan:G,héros:ACG,preux:C,paladin:C,destrier:a,palefroi:a,hennin:t,pourpoint:t,heaume:C,écu:Cg,graal=gʁal,labyrinthe:R,anneau:Yg,rubis:Zg,saphir:g,diamant:YZgl,joyau:g,cristal:IYZl,souterrain:Z,cachot:R,dieu
+f sorcière:L,fée,reine:GJ,muse:A,princesse,magie:A,licorne:a,chimère,légende:CET,fable:E,énigme:EJR,formule,potion:Db,malédiction:L,prophétie=pʁɔfesi:T,couronne:Pg,oubliette:R,crypte:N,caverne:RZ,grotte:RZ,épée:C,armure:C,quête:Cg,sorcellerie,féerie:A,ogresse:GL,géante:G,naine:G,marâtre:L,nymphe:e,ondine:e,gorgone,momie:T,goule:N,apparition:N,ombre:LNRl,âme,destinée:T,amulette,incantation:q,châtelaine,duchesse,comtesse,baronne,marquise,quenouille:Ot,lanterne:Pl,chandelle:lx,relique:T,gargouille:Z
+a enchanté:H,ensorcelé,~magique,féerique,maudit:L,envoûté,~royal:G,princier:g,merveilleux:H,fabuleux,légendaire:T,mystérieux:N,hanté:N,ensorcelant,fantastique,imaginaire,immortel:T,invisible:R,enchanteur,maléfique:L,diabolique:L,angélique:H,céleste:w,~sacré,béni,charmant:H,valeureux:C,preux:C,~ancien:T,féodal
+t ensorceler,enchanter:H,envoûter:A,charmer:AH,bénir:H,délivrer:C,exaucer:H,transformer,métamorphoser,changer,hanter:LN,prédire:T,invoquer,conjurer,couronner:G,adouber:C,terrasser:CGZ,pourfendre:C,pétrifier:LZ
+i régner:G,apparaître,disparaître:R,rêver:HN,léviter:w,trôner:G
+g|argent et commerce|u3m2R2t1n1
+m sou,emprunt,panier:J,cadeau:HP,prix:J,argent:Yl,or:Yl,chèque,budget,compte,impôt,pourboire,bénéfice,profit,gain,butin:CR,magot:R,pactole,lingot,franc,centime,denier,dollar,euro=øʁo,rabais,solde,crédit,prêt,reçu,ticket,devis,étal,rayon:l,caddie,portefeuille,acheteur,commerce,négoce,troc,achat,paquet:P,colis:E,emballage:P,bon,coupon,jeton:J,gage:H,héritage:h,pécule,capital,trafic:R,avare,radin,richard,rentier,mécène:A,mendiant,pauvre,gueux,usurier:R,luxe,stock,inventaire:E,étalage,arrivage,déballage,marchandage,bakchich:R,fisc,percepteur:m,trésorier:m,grossiste:m,détaillant:m,brocanteur:m,antiquaire:Tm,chineur,encan,étiquetage,tarif,taux,cours:E,krach=kʁak:L,déficit=defisit,découvert,acompte,arriéré,viager,besoin
+f chance:HJ,monnaie,bourse,fortune:G,richesse,dette,facture,addition:E,note:Ez,rente,dépense,économie,épargne,tirelire,caisse,vente,enchère,affaire,aubaine:H,occasion:T,réclame,commande,livraison:r,marchandise,camelote:KR,pacotille:KR,babiole,bricole,valeur,taxe,amende:L,rançon:R,prime,obole,aumône:H,misère:L,pauvreté,faillite:L,avarice,cupidité,emplette,course:JV,liste,pesée,mesure:Sz,once:G,boutiquière:m,cliente,épicière:m,mercière:m,dépensière,trouvaille:H,ristourne,quittance,créance,hypothèque,cagnotte:J,mise:J,loterie:JP,tombola:JP,gemme:Zl,pépite:Zl,dorure:l,quincaillerie:O,droguerie:B,papeterie=papɛtʁi:E,bijouterie,horlogerie:T,maroquinerie:t,parfumerie:B,confiserie:Ps,poissonnerie:M,crémerie:n,fruiterie:s,moitié
+a ~riche:G,~pauvre,~cher,~gratuit,avare,radin,pingre,généreux:H,prodigue,économe,fauché,ruiné,précieux:l,~rare,coûteux,~luxueux,~modeste:S,rentable,endetté,solvable,vénal:R,cupide:R,marchand,doré:Yl,soldé,dépensier,~chiche,rapiat,opulent:G,nanti,miséreux,nécessiteux
+t peser,gagner:JT,acheter,prêter,emprunter,troquer,échanger,marchander,négocier,solder,brader,liquider,encaisser,rembourser,dépenser,économiser,épargner:S,compter:E,calculer:E,facturer,taxer,enrichir,amasser,thésauriser,investir,miser:J,parier:J,offrir:HP,donner:H,emballer:P,déballer:P,étiqueter,stocker,écouler,débourser,mendier,quémander,rançonner:R,spéculer,monnayer,soudoyer:R,choisir
+i commercer,trafiquer:R,lésiner,prospérer:G
+mq magasinage
+fq piasse,cenne
+tq magasiner
+z|musique et danse|q3P3A3H1V1
+m chant:H,violon,tambour:C,piano,violoncelle,accordéon,banjo,saxophone,trombone:E,clairon:C,cor:F,basson,tuba,triangle:Y,xylophone,gong=gɔ̃g:q,grelot:q,orgue,clavecin,luth,pipeau,fifre,biniou,harmonica,synthétiseur,micro:Pq,archet,refrain:Eq,couplet,air:w,rythme:T,tempo=tɛmpo,accord:S,solo,duo,trio,chœur=kœʁ,orchestre:P,concert:P,récital,opéra:A,bal:P,ballet:A,menuet,tango,rock=ʁɔk,jazz=dʒaz,blues=bluz,rap=ʁap,slow=slo,twist=twist,boléro,fandango,cancan:q,quadrille=kadʁij,chanteur:m,musicien:m,danseur:m,pianiste:m,violoniste:m,guitariste:m,batteur:m,flûtiste:m,ténor,baryton,soprano,maestro,compositeur:m,parolier:m,mélomane,tube:Y,disque:Y,album:E,phonographe,métronome:T,diapason,pupitre:E,solfège:E,bémol,dièse,arpège,trille,fredon,flonflon:P,tintamarre:q,entrechat:V
+f chanson:HP,trompette:P,flûte:P,musique:AEPq,danse:AJP,valse,guitare,harpe:y,mandoline,contrebasse:G,clarinette,cornemuse,cymbale:q,castagnette,crécelle:Pq,batterie:Oq,cithare,lyre:y,viole,vielle,guimbarde,gamme,mélodie:q,ritournelle:T,rengaine:T,sérénade:HN,ballade,romance:H,complainte:L,cantate,sonate,symphonie:G,fanfare:P,chorale:P,troupe:ACP,ronde:CJNP,farandole:P,polka,mazurka,java:P,samba,rumba=ʁumba,salsa,gigue:Q,bourrée:x,sarabande,tarentelle,pirouette:AJV,révérence,cadence,partition:E,portée,croche,cantatrice:m,ballerine:m,diva:A,choriste=kɔʁist:m,tournée:APbr,scène:AL,estrade:A,discothèque:N,touche:J,anche,pédale:O,sourdine:S,gavotte,pavane,biguine
+a mélodieux:H,rythmé:V,musical,dansant,endiablé:PV,langoureux:S,strident:q,harmonieux:H,faux:ER,~juste:E,aigu:q,~grave:q,lyrique,entraînant:V,envoûtant:y,cadencé,syncopé,vocal,sonore:q,accordé,désaccordé:K
+t chanter,jouer:AJ,fredonner,siffler:AJq,siffloter,composer:AE,accorder:E,souffler:Pw,rythmer,scander:E,entonner,interpréter:A,répéter:AETq,improviser
+i danser:HP,valser:V,jongler:AJ,chantonner:H,tambouriner:q,pianoter,gigoter:V,virevolter:V,tournoyer:V,sautiller:HJV,giguer:Q,pirouetter:V,trépigner:LV,frétiller:V,twister,guincher:P
+mq violoneux:Qm,câlleur:m
+fq turlute:Q,bombarde,podorythmie
+q|bruits et voix|z3L2w1u1k1
+m bruit,sifflet:JP,tonnerre:Lw,cri:L,murmure:S,chuchotement:S,écho:Z,tapage,boucan,raffut,chahut:E,brouhaha,fracas,grondement:L,ronron:S,bourdonnement,sifflement,craquement,grincement,claquement,crissement,tintement,cliquetis,clapotis,froissement,bruissement,gargouillis,glouglou:b,cocorico:o,miaou:a,hurlement:L,gémissement:L,sanglot:L,rire:HP,ricanement:R,gloussement,bégaiement,zézaiement,accent:E,ton:l,timbre:E,silence:NS,coup:CV,choc:CV,boum,pétard:Px,glas:N,tocsin:CL,mégaphone,écouteur,râle,pet,juron:L,blasphème,sermon:E,discours:EP,bavardage,babil,jacassement,caquet,racontar,charabia,baragouin,jargon,patois,argot,bagou,baratin:R,boniment:R,verbiage,radotage:T,slogan,appel,signal
+f phrase:E,parole:E,rumeur:R,clameur,plainte:L,huée,ovation:AP,acclamation:P,exclamation,sonnerie:T,clochette,alarme:L,détonation,explosion:Lx,déflagration,pétarade,cacophonie,dissonance,résonance,vibration:V,causette,parlote,jacasserie,jérémiade:L,lamentation:L,injure:L,insulte:L,moquerie:R,raillerie:R,blague:HJPR,plaisanterie:HP,devinette:EJR,sornette,baliverne,faribole,fadaise,calembredaine,élocution,diction,syllabe:E,voyelle:E,consonne:E,rime:E,onomatopée,interjection,réplique:A,tirade:A,harangue,engueulade:L,algarade:L,chamaillerie:CL,écoute,ouïe,surdité,toux:DI,quinte,stridulation:i,roucoulade:o
+a ~bruyant:P,rauque,silencieux:NS,assourdissant:G,tonitruant:G,retentissant,étouffé,audible,inaudible,nasillard,enroué:D,aphone:D,volubile,loquace,taciturne:S,jacasseur,braillard,gueulard,pleurnicheur,ronchon:L,grognon:L,bougon:L,rouspéteur:L,râleur:L,tapageur,fracassant,crissant,grinçant:O,sifflant,chuintant,zézayant,bègue
+t crier,appeler,dire,raconter:E,murmurer,annoncer:AT,proclamer,clamer,brailler,gueuler,beugler,bredouiller,marmonner,grommeler,maugréer,baragouiner,jargonner,déclamer:A,réciter:E,énoncer,articuler,prononcer,épeler:E,héler,huer:A,acclamer:AP,applaudir:AP,conspuer,injurier:L,insulter:L,haranguer,baratiner:R,seriner,rabâcher:T,ressasser:T,claironner,carillonner,étouffer:x,assourdir,écouter:S,entendre
+i chuchoter:S,zézayer,siffler,soupirer:HLS,sangloter:L,pouffer:H,bougonner:L,bégayer,ronfler:N,râler:L,radoter:T,ricaner:R,rire:HP,crier:L,parler,causer,jacasser,gémir:DL,geindre:L,couiner,glapir,grincer:LO,crisser,claquer,cliqueter:O,tinter,tintinnabuler,résonner,retentir,vibrer:V,gronder:LZw,tonner:Lw,pétarader,crépiter:x,glouglouter:b,gargouiller,crachoter,toussoter,chevroter:T,nasiller,zozoter,bafouiller,rouspéter:L,ronchonner:L,rager:L,pester:L,jurer:L
+mq placotage
+aq chicaneux:C
+iq sacrer:L
+l|lumière et couleurs|w3x2A2N1v1
+m soleil:Hwx,feu:Ix,reflet,halo,lampion:P,fanal,flambeau:x,projecteur:A,spot=spɔt,laser=lazɛʁ,lumignon:P,scintillement=sɛ̃tijmɑ̃,miroitement,chatoiement,crépuscule:NTw,vitrail:A,prisme,arc:CY,jaune,rouge,bleu:D,vert,violet,noir:N,blanc:EI,gris,brun,beige,indigo,ocre:Z,pourpre,vermillon,carmin,azur:w,émail:AY,pastel:A,fluo,coloris,pigment:A,colorant,pinceau:AEO,crayon:E,arlequin:A,caméléon:Ra,damier:J,bariolage,barbouillage:K,dégradé,camaïeu,cuivre:YZ,bronze:AYZ,ivoire:Y,charbon:Zx,jais,brillant,éblouissement,aveuglement,mirage:NRx,jour:T,matin:T,midi:Twx
+f lune:Nw,étoile:AHNYw,lumière:H,lueur,clarté,flamme:Hx,étincelle:PVx,veilleuse:N,torche:x,guirlande:IP,paillette:P,couleur,teinte,nuance,zébrure,pénombre:NRS,obscurité:N,noirceur:N,transparence,brillance,blancheur,rougeur,pâleur:D,aube:NT,aurore:NT,palette:A,peinture:AO,aquarelle:A,gouache:A,encre:E,craie:EZ,mosaïque:A,marqueterie=maʁkɛtʁi:A,bigarrure,luminosité,réverbération,éclaircie:Sw,embellie:Sw,vision:Ny,vue,illumination:P,enluminure:E,phosphorescence,émeraude:Zg,opale:g,topaze:g,améthyste:Zg,turquoise:Zg,nacre:M
+a jaune,rouge,rose,violet,gris:w,blanc:I,bleu,noir:N,orange/orange,marron/marron,beige,mauve,pourpre,écarlate,vermeil,turquoise,argenté:Y,cuivré:Y,bronzé:x,bariolé,multicolore,chamarré,bigarré,coloré:A,terne:S,~vif:IV,~obscur:N,lumineux,luisant,scintillant,éblouissant,aveuglant,chatoyant,irisé,nacré:Y,moiré,diaphane,transparent:Y,opaque:Y,blafard:L,verdâtre:K,jaunâtre:K,rougeâtre,noirâtre:K,grisâtre:w,rosé,bleuté,ambré,fauve,foncé,délavé:K,phosphorescent,pailleté:P,lustré,mat:Y,satiné:Y
+t illuminer:P,allumer:Px,éteindre:Nx,colorer,colorier:E,peindre:AO,teinter,noircir:K,jaunir:T,argenter,éblouir:A,aveugler,refléter,voiler:w,assombrir:N,obscurcir:Nw,éclaircir,nuancer,bigarrer,chamarrer,barioler,zébrer,tacheter,moucheter,badigeonner:O,vernir:OY,laquer,voir
+i scintiller,étinceler,flamboyer:x,rayonner:H,resplendir,rutiler,miroiter,chatoyer,clignoter,pâlir:L,blêmir:L,rougeoyer:x,bleuir,verdoyer:v,poudroyer
+w|ciel et météo|l3e3I2x2T1
+m nuage:S,vent,ciel,orage:L,crachin,grésil:I,ouragan:LV,cyclone:LV,typhon,zéphyr:S,blizzard:I,alizé:M,zénith,firmament:N,astre:N,cosmos=kɔsmos,univers=ynivɛʁ:G,espace:G,satellite,météore,astéroïde,climat,temps:T,baromètre:O,thermomètre:DO,paratonnerre,nimbus=nɛ̃bys,cumulus=kymylys,stratus=stʁatys,redoux:x,dégel:Ix,éther=etɛʁ,vide,astronaute:m,cosmonaute:m,télescope:O,observatoire:E,calendrier:T,almanach=almana:E,équinoxe,solstice,levant,couchant:N,noroît:M,suroît:M
+f ondée,brise,neige:I,nuit:ILNRT,averse,bruine,grêle:I,giboulée,rafale:V,bourrasque:V,tornade:LV,trombe:V,tourmente:L,foudre:Lx,brume:S,canicule:x,sécheresse:x,chaleur:Hx,fraîcheur:I,accalmie:S,météo,saison:IT,atmosphère,stratosphère,planète:GZ,comète:V,galaxie:G,constellation:N,nébuleuse,éclipse:N,nue,voûte,immensité:G,altitude:Z,hauteur:G,tramontane,bouffée,intempérie,nébulosité,pression,température:x,humidité:e
+a nuageux,pluvieux:e,~orageux:L,venteux,brumeux,ensoleillé:x,couvert,maussade:L,clément:S,lunaire:N,solaire:x,étoilé:N,azuré,aérien:Y,~léger:GNSY,vaporeux:SY,cotonneux:Y,menaçant:L,changeant,variable,tempétueux,lourd:GSY,moite:x,~sec:LYx,dégagé,bouché,voilé,nébuleux,stellaire,cosmique:G,astral,atmosphérique
+t foudroyer:L,dissiper,pousser:GV,soulever:GV,ébouriffer:K,rafraîchir:I,couvrir:I,prévoir:T
+i tourbillonner:V
+fq poudrerie:IQ
+x|feu et chaleur|l3c2w2C1d1
+m brasier,incendie:L,bûcher,volcan:Z,cratère:Z,été:T,tison,briquet,chalumeau:O,tisonnier,extincteur,fumeur,cigare,tabac,calumet,encens:y,hâle,bronzage,tropique,équateur,sirocco:w,thermos=tɛʁmos:b,lainage:t,brûleur,magma:Z,geyser=ʒezɛʁ:Ze,enfer=ɑ̃fɛʁ:y,brandon,flamboiement,rougeoiement,embrasement,échauffement:JV,réchauffement
+f fumée,cendre:Y,allumette:G,fournaise,chaudière,bouillotte:DIN,brûlure:DL,fièvre:DV,lave:Z,éruption:LZ,pipe,cigarette,flambée:V,grillade:n,rôtissoire:c,étuve,fonderie:O,dynamite:CV,combustion,ardeur:V,tiédeur:S,moiteur,touffeur,sieste:DNS,ombrelle:t,chaufferette,flammèche,escarbille,incandescence
+a chaud,ardent:V,torride,caniculaire,enflammé,embrasé,incandescent,cuisant,brûlé,grillé,rôti,calciné:K,carbonisé:K,cramé:K,roussi,chauffé,étouffant,suffocant,tropical,estival:T,hâlé,fiévreux:D,aride:Z,desséché,flamboyant:l,rougeoyant:l,volcanique:Z,explosif:LV,inflammable,séché
+t brûler,enflammer,embraser,incendier:CK,carboniser,calciner,roussir,fumer,attiser,tiédir,dessécher,fondre,dégeler,cautériser:D,consumer
+i bronzer,suffoquer:DL
+aq chaudasse:b
+I|hiver et froid|w3Z2J2t1Q2
+m flocon,hiver=ivɛʁ:T,froid,gel:Y,givre,verglas:Q,frimas:Q,glacier:Z,iceberg=ajsbɛʁg:M,igloo=iglu,ski:J,patin:JO,rhume:D,pôle,esquimau:s,renne:a,caribou,gui:P,noël=nɔɛl:P,réveillon:PQ,janvier:T,février:T,décembre:T,chalet,névé:Z,sérac:Z,patinage,hockey=ɔkɛ:JQ,slalom=slalɔm:JV,tremplin:JV,télésiège=telesjɛʒ,grelottement,engourdissement:S,dégivrage,chauffage:x,mazout=mazut
+f banquise:MQ,avalanche:LVZ,congère,luge:J,raquette:JQ,doudoune:t,polaire:t,engelure:D,gerçure:D,grippe:D,froidure,froideur,glaciation,stalactite:Z,étrenne:P,fondue:n,hibernation:N,toundra:QZ,steppe:Z,poudreuse,descente:VZ,glissade:JV,onglée,veillée:NPQSy,trêve:CST,galoche:t,pelle:O,pelletée,souffleuse:O
+a glacé,~froid,gelé,glacial:L,givré,enneigé:Q,neigeux,polaire,hivernal:T,~frileux,transi=tʁɑ̃zi/transie=tʁɑ̃zi,engourdi:NS,grelottant,frigorifié,congelé,surgelé,verglacé,glissant:VY,boréal:Q,arctique,nordique:Q,sibérien,emmitouflé:t,rigoureux,mordant,piquant:Y,cinglant,pinçant,cristallin:l,gercé:D,enrhumé:D
+t geler,congeler,givrer,refroidir,frigorifier,engourdir:N,emmitoufler:t,déneiger,déblayer,dégivrer,damer,isoler:O
+i glisser:JVYZ,skier:J,patiner:J,luger:J,hiberner:N,hiverner,dégeler,slalomer:J,dévaler:VZ
+mq banc de neige=bɑ̃ d nɛʒ:Q
+aq frette
+iq pelleter
+N|nuit et sommeil|y2l2S3d2T1
+m rêve:Hy,cauchemar:L,sommeil:DS,somme:S,dodo,repos:DS,réveil:T,minuit:T,soir:T,somnambule,dormeur:S,rêveur:S,noctambule,fêtard:P,nounours=nunuʁs:HJ,songe:y,délire:D,tombeau:Z,caveau,cercueil,traversin,polochon:J,sommier,baldaquin:y,couffin,roupillon,assoupissement:S,somnifère:D,ronfleur,plaid
+f insomnie:D,fatigue:D,lassitude:LS,torpeur:S,somnolence:S,léthargie:S,taie,couchette:r,paillasse,soirée:PST,nuitée:r,heure:T,hulotte:o,histoire:ET,prière:S,tombe:Z,veille:T,patrouille:C,rêverie:S,rêvasserie,hallucination:D,angoisse:L,frayeur:L
+a endormi:S,nocturne:T,las:S,fatigué:D,épuisé:D,ensommeillé,somnolent:S,assoupi:S,éveillé:V,insomniaque,~rêveur:S,ténébreux:L,paisible:HS,~profond:GZ,couché:S,alité:D,fourbu:D,éreinté,harassé,crevé,vanné,exténué,lessivé,claqué
+t border:DH,coucher:S,endormir:S,réveiller:T,veiller:D,assoupir,épuiser:D,fatiguer:D,lasser,harasser,éreinter,exténuer
+i dormir:S,rêvasser:ES,somnoler:S,sommeiller:S,roupiller,pioncer,cauchemarder:L,découcher:R,songer:E
+J|jeux et sport|V3P2h2E1H2
+m jeu,but,match=matʃ,sport,terrain:Z,champion:CG,joueur,arbitre,vainqueur:C,perdant,record:G,score,point:E,pari,trophée:C,podium,football=futbol,rugby,tennis=tenis,golf,judo,karaté,volley,handball=ɑ̃dbal,saut:V,plongeon:Ve,sprint=spʁint:V,marathon:G,trampoline,toboggan:V,manège:APRV,cerceau,yoyo=jojo,puzzle=pœzl,domino,échiquier,pion,jouet,pantin:A,robot:O,bilboquet,diabolo,osselet,as=as|ɑs:R,joker=ʒɔkɛʁ:R,atout:R,loto,bingo,tiercé,casino:g,flipper=flipœʁ,billard,cochonnet,boulodrome,gymnase,vestiaire:t,crampon,chronomètre:T,poteau,trapèze:A,plongeoir,haltère:G,boxeur:C,lutteur:C,nageur:e,coureur:V,sauteur,lanceur,grimpeur:Z,cavalier:Ca,jockey=ʒɔkɛ:a,gymnaste,acrobate:A,athlète:G,entraîneur:m,tricheur:R,entraînement,exploit:CG,tournoi:C,championnat,derby,loisir:S,amusement:H,divertissement:A,galop:Va,trot:Va
+f balle:V,bille:Y,toupie:V,quille,boule:Y,marelle,balançoire,bascule,cabriole:AV,culbute:V,roulade:V,galipette,partie,victoire:CH,défaite:CL,médaille:CPg,ligue,compétition,épreuve,finale,revanche:CL,belle,prolongation:T,passe,feinte:R,ruse:R,triche:R,règle:EO,charade:E,farce:APR,attrape:R,pétanque,natation:e,plongée:e,escrime:C,boxe:C,lutte:C,gymnastique,escalade:Z,équitation:a,batte,crosse,canne:D,perche,arène:AC,lice:C,récréation:E,récré:E,peluche:HY,marionnette:A,dînette:n,figurine,maquette:O,console,manette,belote,bataille:C,réussite,roulette:OVg,cachette:R,bande:Dh,bagarre:CL,bousculade:V,poursuite:CV
+a joueur,~sportif,~agile:V,~souple:Y,~leste:V,~fort:G,costaud:GO,~rapide:TV,gagnant,perdant,battu,invaincu:C,rusé:R,malin:R,tricheur:R,~loyal:CH,~joyeux:HP,~gai=ge/gaie=ge:HP,rieur=ʁijœʁ/rieuse=ʁijøz:H,enjoué:H,taquin:R,farceur:R,blagueur:R,~drôle:H,amusant:H,ludique,chahuteur:q,téméraire:C,endurant:G,olympique:G,acrobatique:A,athlétique:G
+t lancer:CV,jeter:V,viser:CR,tirer:CGV,perdre:T,vaincre:CG,défier:C,attraper:RV,rattraper:V,esquiver:CRV,feinter:R,dribbler,marquer,plaquer,relancer,smasher,distribuer,piocher,deviner:E,amuser:AH,divertir:A,entraîner:V,arbitrer,disputer:CL,remporter:C,décrocher,égaliser,dominer:G,surclasser:G,devancer:TV
+i courir:V,sauter:V,grimper:VZ,ramer,cabrioler,trottiner:V,tricher:ER,batifoler:H,folâtrer:H,chahuter:Eq,rigoler:HP,plaisanter:H,blaguer:H,jubiler:HP,triompher:AC,lutter:C,boxer:C,ferrailler:C,concourir,rivaliser:C
+tq pitcher,catcher,garrocher:V
+P|fête|z3J2H3n2b2
+m confetti,serpentin,cotillon,banquet:n,toast=tost:b,anniversaire:T,carnaval:AQ,défilé:AZu,char:r,clown=klun:A,jongleur:A,noceur,souhait=swɛ:H,bravo:A,hourra,vivat,dimanche:HST,samedi:T,stand=stɑ̃d,triomphe:ACG,jubilé:T,gala:A,festival:A,cierge,mirliton:z,tambourin:z,tralala,ramdam=ʁamdam:q,chambard:q
+f fête:H,surprise:H,invitation:E,parade:ACR,procession,cérémonie,célébration,réjouissance:H,liesse:H,gaieté:H,joie:H,allégresse:H,bombance:n,bringue,bamboche,nouba,réception,santé:D,accolade:H,embrassade:H,récompense:EH,décoration,cocarde:C,bannière:C,banderole,bombe:C,ambiance,animation,rigolade:H,attraction
+a festif,déguisé:R,masqué:R,enrubanné,réjoui:H,ravi:H,comblé:H,hilare:H,~jovial:H,~allègre:H,radieux:Hl,exubérant:V,survolté:V,grandiose:G,mémorable:T,inoubliable:T,convivial,chaleureux:Hx,accueillant:H,~annuel:T,nuptial,carnavalesque:A
+t fêter:T,célébrer:H,féliciter:H,gonfler:GY,accrocher:AO,enrubanner,masquer:R,costumer:A,régaler:n,combler:HZ,surprendre,étonner,épater:AG,réjouir:H,égayer:H,animer:V,organiser:E,préparer,convier,honorer,commémorer:T
+i chanter,exulter:H,bambocher,ripailler:n,banqueter:n,défiler:u,parader:A,pavoiser:C,réveillonner:n,fanfaronner:G,plastronner:G
+E|école et écrit|h2J1m2A2q1
+m mot,journal,zéro,lundi:T,livre,cahier,carnet,stylo,cartable,tableau:A,dictionnaire,alphabet,chiffre,nombre,calcul,problème,devoir,exercice,examen,concours,diplôme,bulletin,élève,écolier,lycéen,étudiant,cancre:S,maître:G,poète:A,auteur,lecteur,conteur:y,récit,roman:A,poème:AH,chapitre,paragraphe,titre,texte,brouillon:K,dessin:A,schéma,plan,compas:O,rapporteur:R,buvard,encrier,classeur,ciseau:O,réfectoire:n,pensionnat,collège,lycée,internat,plumier,casier,rang:Qj,coin:LY,savoir,oubli:T,code:R,rébus=ʁebys:J,calembour:H,proverbe:T,dicton:T,adage,message,courrier,télégramme:V,surligneur:l,manuel,atlas=atlas:r,globe:G,abécédaire,imagier,magazine,illustré,papyrus=papiʁys:T,manuscrit,volume:GY,tome,recueil,lexique,glossaire,index,sommaire,résumé,exposé,dialogue:q,monologue:A,alexandrin:A,sonnet:A,quatrain:A,tercet:A,distique:A,vers:A,hémistiche:A,acrostiche:A,virelangue:q,calligramme:A,pictogramme,hiéroglyphe:T,idéogramme,tréma,tiret,guillemet=gijmɛ,alinéa,langage,signe
+f page,ligne:Y,lettre,classe,leçon,dictée,récitation,rédaction,lecture,écriture,grammaire,orthographe,conjugaison,strophe:A,poésie:A,soustraction,multiplication,division,géométrie,ardoise:YZ,colle:OY,rature:K,faute,erreur,correction,punition:L,retenue=ʁətəny:LS,rentrée:T,écolière,étudiante,mappemonde:Zr,encyclopédie:G,science,mathématique,physique,chimie:O,géographie:r,idée,mémoire:T,sagesse:ST,ignorance,question,réponse,solution,preuve:R,méthode,traduction,citation,maxime,devise,morale,anecdote,nouvelle,missive,enveloppe,adresse,signature,dédicace,annonce,marge,reliure,préface,virgule,majuscule,minuscule,parenthèse,apostrophe,cédille,ponctuation,métaphore:A,allitération:q,assonance:q,césure:A,ode:A,élégie:A,épopée:Cy,satire:R,parodie:R,contrepèterie:Rq,calligraphie:A,dactylo,sténo,copie:R,antisèche=ɑ̃tisɛʃ:R,gazette:q,vérité,raison,loi
+a sérieux,~savant,studieux,attentif,distrait:S,~étourdi,curieux:R,instruit,cultivé,ignorant,illettré,lettré,érudit,pédant,scolaire,écrit,~oral,~lisible,illisible:K,raturé:K,~exact,~correct,~logique,~absurde:y,abstrait:A,~facile,difficile,ardu,compliqué,~simple,~confus:KL,poétique:A,littéraire:A,rimé:A,alphabétique,numérique,grammatical,phonétique:q,bilingue,polyglotte,doué:G,~nul:K,médiocre,~moyen,passable,excellent:G,tatillon:L
+t dessiner:A,signer,juger,lire,écrire,apprendre,enseigner,expliquer,comprendre,étudier,réviser,copier:R,recopier,gommer,effacer,raturer,barrer,souligner,surligner,corriger,noter,récompenser:H,interroger,questionner,chercher,trouver,savoir,connaître,ignorer,oublier:T,mémoriser,rédiger,conter,narrer,décrire,traduire,citer,conjuguer,décliner,versifier:A,ponctuer,imprimer,publier,éditer,relier,annoter,griffonner:K,gribouiller:K,crayonner:A,tracer:O,mesurer:OT,additionner,multiplier:G,diviser,classer,trier,poster,timbrer,cacheter,affranchir,adresser
+i réfléchir,penser,méditer:S,hésiter:LS,douter:L,redoubler,échouer:L,réussir:H,progresser:V,rimer:A,philosopher,raisonner,cogiter,gamberger,plancher,bûcher,potasser,bachoter
+mq courriel:V,cellulaire:q
+A|arts et spectacle|z3l2E2P2y1
+m film,spectacle,numéro,décor,acteur:m,comédien:m,funambule,trapéziste,équilibriste,illusionniste,prestidigitateur,ventriloque:q,mime:S,guignol,polichinelle,pierrot:N,saltimbanque,baladin,bateleur,fakir,contorsionniste,artiste,sculpteur=skyltœʁ:Z,dessinateur,graveur,photographe,cinéaste,régisseur,souffleur,figurant,public,spectateur,fan=fan,rappel:Z,bis=bis,trac:L,succès:H,portrait,paysage=peizaʒ:F,croquis,fusain,chevalet,modèle,marbre:YZ,plâtre:DOY,socle,vernissage,chapiteau,gradin,parterre,programme,entracte:ST,dénouement,drame:L,mélodrame:L,vaudeville:H,sketch=skɛtʃ:H,gag=gag:H,canular:R,rôle,personnage,accessoire,trucage:R,postiche:R,cliché,écran,générique,scénario:E,feuilleton=fœjtɔ̃:T,cabaret:N,pochoir,collage,origami,mobile,automate:O,kaléidoscope:l,burin:O,trait
+f comédie:HR,tragédie:L,pantomime,sculpture=skyltyʁ,gravure,photo,image,fresque:G,tapisserie,poterie:Z,céramique:Z,faïence=fajɑ̃s:Y,porcelaine:Y,statuette,esquisse,ébauche,caricature:R,exposition,collection,œuvre,création,inspiration,beauté:H,grâce:H,élégance,harmonie:H,vedette,star=staʁ,comédienne,écuyère:a,acrobatie=akʁɔbasi,voltige:V,jonglerie,illusion,prestidigitation,ventriloquie,mimique,répétition:T,représentation,première,salve,coulisse:R,fosse:Z,tribune,cavalcade:Va,projection,bobine:O,pellicule:Y,caméra,séance,claque,cabale:R,critique:E,chronique:E,gloire:CG,renommée:G,célébrité:G
+a ~beau/belle,+joli,~laid:K,~superbe:G,splendide:G,magnifique:G,gracieux:H,grotesque,burlesque:H,~comique:H,tragique:L,dramatique:L,théâtral,artistique,pittoresque,baroque,classique:T,moderne:TV,figuratif,sublime:G,ravissant:H,~affreux:L,~hideux:L,loufoque:H,cocasse:H,farfelu:H,fantasque,excentrique,extravagant,spectaculaire:G,époustouflant:G,inouï:G,célèbre:G,~fameux,illustre:G,~anonyme,talentueux,créatif,inspiré,~génial:G,virtuose:z,maquillé,grimé,costumé
+t graver:Z,modeler:YZ,créer,inventer:EO,imaginer:y,esquisser,ébaucher,photographier,filmer,projeter:V,exposer,encadrer,orner,embellir,illustrer:E,mimer,imiter:R,singer:a,parodier:R,caricaturer:R,incarner,admirer:HS,contempler:S,émerveiller:H,captiver,grimer,exhiber
+i poser,cabotiner,gesticuler:V
+aq quétaine:t,flyé=flaje/flyée=flaje:P
+T|temps qui passe|N2w2S2h1E1
+m an,mois,siècle,instant,moment,délai:S,retard:S,avenir,passé,présent,âge,agenda=aʒɛ̃da,sablier,cadran,printemps:Hv,automne:F,mardi,mercredi,jeudi,vendredi,mars,avril,mai,juin,juillet,août=ut,septembre=sɛptɑ̃bʁ,octobre,novembre,lendemain,surlendemain,jadis,autrefois,antan,fossile:Z,vestige,dinosaure:Ga,mammouth=mamut:GIa,retardataire:S,centenaire,millénaire,début,milieu,bout:GY,terme,répit:S,sursis:S,intervalle,laps,cycle,déclin,destin:y,hasard:J,futur,progrès:V,changement,regret:L,remords:L,horaire:r,préavis,ajournement,report,contretemps:K,anachronisme
+f minute,seconde,journée,matinée,semaine,année,époque,ère,date,durée,trotteuse:V,mort:N,fin,suite,attente:S,patience:HS,hâte:V,urgence:V,avance,échéance,éternité:G,tradition,coutume,habitude:S,routine:S,nostalgie:L,antiquité,préhistoire,origine,genèse,lurette,postérité,prévision,fois,reprise,quinzaine,décennie,vie
+a vieux/vieille=vjɛj,~nouveau/nouvelle,neuf,~récent,antique,ancestral,séculaire,millénaire,~éternel:G,éphémère:V,~bref:V,court:GY,~long:GY,~lent:S,~tardif:S,précoce:V,matinal,quotidien,hebdomadaire,~mensuel,saisonnier,printanier:v,futur,passé,~présent,~actuel,désuet,périmé:K,flétri,antédiluvien,préhistorique,médiéval:y,provisoire,~durable,permanent,ponctuel,urgent:V,imminent:V,prochain,~dernier,~premier,~final,~initial,défunt
+t attendre:S,retarder:S,avancer,remonter,régler:O,dater,passer,prendre,chronométrer,minuter,hâter:V,précipiter:V,différer,reporter,ajourner,remettre:D,prolonger,abréger,raccourcir:G,précéder,suivre:R,commencer,finir,terminer,recommencer,renouveler,rajeunir,user,flétrir,conserver,préserver
+i durer,passer,tarder:S,patienter:S,changer,évoluer,cesser,continuer,persister,demeurer:S,rester:S,filer:RV
+H|tendresse et joie|h3P3S1z1s1
+m amour,bonheur,plaisir,espoir,merci,pardon,accueil,réconfort:D,soulagement:DS,apaisement:S,ravissement,émerveillement,émoi:L,béguin,flirt=flœʁt,chouchou,chéri,amoureux,galant,prétendant,soupirant,tourtereau:o,compliment,serment,bienfait,confort:S,paradis:y,éden=edɛn,enthousiasme:V,entrain:V,optimisme,humour,bienfaiteur,sauveur:C,philanthrope,éloge,désir
+f amitié,affection,passion:x,idylle,déclaration,chérie,amoureuse,gentillesse,bonté,bienveillance,générosité,politesse,courtoisie,galanterie,délicatesse,attention,prévenance,indulgence,clémence,pitié,compassion,charité,gratitude,reconnaissance,confiance,fidélité,loyauté,franchise,sincérité,complicité:R,connivence:R,entente,paix:CS,concorde,félicité,béatitude,euphorie:V,jubilation,exultation,risette,cajolerie,câlinerie,papouille,merveille,louange,consolation,espérance,promesse,envie
+a tendre:Y,~fier=fjɛʁ:G,~heureux,content,~béat,souriant,~aimable,affable,avenant,~cordial,~amical,affectueux,caressant,amoureux,épris,passionné:x,fervent:x,attendri,touché,bouleversé,reconnaissant,bienveillant,charitable,~franc/franche,~sincère,~honnête,confiant,optimiste,~serein:S,adorable,chouette/chouette,sympathique,attachant,attendrissant,touchant,craquant,trognon,chanceux:J,fortuné:g,choyé,chéri,+bon,~brave:C,~libre
+t séduire:R,aimer,adorer,chérir,réconforter:D,rassurer:S,apaiser:DS,calmer:DS,soulager:D,encourager,complimenter,remercier,pardonner,excuser,partager,aider,secourir:CD,sauver:CD,protéger:C,défendre:C,épauler,ravir,attendrir,courtiser,bécoter,papouiller,mignoter,vanter,espérer,promettre
+i badiner
+aq tiguidou/tiguidou,écœurant:G
+L|colère et peur|C3K2q2N2y1
+m souci,danger:C,péril:C,risque,tyran:G,despote,accident,malheur,pleur,tremblement,sursaut:V,effroi,spleen=splin,ennui:S,dégoût,mépris,dédain,affront,outrage,reproche,blâme,grief,ressentiment,dépit,courroux,emportement,esclandre:q,scandale:q,tollé:q,grabuge:C,conflit:C,litige,différend,malentendu,quiproquo:R,soupçon:GR,doute,tourment,supplice,calvaire,fardeau:G,poids:GY,trouble,malaise:D,vertige:DVZ,grincheux,ronchon,grognon,bougon,râleur,rouspéteur,trouillard,froussard,poltron,lâche,couard,peureux,pleurnichard,geignard,jaloux,envieux,rancunier,menteur:R,traître:R,scélérat:R,gredin:R,malotru,goujat,butor,mufle,rustre,tracas,embêtement,énervement,agacement,rugissement,grognement,aboiement,tort
+f peur,jalousie,zizanie,colère,rage:C,fureur,furie,hargne,rancune,rancœur,haine,aversion,horreur,terreur,épouvante,panique:V,anxiété,inquiétude,crainte,appréhension,méfiance:R,trouille,frousse,pétoche,alerte,menace,brouille,fâcherie,bouderie,rupture,crise,calamité,détresse,tristesse,mélancolie,peine,douleur:D,souffrance:D,vengeance:C,cruauté,méchanceté,malice:R,perfidie:R,trahison:R,honte,gêne,timidité:S,solitude:S,déception,amertume,impatience:V,irritation,exaspération,indignation,révolte:C,rébellion:C,mutinerie:CM,émeute:Cu,teigne,blessure:CD,morsure:a,griffure,égratignure:D,plaie:D,poisse,guigne,déveine,malchance:J,remontrance,réprimande,semonce,folie
+a fâché,soucieux,~fou,~furieux,furibond,enragé,irrité,énervé,agacé,exaspéré,excédé,courroucé,colérique,coléreux,~rageur,hargneux,acariâtre,revêche,bourru,morose,~triste,chagrin,malheureux,désolé,navré,déçu,aigri,rancunier,vexé,offensé,outré,indigné,~méchant,~cruel,~brutal:C,~violent:C,vilain,mauvais,~odieux,infâme,abominable,horrible,~atroce,effroyable,épouvantable,terrible,terrifiant,effrayant,redoutable:C,sinistre:N,~lugubre:N,macabre:N,inquiétant,angoissant,~peureux,apeuré,effrayé,terrifié,affolé:V,paniqué,inquiet,~anxieux,angoissé,~nerveux:V,tendu,crispé,~timide:S,méfiant:R,soupçonneux:R,~honteux,penaud,gêné,~lâche,poltron,froussard,trouillard,pleurnichard,geignard,susceptible,irascible,buté,borné,entêté,~obstiné,envieux,~avide:g,~aigre,acerbe,~âpre:Y,~rude:Y,~sévère,~strict,austère,~hostile:C,agressif:C,belliqueux:C,querelleur:C,chamailleur,contrarié,dépité,désespéré,accablé,abattu,découragé,morne:S
+t agacer,énerver,irriter,exaspérer,excéder,contrarier,embêter,ennuyer,importuner,harceler,tourmenter,tracasser,inquiéter,alarmer,affoler,effrayer,terrifier,épouvanter,terroriser,menacer:C,intimider,réprimander,blâmer,accuser,frapper:C,rosser,cogner:CV,blesser:CD,vexer,offenser,humilier,mépriser,dédaigner,détester,jalouser,envier,redouter,craindre,fuir:V,éviter:R,chagriner,attrister,peiner,désoler,navrer,décevoir,affliger,accabler,décourager,déprimer,miner:Z,troubler,bouleverser,choquer,scandaliser,révolter,indigner,outrer,horrifier,paralyser:S,figer:S
+i pleurer,enrager,fulminer,tempêter,larmoyer,souffrir:D,flageoler,chanceler:D,paniquer:V,reculer:C,détaler:V,déguerpir:V,capituler:C,étouffer,maugréer,grommeler,écumer,sévir
+aq pogné:S,gossant
+iq capoter:V
+R|ruse et vol|L2g2N2J2y1
+m voleur,pirate:CM,bandit:C,brigand:C,filou,escroc=ɛskʁo,fripon,coquin,malin,faussaire,contrebandier:r,pickpocket=pikpɔkɛt,chapardeur,maraudeur,resquilleur,arnaqueur,imposteur,charlatan:y,bonimenteur:q,baratineur:q,flatteur,hypocrite,fourbe,roublard,finaud,mouchard,délateur,limier:a,geôlier,prisonnier,bagnard,forçat,fugitif:V,évadé:V,fuyard:V,mensonge,traquenard,appât:M,leurre,stratagème,subterfuge,artifice,complot,bobard,bluff=blœf:J,alibi,prétexte,camouflage:F,larcin,cambriolage,rapt,enlèvement,chantage,recel,indice,fouineur,fureteur,curieux,indiscret,voyeur,guetteur
+f astuce:O,fourberie,roublardise,finesse:GY,manigance,magouille,combine,arnaque,escroquerie,supercherie,tromperie,duperie,tricherie,esquive:V,embuscade:C,trappe,souricière:a,nasse:M,mystification,imposture,simagrée,mascarade:P,rapine,maraude,razzia:C,contrebande,fraude,traîtrise,délation,calomnie:q,médisance:q,intrigue,conspiration,machination,évasion:CV,planque,enquête,filature,empreinte,loupe:O,cachotterie,confidence,curiosité,indiscrétion,dupe,victime,proie:a,échappatoire,échelle:O,contrefaçon,imitation
+a ~sournois,futé,finaud,roublard,fourbe,~perfide,hypocrite,menteur,voleur,chapardeur,fripon,coquin,narquois,moqueur,railleur,ironique,sarcastique,malicieux,astucieux,ingénieux:O,~subtil,fin:GY,~furtif:V,~secret,caché,camouflé,louche,suspect,douteux,véreux,malhonnête,déloyal,~traître,truqué,pipé,trafiqué,contrefait,frelaté,clandestin:N,~illégal,illicite,interdit,défendu,indiscret,fouineur,doucereux,enjôleur,flatteur,retors,madré,matois,crédule,~naïf,dupe,candide
+t voler,chiper,cacher,tromper,duper,berner,rouler:VY,leurrer,piéger,arnaquer,escroquer,filouter,gruger,flouer,embobiner,enjôler,amadouer,trahir,dénoncer,moucharder,cafarder,espionner,épier,guetter,surveiller,filer,fouiller:Z,dérober,subtiliser,chaparder,barboter,piller:C,dévaliser,cambrioler,détrousser,escamoter:A,dissimuler,camoufler,truquer,trafiquer:O,falsifier,feindre,simuler,prétendre,nier,celer,enfouir:Z,enterrer:Z,planquer,déjouer,détourner,enlever,kidnapper,séquestrer,ligoter:C,bâillonner,crocheter,forcer,fracturer,zieuter:l
+i mentir,ruser,fouiner,fureter,farfouiller,comploter:C,conspirer,magouiller,intriguer,resquiller,frauder,marauder,braconner:F,louvoyer:M,biaiser,tergiverser:S,finasser
+tq checker
+V|vitesse et mouvement|J3r3w1C1x1
+m zigzag:Y,bond,essor,lévrier:a,turbo,réacteur,ressort:OY,tournis,soubresaut=subʁəso,spasme:D,réflexe,mouvement,déplacement,jaillissement,rebond,heurt,dynamisme,tonus=tɔnys:D,zèle,empressement,dérapage,piqué:w,dépassement,marathonien,messager,éclaireur:C,cascadeur:AC,patineur:I,skieur:I,surfeur=sœʁfœʁ:M,parachutiste:w
+f flèche:CY,ruée,galopade,chevauchée:Ca,envolée,échappée,dégringolade,agitation,frénésie,effervescence,fougue:C,vigueur:G,énergie:G,vitalité,rapidité,vélocité,célérité,promptitude,précipitation,accélération,impulsion,secousse,saccade,trépidation,hélice:O,turbine:O,torpille:CM,roquette:C,catapulte:C,fronde:C,débandade:C,ruade:a,volée,giclée,embardée:r,chiquenaude,pichenette,gambade,cavale:R,trotte
+a fougueux,~prompt,~preste,~alerte,véloce,fulgurant,foudroyant,supersonique,expéditif,~hâtif,précipité,pressant,agité,remuant,frétillant,sautillant,bondissant,virevoltant,tourbillonnant,trépidant,frénétique,effréné,déchaîné,impétueux,énergique,dynamique,tonique:D,vigoureux:DG,~actif,affairé,empressé,impatient,~fébrile:D,électrique:Ol,mobile,mouvant,volant,roulant,galopant,filant,fuyant,~soudain,~subit,~brusque,saccadé,instantané,immédiat,éclair/éclair,express/express
+t propulser,catapulter,accélérer,activer,agiter,remuer,balancer,ballotter,brandir:C,happer,saisir,distancer,poursuivre,pourchasser:C,talonner,enjamber,sauter,dévaler:Z,gravir:Z,escalader:Z,percuter,heurter,culbuter,basculer,éjecter,expulser,tourner,retourner:Z,cingler
+i chavirer,chuter,tourner:O,foncer:C,fuser,surgir,déferler,débouler,dégringoler:Z,tomber,rebondir:Y,ricocher,pivoter,serpenter,remuer,bouger,piétiner,cavaler,décamper,accourir,palpiter:H,tressauter,cahoter:r,osciller,vaciller:D
+S|lenteur et calme|N3H1T2e1d1
+m calme,bercement,balancement,flottement,promeneur,flâneur,paresseux:a,fainéant,lambin,traînard,tortillard:r,ralenti,yoga,massage:D,farniente,havre,ermite,sage,philosophe:E,équilibre,ordre,soin:D,doigté=dwate,délassement,marasme
+f quiétude,sérénité,tranquillité,lenteur,paresse,flemme,indolence,nonchalance,mollesse:Y,langueur,flânerie,détente,relaxation,méditation,contemplation,balancelle,plaine:Z,oisiveté,monotonie,pesanteur,inertie=inɛʁsi,immobilité,stagnation=stagnasjɔ̃,prudence,modération,sobriété,discrétion,pudeur,modestie,carpe:M,ouate:Y
+a mou:Y,~tranquille,~calme,placide,~posé,pondéré,patient,~prudent,immobile,figé,inerte,statique,stable,~fixe,alangui,languissant,nonchalant,indolent,flemmard,mollasson,lambin,traînard,sédentaire,désœuvré,~pensif,songeur,absent,détendu,relaxé,reposé,apaisé,rassuré,zen=zɛn/zen,cool/cool=kul,ouaté:Y,~modéré,mesuré,réservé,effacé,soumis,monotone,routinier,ennuyeux,plat:YZ,flasque:Y,avachi,affalé,vautré,allongé,assis,retardataire,pesant:G,gourd,humble:h,seul/seule
+t poser,déposer,reposer,détendre,relaxer,ralentir,freiner,arrêter,stopper,suspendre:O,immobiliser,fixer:O,ménager,soigner:D,observer,regarder,lisser:Y,allonger:G,installer:O,caler
+i lambiner,traînasser,lézarder:x,croupir:K,végéter:v,languir,souffler,buller,glander,pantoufler
+aq plate:L
+iq niaiser:P
+O|outils et bricolage|m3d2c1Y2Z1
+m clou,écrou,marteau,tournevis=tuʁnəvis,rabot,maillet,étau,levier,treuil,palan,piton,boulon,rivet,engrenage,rouage,piston,outillage,échafaudage,escabeau,niveau,mètre,mastic,ciment:Z,goudron:Y,câble,grillage,gond,décapsuleur,canif,sécateur:j,plantoir:j,rouet:ty,fuseau:t,microscope:E,gadget=gadʒɛt,bidule,machin,truc,engin,appareil,mécanisme,système,dispositif,bricoleur,inventeur:E,réparateur:m,rafistolage,bricolage,montage,assemblage,réglage,graissage,ponçage,sciage,perçage,rabotage,soudage,usinage,joint,tampon,pédalier,dérailleur:J,cliquet,cran:C,ergot,taquet,tenon,goujon,tourillon,madrier:F,chevron,tasseau,liteau,contreplaqué,placage,aggloméré,parpaing:Z,moellon=mwalɔ̃:Z
+f scie,tenaille,vis,hache:C,truelle,perceuse,ponceuse,meule,enclume,massue:C,masse:G,cognée,serpe,cisaille,vrille,chignole,pointe:Y,chaîne,courroie,poulie,manivelle,grue:G,pelleteuse:G,bétonnière,machine,mécanique,valve,soupape,vanne,pile,prise,rallonge,équerre,soudure,charnière,targette,tringle,goupille,clavette,bielle,invention,réparation,rustine:r,latte,solive,tôle:Y,ferraille:KY,bidouille,débrouille
+a bricoleur,pratique,~utile,~solide:GYZ,robuste:DG,vissé,cloué,collé,soudé,rivé,réparé,rafistolé,mécanique,automatique,pointu:Y,aiguisé,affûté,acéré:L,dentelé:Y,cranté,fileté,huilé,graissé,démonté,réglé,~précis
+t visser,clouer,coller,poncer:Y,limer:Y,raboter,forger,souder,river,boulonner,dévisser,déclouer,décoller,démonter,monter,assembler,rafistoler,bricoler,retaper,rénover,restaurer,desserrer,redresser,marteler,enfoncer,graisser,huiler,affûter,aiguiser,creuser:YZ,forer:Z,pomper,actionner,manier,manipuler,bidouiller,brancher,raccorder,étayer,consolider,renforcer,mortaiser,enduire,cimenter,plâtrer:D,crépir
+i coincer,gripper,fonctionner,marcher
+Y|matières et formes|O2t2Z2k1l1
+m fer,acier,plastique,caoutchouc=kautʃu,carton,papier,liège,ambre,granit=gʁanit:Z,gravier:Z,crin,molleton,nylon,chanvre,jute,osier,rotin,raphia,rond,carré,cercle,ovale,cube,cône,cylindre,losange,rectangle,angle,bord,creux:Z,grumeau:n,bloc:Z,fragment,brin:G,filament,relief,contour,poli,étain,plomb=plɔ̃:G,laiton,platine,chrome,aluminium=alyminjɔm,nickel,cirage,latex,vinyle,polystyrène,élastique,genre,côté,fond
+f pierre:Z,brique:Z,argile:Z,terre:Z,mousseline,gaze,bure,fibre,trame,texture,matière,surface,forme:D,sphère,pique,arête,fente,strie,rainure,encoche,entaille,courbe,spirale,volute,ondulation,pyramide:GTZ,croix,barre,lamelle,plaque,carapace:a,limaille,sciure:F,glu,poix,fonte,rugosité,dureté,souplesse,raideur,épaisseur:G,rondeur,minceur:G,chose,façon,manière,sorte
+a dur:Z,rond,creux:Z,droit,rugueux,rêche,râpeux,granuleux,grumeleux,duveteux,pelucheux,flexible,élastique,raide:Z,~rigide,~ferme,fragile:DG,friable,cassant,spongieux,poreux,collant,pâteux,huileux,~carré,ovale,triangulaire,rectangulaire,cubique,sphérique,conique,courbe,arrondi,bombé,renflé,pansu,creusé,bosselé,plissé,gaufré,strié,cannelé,ondulé,torsadé,tressé,noué,épais:G,mince:G,~large:G,~plein:G,dense:G,compact=kɔ̃pakt/compacte,~massif:GZ,brut:Z,ciré,laqué,métallique,pierreux:Z,sableux:Z,terreux:Z,argileux:Z,crayeux:Z,vitreux,plombé,étamé,chromé,nickelé
+t aplatir,arrondir,strier,gaufrer,onduler,mouler,enrouler,dérouler,empiler,entasser,émietter,broyer:Z,pulvériser,durcir,ramollir,assouplir,épaissir,amincir:G,affiner,alléger,alourdir,dégonfler,comprimer,tasser
+i mollir,rétrécir,coller
+Z|terre et pierre|F2I2Y2r2j2
+m caillou,rocher,mont,pic,sommet:G,précipice,abîme,canyon=kaɲɔn,coteau,vallon,talus,terril,tertre,monticule,mamelon,escarpement,éboulis,roc,silex=silɛks,grès,calcaire,schiste,basalte,quartz=kwaʁts,minerai,limon,humus=ymys,massif,chaînon,belvédère,panorama,surplomb=syʁplɔ̃,piolet:O,mousqueton:O,alpiniste:J,montagnard,spéléologue,géologue:E,fossé:C,filon,gisement,séisme:L,continent:G,pays:Q,territoire,lopin:j,dallage,muret,menhir:T,dolmen=dɔlmɛn:T,pierrier,isthme,promontoire
+f montagne:G,roche,colline,butte,vallée,crête,pente,paroi,corniche,faille,crevasse:I,dalle,stèle,forteresse:C,tranchée:C,cavité,combe,moraine:I,savane:Ca,lande,garrigue:v,ascension:J,cordée,agate,obsidienne,stalagmite,concrétion,géode,strate,motte:j,glèbe:j,tourbe,tourbière:e,sablière,gravière
+a rocheux,caillouteux,sablonneux,montagneux,escarpé,abrupt=abʁypt/abrupte,pentu,vallonné,accidenté,désertique,souterrain,~haut:G,élevé:G,vertigineux:L,inaccessible,minéral,fossile,terrestre,rupestre:A,alpin:I,montagnard,inébranlable:G,granitique,suisse
+t déterrer,daller,empierrer,aplanir,niveler,remblayer,dynamiter:C,sonder:e,ébranler:L,fissurer,éroder:T
+i bivouaquer:CN
+G|taille et force|C2J2y1Z1a1
+m mastodonte,hercule,malabar,séquoia=sekɔja:F,microbe:D,atome:E,rien,gabarit,format,calibre,pouvoir,empire,règne,orgueil,prestige,gigantisme,freluquet,minus=minys,poucet:y,lilliputien:y
+f force,puissance,robustesse,grandeur,largeur,longueur,ampleur,étendue,envergure:o,stature,majesté,noblesse,fierté,vaillance:C,bravoure:C,audace:C,petitesse,maigreur,faiblesse,fragilité,pincée,lichette,bribe,parcelle,molécule:E
+a +gros/grosse=gʁos,+grand,+petit,+vaste,+~énorme,+~immense,gigantesque,géant,colossal,titanesque,monumental,démesuré,imposant,majestueux,corpulent,obèse,puissant,herculéen,invincible:C,indomptable,~noble,glorieux:C,~suprême,impérial,souverain,infime,microscopique,lilliputien,nain,menu,frêle,chétif,maigrichon,malingre,rachitique,~faible:D,~délicat:D,~bas,ténu,riquiqui/riquiqui,rempli,comble
+t grandir,agrandir,grossir,enfler,élargir,déployer,amplifier,augmenter,tripler,rapetisser,rétrécir,diminuer,amoindrir,écourter,surpasser,mater,maîtriser
+i forcir,maigrir,culminer:Z
+C|bataille et aventure|L3y2G2R2V2
+m fusil,guerrier,général,colonel,sergent,caporal,mousquetaire,corsaire:M,flibustier:M,boucanier:M,rebelle,mutin,conquérant,envahisseur,barbare,samouraï=samuʁaj,gladiateur,archer,lancier,fantassin,adversaire,allié,camp:Q,fort,fortin,bastion,créneau,siège,assaut,combat,duel,canon,boulet,mousquet,pistolet,sabre,glaive,poignard,carquois,bouclier,plastron,étendard,drapeau,fanion,courage,panache,honneur,défi,abordage:M,sabordage:M,galion:M,vaisseau:M,explorateur:r,aventurier:r,trappeur:FQ,shérif,baroudeur,mercenaire,justicier,vengeur,sauvetage,renfort,secours,armistice:S,traité:E
+f lance,arbalète,dague,rapière,hallebarde,cuirasse,guerre,mêlée,rixe,escarmouche,attaque,charge,riposte,défense,déroute,conquête,invasion,croisade:y,mission,sentinelle,armée,légion,horde,escouade,armada:M,cavalerie:a,garnison,barricade,cible,témérité,hardiesse,oriflamme,jungle:Fa,brousse:F,traque,capture,survie
+a courageux,vaillant:D,~hardi,audacieux,intrépide,héroïque,guerrier,martial,militaire,armé,casqué,cuirassé,blindé,fortifié,assiégé,vaincu,victorieux,triomphant,conquérant,rebelle,mutin,insoumis,indompté,barbare,bagarreur,batailleur,aventureux,périlleux,dangereux,risqué,épique:y,chevaleresque:y,aguerri,endurci,balafré
+t combattre,attaquer,transpercer,capturer,libérer,assiéger,envahir,bombarder,torpiller,couler,saborder,aborder,affronter,braver,provoquer,repousser,parer,désarmer,enchaîner,emprisonner,venger,découvrir,dégainer,décocher,armer,fortifier:D,rallier,mobiliser,enrôler
+i batailler,guerroyer,riposter,résister,avancer,périr,succomber,survivre,patrouiller,parlementer:q
+tq pogner
+D|soins et santé|k3B2m2L1S1
+m médecin,guérisseur:y,rebouteux:y,malade,patient,blessé,convalescent,mal,bobo,virus=viʁys,vaccin,cachet,comprimé,remède,médicament,pansement,sparadrap,bandage,stéthoscope,scalpel,bistouri,brancard,dispensaire,cabinet,régime,furoncle,abcès=apsɛ,torticolis,lumbago,rhumatisme,cataplasme,sérum,antidote,poison:R,venin:a,diagnostic=djagnɔstik,symptôme=sɛ̃ptom,traitement,rétablissement,herboriste:v,apothicaire:y,carabin,brancardier,ambulancier:r,secouriste:C,sauveteur:M
+f angine,rougeole,varicelle,coqueluche,colique,nausée,migraine,coupure,écorchure,entorse,foulure,fracture,courbature,maladie,épidémie,contagion,guérison,convalescence,pilule,gélule,compresse,béquille,civière,infirmerie,ordonnance,consultation,opération,radio,analyse,doctoresse,diète,cure,ventouse,attelle,minerve,prothèse,dentition,carie,indigestion:n,allergie,démangeaison,urticaire,jaunisse,anémie,vitamine
+a malade,souffrant,grippé,blessé,éclopé,estropié,contagieux,guéri,rétabli,~sain,dispos,convalescent,patraque,barbouillé,nauséeux,douloureux,endolori,courbaturé,~médical,pansé,plâtré,vacciné,allergique,souffreteux,~maladif
+t guérir,panser,bander,opérer,ausculter,examiner,vacciner,ranimer,réanimer,prescrire,traiter,contaminer,infecter,empoisonner,affaiblir
+i dépérir,récupérer,cicatriser,enfler,gonfler,vomir:K,hoqueter,renifler,flancher
+Q|Québec|I3F2e1P1n1
+mq harfang:Io,traversier:M,portage:r,draveur:em,habitant:j,rigodon,aréna:J,nordet,fjord=fjɔʁd:M,fleurdelisé,joual:q,sacre:L,parlure:q,cipaille:n,cretons:n
+fq courtepointe:Nt,boucane:x,bordée:I,guédille:n`;
 const R={
- NM:`chat,chien,chiot,chou,chapeau,château,chasseur,chausson,chameau,champ,chant,cheval,chef,chêne,chocolat,chiffon,chouchou,sac,sel,sou,soleil,singe,saucisson,serpent,sifflet,souci,sachet,sapin,sabot,cerf,citron,cygne,seau,saut,sirop,sorcier,savon,salon,soldat,sultan,sanglier,serveur,saule,sol,seuil,sushi=suʃi,sucre,sucrier,poisson,pinson,garçon,glaçon,cuisinier,zèbre,zéro,zigzag,oiseau,lézard,raisin,cousin,voisin,blouson,gazon,buisson,gilet,jardin,juge,jongleur,jambon,journal,geai,genou,gendarme,pigeon,bijou,fromage,nuage,village,plumage,jus,jeu,ange,tambour,tapis,taureau=tɔʁo,tonton,toit,thé,tigre,tonnerre,trottoir,tatou,tracteur,trésor,tricot,train,thon,tonneau,talon,tutu,dindon,dé,doigt=dwa,docteur,dauphin,dragon,dos,papa,pape,pain,panier,papillon,pirate,poivron,pompier,plombier,poulet,poireau,peuplier=pøplije,pneu,paon,pot,port,puits,pou,bateau,bébé,boulanger,bonbon,bouton,buffet,bureau,baron,balai,blaireau,brochet,broc,bol,bord,bœuf,bus,bruit,caillou,canard,coq,crapaud,couteau,cadeau,cou,clou,coucou,cœur,cuir,crabe,cratère,crocodile,gâteau,gorille,goûter,grain,gant,grenier,grillon,gravier,fermier,facteur,feu,fil,flocon,fauteuil,fusil,feutre,fruit,veau,vélo,vent,ver,verre,violon,vautour,vœu,loup,lapin,lion,lit,renard,rat,roi,rocher,ruisseau,moulin,mouton,melon,mur,mot,navet,nain,nœud,écureuil,écrou,éléphant,épouvantail,ours,oursin,âne,élan,oncle,ogre,artichaut,escargot,océan,os,œuf,aspirateur,huissier,parfum=paʁfœ̃,lundi,emprunt,embrun,agneau,champignon,peigne,rossignol`,
- NF:`chaussette,chaussure,chanson,chèvre,chaise,chouette,cheminée,chemise,chenille,chaîne,chance,chose,souris,saucisse,sauce,serviette,sirène,cerise,cigale,soupe,sœur,sorcière,sardine,salade,seiche,sacoche,souche,sauterelle,sucette,statue,suie,tasse,tisane,tortue,tarte,tante,tomate,trompette,toupie,trousse,tresse,truite,tuile,dinde,dent,danse,douche,dame,dentelle,dune,pomme,poule,plume,pipe,patate,pie,poupée,prune,puce,plage,page,pluie,pelouse,peur,bouche,bouteille,barbe,baleine,banane,biche,brosse,bûche,bougie,bise,brise,blouse,cage,cabane,carotte,cuillère,cuisine,cuisse,crêpe,corde,queue,gare,guêpe,grenouille,gazelle,gazette,girafe,jupe,joue,jument,gelée,jalousie,neige,loge,tige,zizanie,fusée,fourchette,fourmi,fraise,flûte,fée,fête,feuille,fleur,flamme,ficelle,phrase,valise,vache,voiture,vipère,valse,vapeur,ventouse,louve,lune,laine,limace,rose,roue,reine,ruche,rivière,ruse,mouche,mousse,moustache,marmite,musique,muse,niche,nuit,noix,nouille,huître,autruche,araignée=aʁeɲe,abeille,étoile,orange,île,usine,écharpe,assiette,ombre,ondée,oie,montagne,vigne,ligne,baignoire,châtaigne`,
- ADJ:`~sec,frais,blanc,sot,chaud,chic/chic,chauve,chétif,chiffonné,séché,fâché,enchanté,ensorcelé,sérieux,soucieux,~sage,sourd,~doux,roux,gris,gras,suisse,sucré,salé,jaune,jaloux,~joyeux,~gentil,joufflu,juteux,rouge,rose,vert,~vif,~fou,~fier=fjɛʁ,fin,faux,fougueux,tendre,tordu,têtu=tety/têtue=tety,tatillon,touffu,dodu=dody/dodue=dody,doré,droit,dur,pâle,plat,pressé,poli,propre,pointu,pimpant,pataud,pur,bavard,blond,brun,bossu,barbu,boudeur,bougon,creux,cru,cuit,court,curieux,craintif,crépu,~gai=ge/gaie=ge,gourmand,glacé,grognon,~lent,lisse,lourd,mou,muet,mûr,nu,ronchon,rusé,rieur=ʁijœʁ/rieuse=ʁijøz,rond,zélé,zébré,usé,velu,vorace,verni,violet,visqueux,mignon,humble,défunt,+gros/grosse=gʁos,+grand,+petit,+bon,+joli,~bruyant,~sournois,~tranquille`,
- VT:`chercher,sécher,sucer,suçoter,sucrer,saisir,chasser,chausser,chatouiller,chiper,changer,chanter,choisir,casser,couper,croquer,cacher,cuisiner,cueillir,cuire,gratter,goûter,grignoter,garder,gober,gâcher,gâter,jeter,juger,gifler,tirer,tondre,tâter,toucher,tresser,tordre,tremper,taquiner,tapoter,dévorer,dessiner,décoiffer,déchirer,déposer,dorloter,pousser,porter,prendre,piquer,pincer,peser,pêcher,pétrir,plier,bousculer,brosser,broder,boire,battre,fouetter,froisser,ficeler,frotter,friser,voler,voir,vendre,visser,viser,laver,lécher,lancer,ranger,ronger,raser,manger,mordre,siffler,suivre,séduire,secouer,saluer,soulever,souffler,saupoudrer,essuyer,astiquer,attacher,écraser,éplucher,embrasser,zieuter,peigner,soigner,gagner,signer`,
- VI:`chuchoter,zézayer,siffler,sursauter,soupirer,sangloter,sautiller,chanceler,chavirer,chuter,tousser,trembler,trotter,tourner,trépigner,tressaillir,danser,dormir,digérer,pleurer,partir,pouffer,bougonner,bâiller,bégayer,bouder,grogner,glisser,galoper,gigoter,jaser,jubiler,jongler,filer,flâner,frissonner,ronfler,rougir,râler,radoter,ricaner,rire,roucouler,loucher,miauler,mijoter,nager,crier`,
  ADV:`souvent,sans cesse,sans souci,sitôt,aussitôt,sur-le-champ=syʁ lə ʃɑ̃,sous peu,çà et là,chaque soir,chaque jour,tout doucement,tout de suite=tu d sɥit,toujours,très tôt,trop tard,tant bien que mal=tɑ̃ bjɛ̃ kə mal,à tâtons=a tatɔ̃|a tɑtɔ̃,de bon cœur,partout,par-ci par-là=paʁ si paʁ la,pas à pas=pa z‿a pa|pɑ z‿a pɑ,jour et nuit,vite,beaucoup`,
- NMQ:`char,chum=t͡ʃɔm,dépanneur,bleuet,maringouin,ouaouaron,siffleux,suisse,carcajou,chevreuil,orignal,caribou,castor,pic-bois,cabanon,chalet,banc de neige=bɑ̃ d nɛʒ,poêle,chandail,bas=bɑ,soulier,cégep=seʒɛp,guichet,cellulaire,courriel,magasinage,pâté chinois=pate ʃinwa|pɑte ʃinwa,sirop d'érable,beigne,bonhomme,gugusse,bazou,toutou,suçon,chiard,dégât,placotage,niaiseux,flo,pitou,minou,boss=bɔs,piton,cossin,traîneau,toboggan,dépotoir,tuyau,écureux`,
- NFQ:`tuque,poutine,tourtière,cabane à sucre,tire,bécosse,patente,bébelle,guenille=gənij,débarbouillette,gougoune,sloche,gadoue,poudrerie,épinette,outarde,mouffette,chicane,jasette,piasse,cenne,blonde,job=d͡ʒɔb,tabagie,binerie,motoneige,cantine,crème glacée,mitaine,bine,chaudière,catalogne,galerie`,
- ADJQ:`quétaine,niaiseux,écœurant,plate,tannant,smatte,chicaneux,épais,croche,mêlé=mele/mêlée=mele,pogné,chaudasse,gossant,tiguidou/tiguidou,flyé=flaje/flyée=flaje,tata/tata,débiscaillé,magané,frette,bébête,téteux`,
- VTQ:`magasiner,niaiser,achaler,taponner,gosser,checker,pogner,garrocher,zigonner,chicaner,flatter,patenter,pitcher,catcher,maganer,bizouner`,
- VIQ:`placoter,chialer,capoter,pelleter,niaiser,zigonner,bretter,sacrer,dégeler,jaser,patiner,glisser`,
  ADVQ:`pantoute,astheure,icitte,en masse,à matin,drette là,tantôt,de même,en titi,pas pire=pa piʁ|pɑ piʁ,en tabarnouche,à soir,tout le temps=tu l tɑ̃,en simonaque,ben raide=bɛ̃ ʁɛd`,
  // formes fléchies dont la prononciation s'écarte de la règle
  X:`œufs=ø,bœufs=bø,gaiment=gemɑ̃`,
@@ -885,8 +1214,37 @@ const radj=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const fl=x.m
 const rv=(s,tr)=>rd(s).filter(t=>M.simple(t)).map(t=>Object.assign(W(t),{inf:t,tr}));
 const uniq=a=>{const s=new Set;return a.filter(e=>{const k=e.t;if(s.has(k))return false;s.add(k);return true})};
 const advOf=A=>A.filter(a=>a.adv).map(a=>W(M.adverbe(a.m.t)));
-const NM=rd(R.NM).map(W),NF=rd(R.NF).map(W),ADJ=radj(R.ADJ),VT=rv(R.VT,1),VI=rv(R.VI,0),ADV=[...rd(R.ADV).map(W),...advOf(ADJ)];
-const NMQ=rd(R.NMQ).map(W),NFQ=rd(R.NFQ).map(W),ADJQ=radj(R.ADJQ),VTQ=rv(R.VTQ,1),VIQ=rv(R.VIQ,0),ADVQ=[...rd(R.ADVQ).map(W),...advOf(ADJQ)];
+// Lecture des champs : les racines par catégorie et, pour chaque graphie, son champ et ses champs secondaires.
+const CHAMPS=[],SEMR=new Map,RL={NM:[],NF:[],ADJ:[],VT:[],VI:[],NMQ:[],NFQ:[],ADJQ:[],VTQ:[],VIQ:[]};
+{const K={m:'NM',f:'NF',a:'ADJ',t:'VT',i:'VI'},L=CH.trim().split('\n'),ix={};
+ for(const l of L)if(l[1]==='|'){const[c,nom,liens]=l.split('|');ix[c]=CHAMPS.push({c,nom,liens:liens.match(/[A-Za-z]\d/g)||[]})-1}
+ for(const f of CHAMPS)f.liens=f.liens.map(x=>[ix[x[0]],+x[1]/10]);
+ let c=-1;
+ for(const l of L){
+  if(l[1]==='|'){c=ix[l[0]];continue}
+  const sp=l.indexOf(' '),a=RL[K[l[0]]+(sp>1?'Q':'')];
+  for(const it of l.slice(sp+1).split(',')){
+   const m=it.match(/^(.*?)(?::([A-Za-z]+))?$/),ts=m[1].replace(/^[+~]*/,'').split('/').map(x=>x.split('=')[0]);
+   a.push(m[1]);
+   let r=SEMR.get(ts[0]);if(!r)r={h:c,s:new Set};else if(r.h!==c)r.s.add(c);
+   if(m[2])for(const t of m[2])if(ix[t]!==r.h)r.s.add(ix[t]);
+   for(const t of ts)SEMR.set(t,r)}}}
+// ===== Micro base vectorielle : le sens des mots =====
+// Un mot est un vecteur sur les axes des champs : 1 sur son champ, SEC sur ses champs secondaires, puis diffusion
+// vers les champs liés (LK). La proximité de deux mots est le cosinus de leurs vecteurs. Rien d'appris : tout se lit
+// dans le lexique ci-dessus. Un mot dérivé hérite du vecteur de sa racine.
+const NCH=CHAMPS.length,SEC=.6;
+const LK=CHAMPS.map((f,i)=>{const r=new Float32Array(NCH);r[i]=1;return r});
+CHAMPS.forEach((f,i)=>{for(const[j,w]of f.liens){LK[i][j]=Math.max(LK[i][j],w);LK[j][i]=Math.max(LK[j][i],w)}});
+const LK2=LK.map(a=>{const r=new Float32Array(NCH);for(let j=0;j<NCH;j++){let t=0;for(let k=0;k<NCH;k++)t+=a[k]*LK[k][j];r[j]=t}return r});
+// Forme creuse [champ, poids, …] : seuls les champs du mot, avec des poids tels que le vecteur diffusé soit de norme 1.
+const creux=r=>{if(r.v)return r.v;const a=[r.h,1];for(const j of r.s)a.push(j,SEC);let n=0;for(let i=0;i<a.length;i+=2)for(let j=0;j<a.length;j+=2)n+=a[i+1]*a[j+1]*LK2[a[i]][a[j]];n=Math.sqrt(n);for(let i=1;i<a.length;i+=2)a[i]/=n;return r.v=a};
+const dense=sv=>{const d=new Float32Array(NCH);for(let i=0;i<sv.length;i+=2){const r=LK[sv[i]],w=sv[i+1];for(let j=0;j<NCH;j++)d[j]+=w*r[j]}return d};
+const svOf=t=>{const r=SEMR.get(t);return r?creux(r):undefined};
+const avecSens=e=>Object.assign(e,{sv:svOf(e.inf||e.t)});
+const sensAdj=A=>A.map(a=>{const sv=svOf(a.m.t);a.sv=a.m.sv=a.f.sv=sv;if(!SEMR.has(a.f.t))SEMR.set(a.f.t,SEMR.get(a.m.t));return a});
+const NM=rd(RL.NM.join()).map(W).map(avecSens),NF=rd(RL.NF.join()).map(W).map(avecSens),ADJ=sensAdj(radj(RL.ADJ.join())),VT=rv(RL.VT.join(),1).map(avecSens),VI=rv(RL.VI.join(),0).map(avecSens),ADV=[...rd(R.ADV).map(W),...advOf(ADJ)];
+const NMQ=rd(RL.NMQ.join()).map(W).map(avecSens),NFQ=rd(RL.NFQ.join()).map(W).map(avecSens),ADJQ=sensAdj(radj(RL.ADJQ.join())),VTQ=rv(RL.VTQ.join(),1).map(avecSens),VIQ=rv(RL.VIQ.join(),0).map(avecSens),ADVQ=[...rd(R.ADVQ).map(W),...advOf(ADJQ)];
 const LX={fr:{NM,NF,ADJP:ADJ.filter(a=>a.pre),ADJN:ADJ.filter(a=>!a.pre),VT,VI,ADV},
  qc:{NM:uniq([...NM,...NMQ]),NF:uniq([...NF,...NFQ]),ADJP:ADJ.filter(a=>a.pre),ADJN:[...ADJ.filter(a=>!a.pre&&!ADJQ.some(b=>b.m.t===a.m.t)),...ADJQ],VT:uniq([...VT,...VTQ]),VI:uniq([...VI,...VIQ]),ADV:uniq([...ADV,...ADVQ])}};
 const PREPS=`sur=syʁ,sous=su~z,dans=dɑ̃~z,avec=avɛk,sans=sɑ̃~z,vers=vɛʁ,pour=puʁ,chez=ʃe~z,contre=kɔ̃tʁ,derrière=dɛʁjɛʁ,devant=dəvɑ̃,près de=pʁɛ də~de,loin de=lwɛ̃ də~de,autour de=otuʁ də~de,à côté de=a kote də~de`.split(',').map(x=>{const[a,b]=x.split('~');const e=list(a)[0];if(b==='de')e.de=1;else if(b)e.lz=b;return e});
@@ -911,19 +1269,62 @@ const mapVar=(p,to)=>{if(to==='qc')return NAS[p]||p;p=BASE[p]||p.replace(/ː$/,'
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const tk=(x,e,sT=' ',sP=' ')=>{const p=x.q?(e.pq||QC(e.p,e.t)):e.p,ph=toks(p);const k={t:e.t,p,ph,v0:e.v0!==undefined?e.v0:ELI.has(toks(e.p)[0]),sT,sP};if(e.d)k.d=e.d;return k};
 const P=(x,e)=>x.q?e.phq:e.ph;
-function lw(x,ph,key){let c=0;const m=new Set;for(const p of ph)if(x.T.has(p)){c++;m.add(p)}let b=1;if(m.size>1)for(const g of x.G)if(g.length>1&&g.filter(p=>m.has(p)).length>1)b*=1.6;let v=x.k*Math.log(1+c)+Math.log(Math.min(b,6));const u=key?x.used.get(key)||0:0;if(u)v-=u*(key[0]==='#'?.7:3+x.k*1.5);return v}
-function pick(x,arr,ph,key){const ls=arr.map(e=>lw(x,ph(e),key&&key(e)));const mx=Math.max(...ls);let tot=0;const ws=ls.map(v=>{const e=Math.exp(v-mx);tot+=e;return e});let r=x.R()*tot;for(let i=0;i<arr.length;i++){r-=ws[i];if(r<=0)return arr[i]}return arr[arr.length-1]}
+// Contexte de sens d'une phrase en cours : x.a additionne les formes creuses du thème et des mots déjà tirés ;
+// x.g en est le vecteur diffusé et normalisé, recalculé seulement quand x.a a changé.
+function cosX(x,sv){
+  if(x.gd){const a=x.a,g=x.g;let n=0;for(let i=0;i<NCH;i++){const r=LK2[i];let t=0;for(let j=0;j<NCH;j++)t+=r[j]*a[j];g[i]=t;n+=t*a[i]}n=Math.sqrt(n)||1;for(let i=0;i<NCH;i++)g[i]/=n;x.gd=0}
+  let t=0;for(let i=0;i<sv.length;i+=2)t+=sv[i+1]*x.g[sv[i]];return t}
+// Un mot plein vient d'être tiré : on note sa cohérence avec le contexte, puis il rejoint le contexte.
+const sens=(x,e)=>{const sv=e.sv;if(!x.s||!sv)return;x.co+=cosX(x,sv);x.cn++;for(let i=0;i<sv.length;i+=2)x.a[sv[i]]+=sv[i+1];x.gd=1};
+// Poids (logarithme) d'un candidat : sons visés, proximité de sens avec le contexte, pénalité de répétition.
+const lph=(x,ph)=>{let c=0;const m=new Set;for(const p of ph)if(x.T.has(p)){c++;m.add(p)}let b=1;if(m.size>1)for(const g of x.G)if(g.length>1&&g.filter(p=>m.has(p)).length>1)b*=1.6;return x.k*Math.log(1+c)+Math.log(Math.min(b,6))};
+const tire=(x,arr,ls,mx)=>{const n=arr.length;let tot=0;for(let i=0;i<n;i++)tot+=ls[i]=Math.exp(ls[i]-mx);let r=x.R()*tot;for(let i=0;i<n;i++){r-=ls[i];if(r<=0)return arr[i]}return arr[n-1]};
+// Petites listes (déterminants, prépositions, mots de liaison) : la clé de répétition est une chaîne.
+function pick(x,arr,ph,key){
+  const n=arr.length,ls=new Float64Array(n);let mx=-Infinity;
+  for(let i=0;i<n;i++){let v=lph(x,ph(arr[i]));const k=key&&key(arr[i]),u=k?x.used.get(k)||0:0;if(u)v-=u*(k[0]==='#'?.7:3+x.k*1.5);ls[i]=v;if(v>mx)mx=v}
+  return tire(x,arr,ls,mx)}
 const use=(x,k)=>x.used.set(k,(x.used.get(k)||0)+1);
+// Mots pleins : le poids des sons est calculé une fois par liste et par génération (x.pw), le sens est un produit
+// scalaire creux avec le contexte, la répétition est marquée sur l'entrée (x.id : phrase candidate en cours).
+// sel : 'm' ou 'f' pour une liste d'adjectifs, sinon rien. FAM : frein aux mots d'une même racine dans la phrase
+// (roublard, roublardesse, enroublarder), marqué sur la racine (ro).
+const FAM=2.5;
+function mots(x,arr,sel){
+  const n=arr.length,ls=new Float64Array(n),s=x.s,pen=3+x.k*1.5,id=x.id;let mx=-Infinity;
+  let c=x.pw.get(arr);if(!c)x.pw.set(arr,c={});let b=c[sel||'e'];
+  if(!b){b=c[sel||'e']=new Float64Array(n);for(let i=0;i<n;i++)b[i]=lph(x,P(x,sel?arr[i][sel]:arr[i]))}
+  if(s&&x.gd)cosX(x,[]);const g=x.g;
+  for(let i=0;i<n;i++){
+    const a=arr[i],e=sel?a[sel]:a,sv=a.sv;let v=b[i];
+    if(s&&sv){let t=0;for(let j=0;j<sv.length;j+=2)t+=sv[j+1]*g[sv[j]];v+=s*t}
+    if(e.ui===id)v-=e.uc*pen;
+    const o=e.ro||(sel?a.m:e);if(o.ri===id)v-=o.rc*FAM;
+    ls[i]=v;if(v>mx)mx=v}
+  const a=tire(x,arr,ls,mx),e=sel?a[sel]:a,o=e.ro||(sel?a.m:e);
+  if(e.ui===id)e.uc++;else{e.ui=id;e.uc=1}
+  if(o.ri===id)o.rc++;else{o.ri=id;o.rc=1}
+  sens(x,a);return a}
 function dform(x,d,next){if(next.v0&&d.vt){const el=d.vt.endsWith("'");return tk(x,E(d.vt,d.vp),el?'':' ',el?'':(d.lz?'‿':' '))}return tk(x,d)}
 const COMMA=()=>({t:',',p:'',ph:[],punct:1}),PIPE=()=>({t:',',p:'|',ph:[],punct:1});
 // ===== Mots tirés des racines par les règles : dérivés, souvent inventés =====
-// Construit à la demande, une fois par variante. Un mot dont un son sort de l'inventaire est écarté.
+// Calculés racine par racine, à la demande, et gardés en cache. Un mot dont un son sort de l'inventaire est écarté.
 const DER={},DERX={},RENFORTS=new Set(['archi','super','mini']);
 const hiatus=ph=>ph.some((p,i)=>i&&VOW.has(p)&&VOW.has(ph[i-1]));
+// Les racines d'une variante qui se prêtent à la dérivation : mots simples, avec leur catégorie.
+function racines(v){
+  const L=LX[v],one=t=>!/[\s'-]/.test(t),r=[];
+  for(const [k,g] of [['NM','m'],['NF','f']])for(const n of L[k])if(one(n.t))r.push({e:n,c:'n',g,t:n.t,sv:n.sv});
+  for(const a of [...L.ADJP,...L.ADJN])if(one(a.m.t))r.push({e:a.m,a,c:'adj',t:a.m.t,sv:a.sv});
+  for(const e of uniq([...L.VT,...L.VI]))r.push({e,c:'v',t:e.inf,sv:e.sv});
+  return r;
+}
+const dx=v=>DERX[v]||(DERX[v]={inv:new Set([...INV[v].c,...INV[v].v].map(x=>x[0])),base:new Set(ALLV[v].map(e=>e.t)),un:new Map,plus:new Map,roots:racines(v)});
+const adjRoots=v=>{const X=dx(v);return X.ra||(X.ra=X.roots.filter(r=>r.c==='adj'))};
 // Range un dérivé {cat, t, g} : rend [liste, entrée], ou null s'il est écarté (son hors inventaire, hiatus).
-// meta : d (1 dérivé, 2 dérivé de dérivé), fam (famille du procédé), r (racine d'origine).
+// meta : d (1 dérivé, 2 dérivé de dérivé), fam (famille du procédé), r (racine d'origine), sv (sens, hérité de la racine).
 function ranger(v,d,tr,meta){
-  const X=DERX[v],ok=e=>e.ph.length>1&&(v==='qc'?e.phq:e.ph).every(p=>X.inv.has(p))&&!hiatus(e.ph);
+  const X=dx(v),ok=e=>e.ph.length>1&&(v==='qc'?e.phq:e.ph).every(p=>X.inv.has(p))&&!hiatus(e.ph);
   if(d.cat==='adjectif'){const m=W(d.t),f=W(M.feminin(d.t));return ok(m)&&ok(f)?['ADJ',{pre:false,m:Object.assign(m,meta),f:Object.assign(f,meta),...meta}]:null}
   if(d.cat==='verbe'&&!M.simple(d.t))return null;
   const e=W(d.t);if(!ok(e))return null;
@@ -932,73 +1333,117 @@ function ranger(v,d,tr,meta){
   return [tr?'VT':'VI',Object.assign(e,{inf:d.t,tr},meta)];
 }
 const trans=(d,from)=>from?from.tr:/^e[nm]/.test(d.f)||/^e[nm]/.test(d.t)?1:0;
+// Les dérivés d'une racine : [liste, entrée] pour chaque mot gardé. garde=false : calcul sans mise en cache.
+function un(v,r,garde=true){
+  const X=dx(v);let o=X.un.get(r);if(o)return o;o=[];const vu=new Set;
+  for(const d of M.derive(r.t,r.c==='n'?{cat:'n',genre:r.g}:{cat:r.c})){
+    if(d.f==='pluriel'||d.f==='féminin'||X.base.has(d.t)||vu.has(d.t)||(d.cat==='adverbe'&&r.a&&r.a.adv))continue;
+    const k=ranger(v,d,d.cat==='verbe'?trans(d,r.c==='v'?r.e:null):0,{d:1,fam:d.f,r:r.t,ro:r.e,sv:r.sv});
+    if(k){vu.add(d.t);if(k[0]==='ADJ')vu.add(k[1].f.t);o.push(k)}
+  }
+  if(garde)X.un.set(r,o);return o;
+}
+// Tous les dérivés d'une variante, sans doublon d'une racine à l'autre. Long : la génération ne s'en sert pas.
 function derives(v){
   if(DER[v])return DER[v];
-  const L=LX[v],seen=new Set(ALLV[v].map(e=>e.t)),D={NM:[],NF:[],ADJ:[],VT:[],VI:[],ADV:[]};
-  DERX[v]={inv:new Set([...INV[v].c,...INV[v].v].map(x=>x[0])),seen,plus:new Map};
-  const take=(d,r,from)=>{
-    if(d.f==='pluriel'||d.f==='féminin'||seen.has(d.t))return;
-    const k=ranger(v,d,d.cat==='verbe'?trans(d,from):0,{d:1,fam:d.f,r});
-    if(k){seen.add(d.t);D[k[0]].push(k[1])}
-  };
-  const one=t=>!/[\s'-]/.test(t);
-  for(const [k,g] of [['NM','m'],['NF','f']])for(const n of L[k])if(one(n.t))for(const d of M.derive(n.t,{cat:'n',genre:g}))take(d,n.t);
-  for(const a of [...L.ADJP,...L.ADJN])if(one(a.m.t))for(const d of M.derive(a.m.t,{cat:'adj'}))if(!(d.cat==='adverbe'&&a.adv))take(d,a.m.t);
-  for(const e of uniq([...L.VT,...L.VI]))for(const d of M.derive(e.inf,{cat:'v'}))take(d,e.inf,d.cat==='verbe'?e:null);
-  const fort=e=>RENFORTS.has(e.fam);
-  for(const e of D.ADJ)seen.add(e.f.t); // « buissonneuse » reste le féminin de « buissonneux »
-  DERX[v].src={v:[...D.VT,...D.VI],n:[...D.NM,...D.NF].filter(e=>e.fam==='dim'),a:D.ADJ.filter(e=>!fort(e))};
+  const X=dx(v),seen=new Set(X.base),D={NM:[],NF:[],ADJ:[],VT:[],VI:[],ADV:[]};
+  for(const r of X.roots)for(const [k,e] of un(v,r,false)){const t=e.m?e.m.t:e.t;if(seen.has(t))continue;seen.add(t);if(e.m)seen.add(e.f.t);D[k].push(e)}
   return DER[v]=D;
+}
+// Compte les dérivés par tranches de ms millisecondes, sans rien garder : rend {n, fini}. La page avance ainsi sans se figer.
+function compte(v,ms){
+  const X=dx(v),c=X.c||(X.c={i:0,n:0,seen:new Set(X.base)}),t0=Date.now();
+  while(c.i<X.roots.length&&(ms===Infinity||Date.now()-t0<ms))for(const [,e] of un(v,X.roots[c.i++],false)){const t=e.m?e.m.t:e.t;if(c.seen.has(t))continue;c.seen.add(t);if(e.m)c.seen.add(e.f.t);c.n++}
+  return {n:c.n,fini:c.i>=X.roots.length};
 }
 // Combinaisons de combinaisons : les dérivés d'un dérivé (redouaner → redédouaner, chaton → chatonner),
 // calculés à la demande et gardés en cache. Rend les entrées rangées par liste. Les renforts (archi-, super-, mini-)
 // restent hors de ce tirage : empilés, ils noieraient les autres procédés.
+// tous : toutes les graphies que les règles tirent des racines, gardées ou non. Un dérivé de dérivé qui retombe sur l'une
+// d'elles est écarté. Calcul unique par variante, sans prononciation, donc bref.
+function tous(v){
+  const X=dx(v);if(X.tous)return X.tous;const S=X.tous=new Set(X.base);
+  for(const r of X.roots)for(const d of M.derive(r.t,r.c==='n'?{cat:'n',genre:r.g}:{cat:r.c})){S.add(d.t);if(d.cat==='adjectif')S.add(M.feminin(d.t))}
+  return S;
+}
 function plus(v,e){
-  const X=DERX[v];let r=X.plus.get(e);if(r)return r;r={};
-  const t=e.m?e.m.t:e.t,src=e.inf?e:null;
+  const X=dx(v);let r=X.plus.get(e);if(r)return r;r={};
+  const t=e.m?e.m.t:e.t,src=e.inf?e:null,S=tous(v);
   for(const d of M.derive(t,{cat:e.m?'adj':e.inf?'v':'n',genre:e.g,chaine:[e.fam]})){
-    if(d.f==='pluriel'||d.f==='féminin'||RENFORTS.has(d.f)||X.seen.has(d.t))continue;
-    const k=ranger(v,d,d.cat==='verbe'?trans(d,src):0,{d:2,fam:d.f,r:e.r,via:t});
-    if(k)(r[k[0]]||(r[k[0]]=[])).push(k[1]);
+    if(d.f==='pluriel'||d.f==='féminin'||RENFORTS.has(d.f)||S.has(d.t))continue;
+    const k=ranger(v,d,d.cat==='verbe'?trans(d,src):0,{d:2,fam:d.f,r:e.r,ro:e.ro,via:t,sv:e.sv});
+    if(k&&!(k[0]==='ADJ'&&S.has(k[1].f.t)))(r[k[0]]||(r[k[0]]=[])).push(k[1]);
   }
   X.plus.set(e,r);return r;
 }
 // Conjugaison des verbes du lexique, à la 3e personne, gardée en cache.
 const CONJ=new Map,TEMPS=[['présent',.55],['imparfait',.15],['futur simple',.15],['passé composé',.15]];
+const CMODES=['Indicatif','Participe'],CTEMPS=TEMPS.map(t=>t[0]);
+const conj=(e,g)=>{const key=e.inf+'|'+g;let c=CONJ.get(key);if(c===undefined){c=M.conjugue(e.inf,{genre:g,modes:CMODES,temps:CTEMPS});CONJ.set(key,c)}return c};
+const forme=(x,e,o,cut)=>{const vx=VX.get(e.inf),ip=N(cut?o.p.replace(/^(?:il|ɛl)(?:z‿| )/,''):o.p),k=E(cut?o.t.replace(/^(?:il|elle)s? /,''):o.t,vx?ip.replace(vx[0],vx[1]):ip);return (x.q?k.phq:k.ph).every(p=>x.I.has(p))?k:null};
 function vform(x,e,pl,g){
   let r=x.R(),tm='présent';for(const[t,w]of TEMPS){if(r<w){tm=t;break}r-=w}
-  const key=e.inf+'|'+g;let c=CONJ.get(key);if(c===undefined){c=M.conjugue(e.inf,{genre:g});CONJ.set(key,c)}
-  const form=t=>{const f=c&&c.modes[0].temps.find(r=>r.temps===t),o=f&&f.formes[pl?5:2];if(!o)return null;
-    const vx=VX.get(e.inf),ip=N(o.p.replace(/^(?:il|ɛl)(?:z‿| )/,'')),k=E(o.t.replace(/^(?:il|elle)s? /,''),vx?ip.replace(vx[0],vx[1]):ip);return (x.q?k.phq:k.ph).every(p=>x.I.has(p))?k:null};
+  const c=conj(e,g),form=t=>{const f=c&&c.modes[0].temps.find(r=>r.temps===t),o=f&&f.formes[pl?5:2];return o?forme(x,e,o,1):null};
   return form(tm)||form('présent')||e;
 }
-// Tirage dans les mots inventés (dérivés) avec la probabilité x.inv, sinon dans les racines.
-// Une part PROFOND de ces tirages va un cran plus loin : six dérivés pris au hasard donnent leurs propres dérivés.
-const PROFOND=.3,SOURCES={NM:'vvvvva',NF:'vvvvva',ADJ:'vvvvva',ADV:'aaaaaa',VT:'vvvvnn',VI:'vvvvnn'};
+// Participe présent (« chantant »), pour le gérondif.
+function ppres(x,e,g){const c=conj(e,g),m=c&&c.modes.find(m=>m.mode==='Participe'),f=m&&m.temps.find(r=>r.temps==='présent'),o=f&&f.formes[0];return o?forme(x,e,o,0):null}
+// Tirage dans les mots inventés (dérivés) avec la probabilité x.inv, sinon dans les racines. Un échantillon de racines,
+// pris au hasard puis trié par les sons visés et le sens, donne ses dérivés de la liste demandée.
+// Une part PROFOND de ces tirages va un cran plus loin : les dérivés de ces racines donnent leurs propres dérivés.
+// Une génération tire d'abord RAC racines (x.dp), prises au hasard puis triées par les sons visés et le sens ;
+// leurs dérivés servent à toutes les phrases candidates.
+const PROFOND=.3,SOURCES={NM:'vvvvva',NF:'vvvvva',ADJ:'vvvvva',ADV:'aaaaaa',VT:'vvvvnn',VI:'vvvvnn'},ECH=200,RAC=32,FOND=8;
+function semis(x){
+  const X=dx(x.v),ra=adjRoots(x.v),c=[],w=[],vu=new Set,D={NM:[],NF:[],ADJ:[],VT:[],VI:[],ADV:[]};let tot=0;
+  if(x.s&&x.gd)cosX(x,[]);
+  for(let i=0;i<ECH;i++){const rs=i%4?X.roots:ra,r=rs[Math.floor(x.R()*rs.length)],sv=r.sv;let v=lph(x,P(x,r.e));if(x.s&&sv)for(let j=0;j<sv.length;j+=2)v+=x.s*sv[j+1]*x.g[sv[j]];c.push(r);tot+=w[i]=Math.exp(v)}
+  for(let n=0;n<RAC;n++){let u=x.R()*tot,i=0;while(i<ECH-1&&(u-=w[i])>0)i++;const r=c[i];if(vu.has(r))continue;vu.add(r);for(const [K,e] of un(x.v,r))D[K].push(e)}
+  D.v=[...D.VT,...D.VI];D.n=[...D.NM,...D.NF].filter(e=>e.fam==='dim');D.a=D.ADJ.filter(e=>!RENFORTS.has(e.fam));
+  return D;
+}
 function pool(x,k,base){
-  if(!x.D||!x.D[k].length||x.R()>=x.inv)return base;
-  if(x.R()>=PROFOND)return x.D[k];
-  const S=DERX[x.v].src,out=[];
-  for(const c of SOURCES[k]){const a=S[c],r=a.length&&plus(x.v,a[Math.floor(x.R()*a.length)])[k];if(r)out.push(...r)}
-  return out.length?out:x.D[k];
+  if(!x.inv||x.R()>=x.inv)return base;
+  const deep=x.R()<PROFOND,D=x.dp.d||(x.dp.d=semis(x));
+  if(!deep)return D[k].length?D[k]:base;
+  let out=x.dp[k];
+  if(!out){out=x.dp[k]=[];for(let i=0;i<FOND;i++){const S=D[SOURCES[k][Math.floor(x.R()*6)]],p=S.length&&plus(x.v,S[Math.floor(x.R()*S.length)])[k];if(p)out.push(...p)}}
+  return out.length?out:D[k].length?D[k]:base;
 }
 const plu=e=>{const f=FL(e,M.pluriel(e.t));return e.d&&f!==e?Object.assign(f,{d:e.d}):f};
-function NP(x,dep=0){
+// Mots de liaison des tournures hors enfilade.
+const QUI=E('qui','ki'),QUE=dt('que','kə',"qu'",'k'),COMME=E('comme','kɔm'),EN=Object.assign(E('en','ɑ̃'),{lz:'n'});
+const CMP=list('plus=ply,moins=mwɛ̃,aussi=osi'),INT=list('très=tʁɛ,trop=tʁo,si=si,bien=bjɛ̃,fort=fɔʁ,assez=ase');
+const PINF=[E('pour','puʁ'),Object.assign(E('sans','sɑ̃'),{lz:'z'}),...list('avant de=avɑ̃ də,afin de=afɛ̃ də,à force de=a fɔʁs də').map(e=>Object.assign(e,{de:1}))];
+const SUB=[dt('quand','kɑ̃','quand','kɑ̃t','t'),dt('lorsque','lɔʁskə',"lorsqu'",'lɔʁsk'),dt('dès que','dɛ kə',"dès qu'",'dɛ k'),dt('tandis que','tɑ̃di kə',"tandis qu'",'tɑ̃di k'),dt('pendant que','pɑ̃dɑ̃ kə',"pendant qu'",'pɑ̃dɑ̃ k'),dt('parce que','paʁs kə',"parce qu'",'paʁs k'),dt('puisque','pɥiskə',"puisqu'",'pɥisk')];
+const mot1=(x,L)=>{const e=pick(x,L,e=>P(x,e),e=>'p'+e.t);use(x,'p'+e.t);return e};
+const verbe=(x,tr)=>{const K=tr?'VT':'VI';return mots(x,pool(x,K,x.L[K]))};
+// Groupe nominal. nu : sans complément (ni « de + nom », ni relative), pour borner la longueur.
+function NP(x,dep=0,nu=0){
   const o=x.o,L=x.L,g=x.R()<.5?'m':'f',K=g==='m'?'NM':'NF';
-  let n=pick(x,pool(x,K,L[K]),e=>P(x,e),e=>e.t);use(x,n.t);
+  let n=mots(x,pool(x,K,L[K]));
   const pl=x.R()<.25&&!/[\s'-]/.test(n.t);if(pl)n=plu(n);
   let pre=null;
-  if(!n.v0&&x.R()<Math.min(.5,.08+.1*o)){pre=pick(x,L.ADJP,a=>P(x,a[g]),a=>a[g].t);use(x,pre[g].t)}
-  const pa=.15+.2*o,na=Math.floor(pa)+(x.R()<pa%1?1:0),posts=[];
-  for(let i=0;i<na;i++){const a=pick(x,pool(x,'ADJ',L.ADJN),a=>P(x,a[g]),a=>a[g].t);use(x,a[g].t);posts.push(pl?plu(a[g]):a[g])}
+  if(!n.v0&&x.R()<Math.min(.5,.08+.1*o)){pre=mots(x,L.ADJP,g)}
+  const pa=.15+.2*o,posts=[];let na=Math.floor(pa)+(x.R()<pa%1?1:0),fort=null;
+  // hors enfilade : un seul adjectif, parfois renforcé (« très sec »), au lieu de « sec, chaud et gris »
+  if(na>1&&x.R()>=x.e){na=1;if(x.R()<.5)fort=mot1(x,INT)}
+  for(let i=0;i<na;i++){const a=mots(x,pool(x,'ADJ',L.ADJN),g);posts.push(pl?plu(a[g]):a[g])}
   const first=pre?(pl?plu(pre[g]):pre[g]):n;
   const d=pick(x,pl?DET.p:DET[g],dd=>dform(x,dd,first).ph,dd=>'#'+dd.t);use(x,'#'+d.t);
   const out=[dform(x,d,first)];
   if(pre)out.push(tk(x,first));
   out.push(tk(x,n));
-  posts.forEach((a,i)=>{if(i>0)out.push(i===posts.length-1?tk(x,CJ.et):COMMA());out.push(tk(x,a))});
-  if(o>0&&x.R()<o/(o+2+dep))out.push(...joinPrep(x,DE,NP(x,dep+1)));
+  posts.forEach((a,i)=>{if(i>0)out.push(i===posts.length-1?tk(x,CJ.et):COMMA());else if(fort)out.push(tk(x,fort));out.push(tk(x,a))});
+  if(!nu&&o>0&&x.R()<o/(o+2+dep))out.push(...(x.R()<x.e?joinPrep(x,DE,NP(x,dep+1)):suite(x,g,pl,dep)));
   return Object.assign(out,{pl,g});
+}
+// Hors enfilade, après un nom : une relative (« qui ronfle »), une comparaison (« plus sec qu'un saucisson », « comme un loir »).
+function suite(x,g,pl,dep){
+  const r=x.R();
+  if(r<.5){const tr=dep<1&&x.R()<.5,v=verbe(x,tr),out=[tk(x,QUI),{...tk(x,vform(x,v,pl,g)),verbe:1,pl}];if(tr)out.push(...NP(x,dep+1,1));return out}
+  if(r<.8){const c=mot1(x,CMP),a=mots(x,pool(x,'ADJ',x.L.ADJN),g);const np=NP(x,dep+1,1);return [tk(x,c),tk(x,pl?plu(a[g]):a[g]),dform(x,QUE,np[0]),...np]}
+  return [tk(x,COMME),...NP(x,dep+1,1)];
 }
 function joinPrep(x,pr,np){
   const f=np[0];let t=tk(x,pr);
@@ -1010,23 +1455,33 @@ function joinPrep(x,pr,np){
   }else if(pr.lz&&f.v0){t=tk(x,E(pr.t,pr.p+pr.lz),' ','‿')}
   return [t,...np];
 }
-const one=(x,L)=>{const e=pick(x,L,e=>P(x,e),e=>e.t);use(x,e.t);return tk(x,e)};
+const one=(x,L)=>tk(x,mots(x,L));
 const PP=x=>joinPrep(x,pick(x,PREPS,e=>P(x,e),e=>'p'+e.t),NP(x));
+// Hors enfilade, après le verbe : une comparaison (« comme un loir »), un but ou une manière à l'infinitif
+// (« pour sécher ses chaussettes », « sans souffler »), un gérondif (« en chantant »), ou le complément habituel.
+function compl(x,g){
+  const r=x.R();
+  if(r<.25)return [tk(x,COMME),...NP(x,1,1)];
+  if(r<.4)return PP(x);
+  const tr=x.R()<.5,v=verbe(x,tr),obj=tr?NP(x,1,1):[];
+  if(r>=.75){const p=ppres(x,v,g);if(p)return [...joinPrep(x,EN,[tk(x,p)]),...obj]}
+  return [...joinPrep(x,mot1(x,PINF),[{...tk(x,v),verbe:1}]),...obj];
+}
 function clause(x){
-  const o=x.o,t=NP(x),tr=x.R()<.6,K=tr?'VT':'VI';
-  const v=pick(x,pool(x,K,x.L[K]),e=>P(x,e),e=>e.t);use(x,v.t);
+  const o=x.o,t=NP(x),tr=x.R()<.6,v=verbe(x,tr);
   t.push({...tk(x,vform(x,v,t.pl,t.g)),verbe:1,pl:t.pl});if(tr)t.push(...NP(x));
-  const npp=Math.floor(o/2)+(x.R()<(o%2?.55:.3)?1:0);for(let i=0;i<npp;i++)t.push(...PP(x));
+  const npp=Math.floor(o/2)+(x.R()<(o%2?.55:.3)?1:0);for(let i=0;i<npp;i++)t.push(...(x.R()<x.e?PP(x):compl(x,t.g)));
   if(x.R()<Math.min(.85,.25+.15*o))t.push(one(x,pool(x,'ADV',x.L.ADV)));
   return t;
 }
+// Les propositions s'enchaînent par « et, mais, puis… » (enfilade) ou par une subordination (« quand, dès que, parce que… »).
 function sentence(x,n){
-  const out=[],si=n>=2&&x.R()<.35;
+  const out=[],si=n>=2&&x.R()<.35,tete=si?(x.R()<x.e?CJ.si:mot1(x,SUB)):null;
   for(let i=0;i<n;i++){
-    if(i===0){if(si)out.push(tk(x,CJ.si))}
-    else if(i===1&&si)out.push(PIPE());
-    else out.push(PIPE(),tk(x,CJ[LINK[Math.floor(x.R()*LINK.length)]]));
-    out.push(...clause(x));
+    const lien=i===0?tete:i===1&&si?null:x.R()<x.e?CJ[LINK[Math.floor(x.R()*LINK.length)]]:mot1(x,SUB),c=clause(x);
+    if(i>0)out.push(PIPE());
+    if(lien)out.push(lien.vt?dform(x,lien,c[0]):tk(x,lien));
+    out.push(...c);
   }
   return out;
 }
@@ -1038,24 +1493,35 @@ function score(t,G,T){
   const sc=d+(ng?(.18*alt+.15*bal-.12*miss)/ng:0)-(!ng&&T.size&&!seq.length?.1:0);
   return {s:sc,d,sw,n:seq.length,tot:ph.length};
 }
-function gen({groups=[],props=1,orn=1,den=3,inv=20,seed=1,v='fr'}){
-  inv=Math.max(0,Math.min(100,+inv||0))/100;props=Math.max(1,Math.floor(props)||1);orn=Math.max(0,Math.floor(orn)||0);den=Math.max(1,+den||1);
+// Champs assez fournis pour servir de thème tiré au hasard, par variante.
+const THEMES={};for(const v of ['fr','qc']){const n=new Array(NCH).fill(0);for(const e of [...LX[v].NM,...LX[v].NF])if(e.sv)n[SEMR.get(e.t).h]++;THEMES[v]=n.map((c,i)=>c>=30?i:-1).filter(i=>i>=0)}
+let NID=0;
+const SMAX=9,TH=1.5,pct=(n,d)=>Math.max(0,Math.min(100,n===undefined||n===null||isNaN(+n)?d:+n))/100;
+// sens : poids du sens dans le tirage (0 : aucun). theme : code d'un champ, '' pour un champ au hasard, '-' pour aucun.
+// enf : part des enfilades (« de… de… », « a, b et c », « et, mais, puis… ») ; le reste va aux relatives,
+// comparaisons, infinitifs, gérondifs et subordonnées.
+function gen({groups=[],props=1,orn=1,den=3,inv=20,seed=1,v='fr',sens=60,theme='',enf=25}){
+  inv=pct(inv,0);props=Math.max(1,Math.floor(props)||1);orn=Math.max(0,Math.floor(orn)||0);den=Math.max(1,+den||1);
   const R=rng(seed),G=groups.map(g=>g.map(N)).filter(g=>g.length),T=new Set(G.flat()),q=v==='qc',vv=q?'qc':'fr',I=new Set([...INV[vv].c,...INV[vv].v].map(x=>x[0]));
+  const s=pct(sens,60)*SMAX,e=pct(enf,25),pw=new Map,dp={};
+  let ti=s?CHAMPS.findIndex(f=>f.c===theme):-1;if(s&&ti<0&&theme!=='-'){const th=THEMES[vv];ti=th[Math.floor(R()*th.length)]}
   const est=props*(4+3*orn)*(1+orn/3),C=Math.max(4,Math.min(80,Math.round(1500/est)));
   let best=null;
   for(let i=0;i<C;i++){
-    const x={R,T,G,q,v:vv,L:LX[vv],D:inv>0?derives(vv):null,inv,I,k:T.size?.6*den**1.3:0,used:new Map,o:orn};
+    const x={R,T,G,q,v:vv,L:LX[vv],inv,I,k:T.size?.6*den**1.3:0,used:new Map,o:orn,s,e,pw,dp,id:++NID,a:new Float32Array(NCH),g:new Float32Array(NCH),gd:0,co:0,cn:0};
+    if(ti>=0){x.a[ti]=TH;x.gd=1}
     let t=sentence(x,props);if(q)t=fixQC(t);
     const sc=score(t,G,T);
+    if(x.cn){sc.sem=x.co/x.cn;sc.s+=.3*s/SMAX*sc.sem}
     if(!best||sc.s>best.sc.s)best={t,sc};
   }
   const t=best.t;t[0]={...t[0],t:t[0].t.charAt(0).toUpperCase()+t[0].t.slice(1)};
-  return {tokens:t,score:best.sc,...flat(t)};
+  return {tokens:t,score:best.sc,theme:ti>=0?{c:CHAMPS[ti].c,nom:CHAMPS[ti].nom}:null,...flat(t)};
 }
 function flat(t){let text='',ipa='';t.forEach((k,i)=>{const pv=t[i-1];if(k.punct){text+=k.t;if(k.p)ipa+=' '+k.p;return}if(pv){text+=pv.punct?' ':pv.sT;ipa+=pv.punct?' ':pv.sP}text+=k.t;ipa+=k.p});return {text:text+'.',ipa}}
 // Nombre de racines du lexique, et nombre de mots que les règles en tirent (calculé à la demande).
 const LEXN={};for(const v of ['fr','qc']){const L=LX[v];LEXN[v]=L.NM.length+L.NF.length+L.ADJP.length+L.ADJN.length+uniq([...L.VT,...L.VI]).length+L.ADV.length}
-const nDerives=v=>{const D=derives(v);return D.NM.length+D.NF.length+D.ADJ.length+D.VT.length+D.VI.length+D.ADV.length};
+const nDerives=v=>compte(v,Infinity).n;
 // Mots connus du lexique, par graphie : entrée, catégorie et genre.
 const LEXI={};for(const v of ['fr','qc']){const L=LX[v],m=new Map;
   for(const a of [...L.ADJP,...L.ADJN]){m.set(a.m.t,{e:a.m,cat:'adj',g:'m'});if(!m.has(a.f.t))m.set(a.f.t,{e:a.f,cat:'adj',g:'f'})}
@@ -1067,15 +1533,67 @@ const ipa=(t,v='fr')=>{const k=LEXI[v].get(String(t).toLowerCase());return k?(v=
 // Combinaisons de combinaisons d'un mot, avec leur prononciation ; celles qui buteraient sur un hiatus sont écartées.
 const combos=(t,o,v)=>M.combine(t,o).map(d=>({...d,p:ipa(d.t,v)})).filter(d=>!hiatus(toks(d.p)));
 // Un mot, existant ou inventé : sa prononciation, sa conjugaison s'il est verbe, les mots qu'on en tire,
-// puis les mots tirés de ceux-ci (combos).
+// puis les mots tirés de ceux-ci (combos). sens : ses champs et ses voisins dans la base vectorielle, s'il y est.
+const sensDe=(t,v)=>{const T=table(v);return T.ix.has(t)?{champs:champsDe(t,v),voisins:voisins(t,{v,k:12})}:null};
 function mot(word,{v='fr',cat,genre,sujet}={}){
   const t=String(word||'').toLowerCase().trim().replace(/’/g,"'");if(!t)return null;
   const k=LEXI[v].get(t);cat=cat||(k?k.cat:null);genre=genre||(k?k.g:null);
   const verb=!cat&&/^(?:se\s+|s')?[a-zàâäéèêëîïôöûüùçœæ]+(?:er|ir|ïr|re|oir)$/.test(t)&&!(k&&k.cat)&&M.simple(t.replace(/^(?:se\s+|s')/,''));
-  if(verb){const c=M.conjugue(t,{genre:sujet});return {t,p:ipa(t.replace(/^(?:se\s+|s')/,''),v),cat:'verbe',connu:false,conj:qcConj(c,v),derives:M.derive(t.replace(/^(?:se\s+|s')/,''),{cat:'v'}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t.replace(/^(?:se\s+|s')/,''),{cat:'v'},v)}}
+  if(verb){const c=M.conjugue(t,{genre:sujet}),b=t.replace(/^(?:se\s+|s')/,'');return {t,p:ipa(b,v),cat:'verbe',connu:table(v).ix.has(b),sens:sensDe(b,v),conj:qcConj(c,v),derives:M.derive(t.replace(/^(?:se\s+|s')/,''),{cat:'v'}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t.replace(/^(?:se\s+|s')/,''),{cat:'v'},v)}}
   cat=cat||'n';genre=genre||M.genreDe(t);
-  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,derives:M.derive(t,{cat,genre}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t,{cat,genre},v)};
+  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,sens:sensDe(t,v),derives:M.derive(t,{cat,genre}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t,{cat,genre},v)};
 }
+// ===== Micro base vectorielle : l'interface =====
+// Une table par variante : une ligne par mot du lexique (noms, adjectifs, verbes), les vecteurs denses rangés bout à
+// bout dans un seul Float32Array (n × NCH). Chercher les voisins, c'est un produit scalaire par ligne : quelques
+// milliers de lignes, aucune structure d'index nécessaire. La table est bâtie au premier appel.
+const TABLE={};
+function table(v){
+  v=v==='qc'?'qc':'fr';if(TABLE[v])return TABLE[v];
+  const L=LX[v],rows=[],ix=new Map,add=(t,cat,g,sv,alt)=>{if(!sv||ix.has(t))return;ix.set(t,rows.length);if(alt&&!ix.has(alt))ix.set(alt,rows.length);rows.push({t,cat,g,sv})};
+  for(const e of L.NM)add(e.t,'nom','m',e.sv);for(const e of L.NF)add(e.t,'nom','f',e.sv);
+  for(const a of [...L.ADJP,...L.ADJN])add(a.m.t,'adjectif',undefined,a.sv,a.f.t);
+  for(const e of uniq([...L.VT,...L.VI]))add(e.inf,'verbe',undefined,e.sv);
+  const m=new Float32Array(rows.length*NCH);rows.forEach((r,i)=>m.set(dense(r.sv),i*NCH));
+  return TABLE[v]={rows,ix,m};
+}
+// Ramène une forme écrite à un mot de la table : la forme même, puis sans marque de pluriel ou de féminin, puis
+// l'infinitif deviné d'une forme conjuguée. Simple heuristique, sans analyse : null si rien ne colle.
+const ELIS=/^(?:[ldjmtsnc]|qu|lorsqu|puisqu|jusqu)['’]/;
+const VIDES=new Set('pas or est sur son ton car mais par vers sous sans dans pour avec chez puis donc elle elles nous vous ils leur leurs tout tous toute toutes cette ces des les une aux'.split(' '));
+function lemme(w,v){
+  const T=table(v),t=String(w||'').toLowerCase().replace(/’/g,"'").replace(ELIS,'').replace(/[^a-zàâäéèêëîïôöûüùçœæ' -]/g,'').trim();
+  if(t.length<3||VIDES.has(t))return null;if(T.ix.has(t))return T.rows[T.ix.get(t)].t;
+  const est=(x,cat)=>{const i=x!==t&&x.length>2?T.ix.get(x):undefined;return i!==undefined&&(!cat||T.rows[i].cat===cat)?T.rows[i].t:null};
+  for(const x of [t.replace(/s$|x$/,''),t.replace(/aux$/,'al'),t.replace(/es?$/,''),t.replace(/euse$/,'eux'),t.replace(/ive$/,'if'),t.replace(/([nlst])\1e$/,'$1'),t.replace(/ère$/,'er'),t.replace(/trice$/,'teur'),t.replace(/euse$/,'eur')]){const r=est(x);if(r!==null)return r}
+  if(t.length>3)for(const x of [t.replace(/e?s?$/,'')+'r',t.replace(/(?:es|ent|ons|ez|ais|ait|aient|a|era|eront|é|ée|és|ées|ant)$/,'er'),t.replace(/(?:is|it|issent|issait|issaient|ira|iront|issant|ie|ies)$/,'ir'),
+    t.replace(/(?:s|t|ent|ait|aient|u|ue|us|ues|ant)$/,'re')]){const r=est(x,'verbe');if(r!==null)return r}
+  return null;
+}
+const norme=d=>{let n=0;for(let i=0;i<NCH;i++)n+=d[i]*d[i];if(!n)return null;n=Math.sqrt(n);for(let i=0;i<NCH;i++)d[i]/=n;return d};
+// Vecteur d'une requête : un vecteur déjà fait, {champ: code}, un mot, ou un texte libre (somme des mots reconnus).
+function vec(q,v){
+  if(q instanceof Float32Array)return q;
+  if(q&&typeof q==='object'){const i=CHAMPS.findIndex(f=>f.c===q.champ);return i<0?null:norme(Float32Array.from(LK[i]))}
+  const T=table(v),d=new Float32Array(NCH);let n=0;
+  for(const w of String(q||'').split(/[\s,;.!?:«»()"…]+|-(?=\p{L})/u)){const l=lemme(w,v);if(l===null)continue;const o=T.ix.get(l)*NCH;for(let j=0;j<NCH;j++)d[j]+=T.m[o+j];n++}
+  return n?norme(d):null;
+}
+// Proximité de deux requêtes, de 0 à 1 ; null si l'une des deux n'a pas de sens connu.
+const sim=(a,b,v)=>{const x=vec(a,v),y=vec(b,v);if(!x||!y)return null;let t=0;for(let i=0;i<NCH;i++)t+=x[i]*y[i];return t};
+// Les k mots les plus proches d'une requête. cat : 'nom', 'adjectif' ou 'verbe'. sauf : graphies à écarter.
+// À proximité égale, l'ordre du lexique tranche : le résultat est stable.
+function voisins(q,{v='fr',k=12,cat,sauf}={}){
+  const x=vec(q,v);if(!x)return [];
+  const T=table(v),n=T.rows.length,sc=new Float32Array(n),id=[],no=new Set(sauf||[]);
+  if(typeof q==='string'){const l=lemme(q,v);if(l!==null&&!/\s/.test(q.trim()))no.add(l)}
+  for(let i=0,o=0;i<n;i++,o+=NCH){const r=T.rows[i];if((cat&&r.cat!==cat)||no.has(r.t))continue;let t=0;for(let j=0;j<NCH;j++)t+=x[j]*T.m[o+j];sc[i]=t;id.push(i)}
+  id.sort((a,b)=>sc[b]-sc[a]||a-b);
+  return id.slice(0,k).map(i=>({t:T.rows[i].t,cat:T.rows[i].cat,genre:T.rows[i].g,s:Math.round(sc[i]*1000)/1000}));
+}
+// Champs d'un mot : le sien d'abord, puis ses champs secondaires.
+const champsDe=(t,v)=>{const l=lemme(t,v),r=l!==null&&SEMR.get(l);return r?[r.h,...r.s].map(i=>({c:CHAMPS[i].c,nom:CHAMPS[i].nom})):[]};
+const sem={champs:CHAMPS.map(f=>({c:f.c,nom:f.nom})),themes:v=>THEMES[v==='qc'?'qc':'fr'].map(i=>CHAMPS[i].c),taille:v=>table(v).rows.length,axes:NCH,lemme,vec,sim,voisins,champsDe};
 // Métamot reproductible par germe : adjectifs et noms choisis pour les sons visés, agglutinés puis conjugués.
 function metamot({groups=[],seed=1,v='fr',adj=3}={}){
   const L=LX[v==='qc'?'qc':'fr'],T=new Set(groups.flat().map(N));
@@ -1084,5 +1602,5 @@ function metamot({groups=[],seed=1,v='fr',adj=3}={}){
 }
 const conjugue=(inf,o={})=>qcConj(M.conjugue(inf,o),o.v);
 
-return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,derives,ALLV,DET,PREPS,mapVar,QC,ipa,mot,metamot,conjugue,M};
+return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,compte,derives,sem,ALLV,DET,PREPS,mapVar,QC,ipa,mot,metamot,conjugue,M};
 });

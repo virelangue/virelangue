@@ -158,8 +158,11 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
       <div><label class="lab" for="orn">Ornements</label><div class="num"><button data-f="orn" data-d="-1" aria-label="Moins d'ornements">−</button><input type="number" id="orn" min="0" step="1" inputmode="numeric"><button data-f="orn" data-d="1" aria-label="Plus d'ornements">+</button></div></div>
       <div><label class="lab" for="den">Densité</label><div class="num"><button data-f="den" data-d="-1" aria-label="Moins dense">−</button><input type="number" id="den" min="1" step="1" inputmode="numeric"><button data-f="den" data-d="1" aria-label="Plus dense">+</button></div></div>
       <div><label class="lab" for="inv">Mots inventés (%)</label><div class="num"><button data-f="inv" data-d="-10" aria-label="Moins de mots inventés">−</button><input type="number" id="inv" min="0" max="100" step="10" inputmode="numeric"><button data-f="inv" data-d="10" aria-label="Plus de mots inventés">+</button></div></div>
+      <div><label class="lab" for="sens">Sens (%)</label><div class="num"><button data-f="sens" data-d="-10" aria-label="Moins de sens">−</button><input type="number" id="sens" min="0" max="100" step="10" inputmode="numeric"><button data-f="sens" data-d="10" aria-label="Plus de sens">+</button></div></div>
+      <div><label class="lab" for="enf">Enfilades (%)</label><div class="num"><button data-f="enf" data-d="-25" aria-label="Moins d'enfilades">−</button><input type="number" id="enf" min="0" max="100" step="25" inputmode="numeric"><button data-f="enf" data-d="25" aria-label="Plus d'enfilades">+</button></div></div>
+      <div><label class="lab" for="theme">Thème</label><select id="theme"></select></div>
     </div>
-    <p class="hint" style="margin:0">Aucun plafond. Les ornements ajoutent adjectifs, compléments en chaîne (« du chat de la sorcière de… »), compléments de lieu et adverbes. La densité pousse le tirage vers les mots chargés en sons ciblés. Mots inventés : part des mots tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines du lexique, dont près d'un tiers empilent deux procédés (« redédouaner », « enchatement ») ; 0 % n'emploie que des mots courants. Au-delà de quelques dizaines, la composition peut prendre quelques secondes.</p>
+    <p class="hint" style="margin:0">Aucun plafond. Les ornements ajoutent adjectifs, compléments en chaîne (« du chat de la sorcière de… »), compléments de lieu et adverbes. La densité pousse le tirage vers les mots chargés en sons ciblés. Mots inventés : part des mots tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines du lexique, dont près d'un tiers empilent deux procédés (« redédouaner », « enchatement ») ; 0 % n'emploie que des mots courants. Sens : poids du thème et des mots déjà posés dans le choix des suivants, d'après la base vectorielle embarquée ; à 0 %, seuls les sons comptent. Thème : tiré avec le germe, choisi dans la liste, ou aucun (les mots s'attirent alors entre eux). Enfilades : part des chaînes de « de » et de « et », le reste allant aux relatives, comparaisons, infinitives, gérondifs et subordonnées ; 100 % redonne les phrases d'avant. Au-delà de quelques dizaines, la composition peut prendre quelques secondes.</p>
     <div>
       <label class="lab" for="seed">Germe</label>
       <div class="row"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button id="replay" class="btn">Rejouer ce germe</button></div>
@@ -199,7 +202,7 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 </div>
 
 <section class="band foot"><div class="in">
-  <p>Lexique embarqué : <strong id="nlex"></strong> racines en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici) : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions. Féminins, pluriels, conjugaisons et prononciations viennent des règles, qui tirent aussi de ces racines <strong id="nder"></strong> mots dérivés, la plupart inventés, et de chaque dérivé ses propres dérivés, calculés à la demande. La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
+  <p>Lexique embarqué : <strong id="nlex"></strong> racines en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici) : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions. Féminins, pluriels, conjugaisons et prononciations viennent des règles, qui tirent aussi de ces racines <strong id="nder"></strong> mots dérivés, la plupart inventés, et de chaque dérivé ses propres dérivés, calculés à la demande. Micro base vectorielle embarquée : chaque racine est rangée dans un de <strong id="nch"></strong> champs de sens (la mer, la cuisine, la fête…), parfois dans plusieurs, et devient un vecteur sur ces axes, diffusé vers les champs voisins ; la proximité de deux mots est le cosinus de leurs vecteurs, et un mot dérivé garde le vecteur de sa racine. Rien d'appris sur corpus : les vecteurs se lisent dans le lexique, deux mots d'un même champ sont donc aussi proches l'un que l'autre. La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
   <p>Mots et métamots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
@@ -213,7 +216,7 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 {
 const $=s=>document.querySelector(s),V=window.VL;
 document.getElementById('ver').textContent=V.VERSION;
-const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,inv:20,rate:'0.95',voice:''};
+const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:''};
 let hist=[],cur=null,busy=0;
 try{Object.assign(st,JSON.parse(localStorage.getItem('vl2.s')||'{}'));hist=JSON.parse(localStorage.getItem('vl2.h')||'[]')||[]}catch(e){}
 const save=()=>{try{localStorage.setItem('vl2.s',JSON.stringify(st));localStorage.setItem('vl2.h',JSON.stringify(hist.slice(0,15)))}catch(e){}};
@@ -251,6 +254,11 @@ function paintSets(){
   $('#cons').innerHTML=V.INV[st.v].c.map(cell).join('');
   $('#vows').innerHTML=V.INV[st.v].v.map(cell).join('');
   $('#ttl').textContent='Virelangues phonétiques'+(st.v==='qc'?' du Québec':'');
+  // Thèmes : les champs assez fournis en noms dans la variante. Un thème absent de la variante retombe sur le tirage.
+  const th=V.sem.themes(st.v),nom=Object.fromEntries(V.sem.champs.map(f=>[f.c,f.nom]));
+  if(st.theme&&st.theme!=='-'&&!th.includes(st.theme))st.theme='';
+  $('#theme').innerHTML='<option value="">Au hasard, avec le germe</option><option value="-">Aucun</option>'+th.map(c=>[c,nom[c]]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([c,n])=>`<option value="${esc(c)}">${esc(n[0].toUpperCase()+n.slice(1))}</option>`).join('');
+  $('#theme').value=st.theme;
 }
 function show(r){
   cur=r;let tw='',ip='';
@@ -267,23 +275,23 @@ function show(r){
   $('#tw').className=sz;$('#ipa').className='ipa '+sz;
   $('#tw').innerHTML=tw+'.';$('#ipa').innerHTML='/'+ip+'/';
   const sc=r.score,gs=groups().filter(g=>g.length>1).length;
-  $('#meta').textContent=(U.length?`Densité ${Math.round(sc.d*100)} % · ${sc.n} sons ciblés sur ${sc.tot}${gs?' · '+plural(sc.sw,'alternance'):''}`:`${sc.tot} sons`)+` · ${r.text.split(/\s+/).length} mots · germe ${r.seed}`;
+  $('#meta').textContent=(U.length?`Densité ${Math.round(sc.d*100)} % · ${sc.n} sons ciblés sur ${sc.tot}${gs?' · '+plural(sc.sw,'alternance'):''}`:`${sc.tot} sons`)+` · ${r.text.split(/\s+/).length} mots${r.theme?` · thème${st.theme?'':' tiré'} : ${r.theme.nom}`:''} · germe ${r.seed}`;
   $('#seed').value=r.seed;
-  const key=[r.seed,st.v,groups().map(g=>g.join(' ')).join('+'),st.props,st.orn,st.den,st.inv].join('|');
+  const key=[r.seed,st.v,groups().map(g=>g.join(' ')).join('+'),st.props,st.orn,st.den,st.inv,st.sens,st.theme,st.enf].join('|');
   const old=hist.findIndex(h=>h.key===key);
-  const rec=old>=0?hist.splice(old,1)[0]:{key,seed:r.seed,v:st.v,sel:[...st.sel],cust:[...st.cust],props:st.props,orn:st.orn,den:st.den,inv:st.inv,text:r.text.length>160?r.text.slice(0,157)+'…':r.text,reps:0};
+  const rec=old>=0?hist.splice(old,1)[0]:{key,seed:r.seed,v:st.v,sel:[...st.sel],cust:[...st.cust],props:st.props,orn:st.orn,den:st.den,inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,text:r.text.length>160?r.text.slice(0,157)+'…':r.text,reps:0};
   hist.unshift(rec);hist=hist.slice(0,15);save();paintHist();
 }
 function run(seed){
   seed=Math.max(1,Math.min(999999,Math.floor(+seed)||1));
   const id=++busy;$('#meta').textContent='Composition…';
-  setTimeout(()=>{if(id!==busy)return;const r=V.gen({groups:groups(),props:st.props,orn:st.orn,den:st.den,inv:st.inv,v:st.v,seed});r.seed=seed;show(r)},16);
+  setTimeout(()=>{if(id!==busy)return;const r=V.gen({groups:groups(),props:st.props,orn:st.orn,den:st.den,inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,v:st.v,seed});r.seed=seed;show(r)},16);
 }
 const fresh=()=>run(1+Math.floor(Math.random()*999999));
 function paintHist(){
   $('#hist').innerHTML=hist.length>1?hist.slice(1).map((h,i)=>`<li><button data-i="${i+1}">${esc(h.text)}<span>${h.v==='qc'?'Québec':'France'} · ${esc([...h.sel,...(h.cust.length?[h.cust.join(' ')]:[])].map(k=>sl(k.split(' '))).join(' + ')||'aucun son')} · ${h.props} prop. · ${h.orn} orn. · densité ${h.den} · germe ${h.seed}${h.reps?' · '+plural(h.reps,'répétition'):''}</span></button></li>`).join(''):'<li class="none">Les phrases précédentes apparaîtront ici.</li>';
 }
-$('#hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=hist[+b.dataset.i];if(!h)return;Object.assign(st,{v:h.v,sel:[...h.sel],cust:[...h.cust],props:h.props,orn:h.orn,den:h.den,inv:h.inv??20});paintSets();syncCtl();paintTargets();run(h.seed)});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=hist[+b.dataset.i];if(!h)return;Object.assign(st,{v:h.v,sel:[...h.sel],cust:[...h.cust],props:h.props,orn:h.orn,den:h.den,inv:h.inv??20,sens:h.sens??60,theme:h.theme??'',enf:h.enf??25});paintSets();syncCtl();paintTargets();run(h.seed)});
 
 $('#pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t,i=st.sel.indexOf(k);if(i>=0)st.sel.splice(i,1);else st.sel.push(k);paintTargets();fresh()});
 for(const g of ['#cons','#vows'])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p,i=st.cust.indexOf(p);if(i>=0)st.cust.splice(i,1);else st.cust.push(p);paintTargets();fresh()});
@@ -293,10 +301,11 @@ $('#rnd').addEventListener('click',()=>{const o=pres().filter(p=>!(st.sel.length
 
 $('#lvl').innerHTML=LV.map(([n,p,o,d],i)=>`<button data-l="${i}" aria-pressed="false">${n}<span>${p} · ${o} · ${d}</span></button>`).join('');
 $('#lvl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[,p,o,d]=LV[+b.dataset.l];Object.assign(st,{props:p,orn:o,den:d});syncCtl();save();run($('#seed').value)});
-const MIN={props:1,orn:0,den:1,inv:0},MAX={inv:100};
+const MIN={props:1,orn:0,den:1,inv:0,sens:0,enf:0},MAX={inv:100,sens:100,enf:100};
 function syncCtl(){
   for(const r of document.querySelectorAll('input[name=var]'))r.checked=r.value===st.v;
   for(const f in MIN)$('#'+f).value=st[f];
+  $('#theme').value=st.theme;
   for(const b of document.querySelectorAll('#lvl button')){const[,p,o,d]=LV[+b.dataset.l];b.setAttribute('aria-pressed',p===st.props&&o===st.orn&&d===st.den)}
 }
 function setNum(f,v){v=Math.max(MIN[f],Math.floor(+v));if(!isFinite(v))v=MIN[f];if(f in MAX)v=Math.min(MAX[f],v);st[f]=v;syncCtl();save();run($('#seed').value)}
@@ -307,6 +316,7 @@ for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('
   const ok=new Set([...V.INV[to].c,...V.INV[to].v].map(x=>x[0]));
   st.sel=st.sel.filter(k=>pres().some(p=>p.k===k));st.cust=st.cust.map(p=>V.mapVar(p,to)).filter(p=>ok.has(p));
   paintSets();paintTargets();pickVoice(true);save();run($('#seed').value)});
+$('#theme').addEventListener('change',()=>{st.theme=$('#theme').value;save();run($('#seed').value)});
 $('#replay').addEventListener('click',()=>run($('#seed').value));
 $('#seed').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run($('#seed').value)}});
 $('#go').addEventListener('click',fresh);
@@ -365,6 +375,12 @@ function combosHTML(r){
   const by=new Map;for(const d of r.combos){if(!by.has(d.via))by.set(d.via,[]);by.get(d.via).push(d)}
   return `<details class="cmb" open><summary>Combinaisons de combinaisons (${r.combos.length})</summary><p class="hint">Chaque mot tiré donne à son tour ses dérivés : deux procédés empilés, jamais deux fois le même.</p><ul class="der">${[...by].map(([via,l])=>`<li><span>par ${esc(via)}</span><div class="chips sm">${l.map(d=>`<button ${lk(d)||'disabled'} title="${esc(d.proc)}">${esc(d.t)}<span class="ipa">/${marks(d.p)}/</span></button>`).join('')}</div></li>`).join('')}</ul></details>`;
 }
+// Sens d'un mot du lexique : ses champs, puis ses plus proches voisins dans la base vectorielle.
+function sensHTML(r){
+  if(!r.sens)return '';
+  const cat={nom:'n',adjectif:'adj',verbe:''};
+  return `<details class="cmb" open><summary>Sens et mots voisins (${r.sens.voisins.length})</summary><p class="hint">Champs : ${esc(r.sens.champs.map(f=>f.nom).join(', '))}. Les voisins sont les mots dont le vecteur est le plus proche, de 0 à 1.</p><div class="chips sm">${r.sens.voisins.map(d=>`<button data-w="${esc(d.t)}" data-c="${cat[d.cat]}" data-g="${d.genre||''}">${esc(d.t)}<span>${d.s.toFixed(2)}</span></button>`).join('')}</div></details>`;
+}
 function word(keep){
   const t=$('#w').value.trim().toLowerCase(),h=trail.length&&trail[trail.length-1].t===t?trail[trail.length-1]:null;
   if(keep!==true&&!h)trail=[];
@@ -375,7 +391,7 @@ function word(keep){
   if(r.conj)o+=conjHTML(r.conj);
   else o+=`<p class="hint">${r.cat}${r.cat==='nom'?(r.genre==='f'?' féminin':' masculin'):''}${r.connu?', au lexique':', genre et sens devinés'}</p>`;
   if(r.derives.length)o+=`<h3>${r.conj?'Mots tirés du verbe':'Mots tirés de ce mot'}</h3><ul class="der">${r.derives.map(d=>`<li>${lk(d)?`<button class="lk" ${lk(d)}>${esc(d.t)}</button>`:`<b>${esc(d.t)}</b>`} <span class="ipa" style="display:inline">/${marks(d.p)}/</span><span>${esc(d.cat)}, ${esc(d.proc)}</span></li>`).join('')}</ul>`;
-  $('#wo').innerHTML=o+combosHTML(r);
+  $('#wo').innerHTML=o+sensHTML(r)+combosHTML(r);
 }
 $('#wo').addEventListener('click',e=>{
   const b=e.target.closest('button[data-w],button[data-i]');if(!b)return;
@@ -396,7 +412,10 @@ $('#wgo').addEventListener('click',()=>word());
 $('#w').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();word()}});
 $('#wg').addEventListener('change',()=>word());
 for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{word();if(mmr)meta(mmr.seed)});
-$('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;setTimeout(()=>{$('#nder').textContent=V.nDerives('fr')},50);
+$('#nch').textContent=V.sem.axes;$('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;
+// Mots dérivés : le compte parcourt tout le lexique. Il avance par tranches de 12 ms pour ne pas figer la page et se garde par version.
+{const k='vl2.nd.'+V.VERSION;let n=null;try{n=localStorage.getItem(k)}catch(e){}
+ if(n)$('#nder').textContent=n;else{$('#nder').textContent='des dizaines de milliers de';const pas=()=>{const c=V.compte('fr',12);if(!c.fini){setTimeout(pas,30);return}$('#nder').textContent=c.n;try{localStorage.setItem(k,c.n)}catch(e){}};setTimeout(pas,400)}}
 paintSets();syncCtl();paintTargets();go(location.hash.slice(1));fresh();word();
 }
 </script>
