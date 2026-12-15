@@ -2,27 +2,53 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.0.0';
+const VERSION='1.1.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
-function grp(p,keep){const o=[];let tie=false;for(const c of N(p)){if(tie&&o.length){o[o.length-1]+=c;tie=false;continue}if(isM(c)&&o.length){o[o.length-1]+=c;if(c==='\u0361')tie=true}else if(keep||!" .‿|'".includes(c))o.push(c)}return o}
+// Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
+function grp(p,keep){const o=[];let tie=false;for(const c of N(p)){if(tie&&o.length){o[o.length-1]+=c;tie=false;continue}if(c==='ː'&&o.length){o[o.length-1]+=c;continue}if(isM(c)&&o.length){o[o.length-1]+=c;if(c==='\u0361')tie=true;if(c==='\u032f'&&o.length>1)o[o.length-2]+=o.pop()}else if(keep||!" .‿|'".includes(c))o.push(c)}return o}
 const toks=p=>grp(p,false),segs=p=>grp(p,true);
-const VOW=new Set(toks('i ɪ e ɛ a ɑ o ɔ u ʊ y ʏ ø œ ə ɑ̃ ɛ̃ ɔ̃ œ̃ ã ẽ õ'));
+// Voyelles longues et diphtongues du Québec, en syllabe finale fermée seulement (voir qcw).
+const LONGV='iː yː uː aː ɑː ɛː ɔː œː ãː aɛ̯ ɑʊ̯ ɑɔ̯ oʊ̯ øʏ̯ aœ̯ ẽɪ̯̃ õʊ̯̃ œ̃ʏ̯̃';
+const VOW=new Set(toks('i ɪ e ɛ a ɑ o ɔ u ʊ y ʏ ø œ ə ɑ̃ ɛ̃ ɔ̃ œ̃ ã ẽ õ '+LONGV));
 const ELI=new Set([...VOW,'w','ɥ']);
 const NAS=Object.fromEntries([['ɑ̃','ã'],['ɛ̃','ẽ'],['ɔ̃','õ']].map(([a,b])=>[N(a),N(b)]));
-const LAX={i:'ɪ',y:'ʏ',u:'ʊ'},LONG=new Set(['ʁ','v','z','ʒ']),AFF=new Set(['i','ɪ','y','ʏ','j','ɥ']),TS=N('t͡s'),DZ=N('d͡z');
-function qcw(sg,hat){
+const LAX={i:'ɪ',y:'ʏ',u:'ʊ'},LONG=new Set(['ʁ','v','z','ʒ']),AFF=new Set(toks('i ɪ y ʏ j ɥ iː yː')),TS=N('t͡s'),DZ=N('d͡z');
+// Allongement et diphtongaison du Québec (registre familier courant), voyelle de la syllabe finale fermée de chaque mot :
+// - longue devant /ʁ/ en coda, devant /v z ʒ/ seuls en coda ou suivis de /ʁ/ (père, neige, rose, chèvre) ;
+// - longue par nature : /ɑ o ø/, les nasales, et /ɛ/ écrit ê, aî, ai, ei (fête, laine, neige), quelle que soit la coda ;
+// - /a/ devient /ɑ/ devant /ʁ/ final (char) ;
+// - diphtongues : ɛː aɛ̯, ɑː ɑʊ̯ (ɑɔ̯ devant /ʁ/), ɔː ɑɔ̯ et œː aœ̯ devant /ʁ/ seulement, oː oʊ̯, øː øʏ̯, ẽː ẽɪ̯̃, õː õʊ̯̃, œ̃ː œ̃ʏ̯̃ ;
+// - restent longues sans diphtongue : iː yː uː aː ãː, ɑː après /w/ (trottoir, boîte), et ɛː ɔː œː devant /v/ (chèvre, fleuve) ou /z ʒ/ pour ɔ œ.
+const ILONG=new Set(toks('ɑ o ø ã ẽ õ œ̃'));
+const DIPH=Object.fromEntries([['ɛ','aɛ̯'],['ɑ','ɑʊ̯'],['o','oʊ̯'],['ø','øʏ̯'],['ẽ','ẽɪ̯̃'],['õ','õʊ̯̃'],['œ̃','œ̃ʏ̯̃']].map(([a,b])=>[N(a),N(b)]));
+const DIPHR={'ɑ':'ɑɔ̯','ɔ':'ɑɔ̯','œ':'aœ̯'},NODIPHV=new Set(['ɛ','ɔ','œ']);
+// /ɛ/ long par l'orthographe (ê, aî, ai, ei, mais pas -eil), sauf quelques mots courts.
+const SHORTE=new Set(['prête','prêt','bêche','extrême','êtes']);
+const longE=w=>!!w&&!SHORTE.has(w.toLowerCase())&&/(?:ê|aî|ai|ei(?!l))[^aeiouyàâäéèêëîïôöûüù]*$/i.test(w.replace(/(?:e|es|ent)$/i,''));
+function qcw(sg,hat,le){
   const a=sg.map(s=>NAS[s]||s),idx=[];a.forEach((s,i)=>{if(s!=='‿')idx.push(i)});
   if(hat){const i=a.indexOf('a');if(i>=0)a[i]='ɑ'}
   let lv=-1;for(let j=idx.length-1;j>=0;j--)if(VOW.has(a[idx[j]])){lv=j;break}
   if(lv>=0&&LAX[a[idx[lv]]]&&lv<idx.length-1&&!LONG.has(a[idx[lv+1]]))a[idx[lv]]=LAX[a[idx[lv]]];
+  if(lv>=0&&lv<idx.length-1){
+    const coda=idx.slice(lv+1).map(i=>a[i]),c0=coda[0];let v=a[idx[lv]];
+    const byC=c0==='ʁ'||(LONG.has(c0)&&(coda.length===1||(coda.length===2&&coda[1]==='ʁ')));
+    if(v!=='ə'&&v!=='e'&&!Object.values(LAX).includes(v)&&(byC||ILONG.has(v)||(v==='ɛ'&&le))){
+      if(v==='a'&&c0==='ʁ')v='ɑ';
+      const w=lv>0&&a[idx[lv-1]]==='w';
+      a[idx[lv]]=(w&&v==='ɑ'?'ɑː':null)||(c0==='ʁ'&&DIPHR[v])||((v==='ɛ'&&c0==='v')||(NODIPHV.has(v)&&v!=='ɛ'&&c0!=='ʁ')?v+'ː':null)||DIPH[v]||v+'ː';
+    }
+  }
   for(let j=0;j<idx.length-1;j++){const c=a[idx[j]];if((c==='t'||c==='d')&&AFF.has(a[idx[j+1]]))a[idx[j]]=c==='t'?TS:DZ}
-  return a.join('');
+  return N(a.join(''));
 }
-const QC=(p,t,ov)=>N(ov||p).split(' ').map(ch=>qcw(segs(ch),!ov&&/â/.test(t||''))).join(' ');
+const QC=(p,t,ov)=>{const ch=N(ov||p).split(' '),w=String(t||'').split(/\s+/),last=w[w.length-1];
+  return ch.map((c,i)=>qcw(segs(c),!ov&&/â/.test(t||''),longE(w.length===ch.length?w[i]:i===ch.length-1?last:''))).join(' ')};
 const CONS=[['p','pain'],['b','bon'],['t','tasse'],['d','dé'],['k','cou'],['g','gant'],['f','fil'],['v','vent'],['s','sel'],['z','zéro'],['ʃ','chat'],['ʒ','jus'],['m','mot'],['n','nez'],['ɲ','cygne'],['ʁ','roi'],['l','lune'],['j','paille'],['w','oui'],['ɥ','huit']];
 const INV={fr:{c:CONS,v:[['i','lit'],['e','thé'],['ɛ','lait'],['a','patte'],['o','pot'],['ɔ','porte'],['u','loup'],['y','rue'],['ø','feu'],['œ','peur'],['ə','le'],['ɑ̃','an'],['ɔ̃','on'],['ɛ̃','vin'],['œ̃','un']]},
- qc:{c:[...CONS.slice(0,4),['t͡s','petit'],['d͡z','dur'],...CONS.slice(4,12),['t͡ʃ','chum'],['d͡ʒ','job'],...CONS.slice(12)],v:[['i','lit'],['ɪ','vite'],['e','thé'],['ɛ','lait'],['a','patte'],['ɑ','pâle'],['o','pot'],['ɔ','porte'],['u','loup'],['ʊ','poule'],['y','rue'],['ʏ','jupe'],['ø','feu'],['œ','peur'],['ə','le'],['ã','an'],['õ','on'],['ẽ','vin'],['œ̃','un']]}};
+ qc:{c:[...CONS.slice(0,4),['t͡s','petit'],['d͡z','dur'],...CONS.slice(4,12),['t͡ʃ','chum'],['d͡ʒ','job'],...CONS.slice(12)],v:[['i','lit'],['ɪ','vite'],['e','thé'],['ɛ','lait'],['a','patte'],['ɑ','pâle'],['o','pot'],['ɔ','porte'],['u','loup'],['ʊ','poule'],['y','rue'],['ʏ','jupe'],['ø','feu'],['œ','peur'],['ə','le'],['ã','an'],['õ','on'],['ẽ','vin'],['œ̃','un'],
+  ['iː','cuir'],['yː','mur'],['uː','ours'],['aː','plage'],['ɑː','trottoir'],['ɛː','chèvre'],['ɔː','loge'],['ãː','ange'],['aɛ̯','fête'],['ɑʊ̯','pâle'],['ɑɔ̯','bord'],['oʊ̯','rose'],['øʏ̯','creuse'],['aœ̯','cœur'],['ẽɪ̯̃','dinde'],['õʊ̯̃','ronde'],['œ̃ʏ̯̃','humble']]}};
 for(const k in INV)for(const g of ['c','v'])INV[k][g]=INV[k][g].map(([p,e])=>[N(p),e]);
 function E(t,p,ov){const ph=toks(p),pq=QC(p,t,ov);return {t,p:N(p),ph,pq,phq:toks(pq),v0:ELI.has(ph[0])}}
 const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');const[p,ov]=x.slice(i+1).split('|');return E(x.slice(0,i),p,ov)});
@@ -48,11 +74,13 @@ const DET={m:[dt('le','lə',"l'",'l'),dt('un','œ̃','un','œ̃n','n'),dt('ce','
 
 const PR={fr:[['s ʃ','sifflante, chuintante'],['z ʒ','zézaiement, jeu'],['s z','sourde, sonore'],['ʃ ʒ','les deux chuintantes'],['t d','dentales'],['p b','bilabiales'],['k g','vélaires'],['f v','labiodentales'],['ʁ l','r et l'],['ʁ','r seul'],['p t k','occlusives sourdes'],['y u','u et ou'],['i y','i et u'],['e ɛ','é et è'],['o ɔ','o fermé, o ouvert'],['ø œ','eu fermé, eu ouvert'],['ɑ̃ ɔ̃','an et on'],['ɛ̃ ɑ̃','in et an'],['ɥ w','ui et oi']]};
 const nasq=k=>toks(k).map(s=>NAS[s]||s);
-PR.qc=[['t t͡s','t et ts'],['d d͡z','d et dz'],['t͡s d͡z','tsi et dzu'],['s t͡s','s et ts'],['z d͡z','z et dz'],['i ɪ','i tendu, i relâché'],['y ʏ','u tendu, u relâché'],['u ʊ','ou tendu, ou relâché'],['a ɑ','patte et pâle'],['ʃ t͡ʃ','ch et tch'],...PR.fr.map(([k,d])=>[nasq(k).join(' '),d])];
+PR.qc=[['t t͡s','t et ts'],['d d͡z','d et dz'],['t͡s d͡z','tsi et dzu'],['s t͡s','s et ts'],['z d͡z','z et dz'],['i ɪ','i tendu, i relâché'],['y ʏ','u tendu, u relâché'],['u ʊ','ou tendu, ou relâché'],['a ɑ','patte et pâle'],['ʃ t͡ʃ','ch et tch'],['ɛ aɛ̯','mettre et fête'],['ɔ ɑɔ̯','botte et bord'],['œ aœ̯','neuf et cœur'],['ɔ oʊ̯','botte et rose'],['ɪ iː','vite et cuir'],['a aː','patte et plage'],...PR.fr.map(([k,d])=>[nasq(k).join(' '),d])];
 const PRESETS={};for(const v in PR)PRESETS[v]=PR[v].map(([t,d])=>({t:toks(t),d,k:toks(t).join(' ')}));
 const ALLV={};for(const v of ['fr','qc']){const L=LX[v];ALLV[v]=[...L.NM,...L.NF,...[...L.ADJN,...L.ADJP].flatMap(a=>a.m.t===a.f.t?[a.m]:[a.m,a.f]),...L.VT,...L.VI.filter(e=>!L.VT.some(w=>w.t===e.t)),...L.ADV]}
 const count=(p,v)=>ALLV[v].filter(e=>(v==='qc'?e.phq:e.ph).includes(p)).length;
-const mapVar=(p,to)=>{if(to==='qc')return NAS[p]||p;const r=Object.entries(NAS).find(([a,b])=>b===p);return r?r[0]:p};
+// Retour vers la France : une voyelle longue ou une diphtongue redevient sa voyelle de base.
+const BASE=Object.fromEntries([['aɛ̯','ɛ'],['ɑʊ̯','ɑ'],['ɑɔ̯','ɔ'],['oʊ̯','o'],['øʏ̯','ø'],['aœ̯','œ'],['ẽɪ̯̃','ẽ'],['õʊ̯̃','õ'],['œ̃ʏ̯̃','œ̃']].map(([a,b])=>[N(a),N(b)]));
+const mapVar=(p,to)=>{if(to==='qc')return NAS[p]||p;p=BASE[p]||p.replace(/ː$/,'');const r=Object.entries(NAS).find(([a,b])=>b===p);return r?r[0]:p};
 
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const tk=(x,e,sT=' ',sP=' ')=>{const p=x.q?(e.pq||QC(e.p,e.t)):e.p,ph=toks(p);return {t:e.t,p,ph,v0:e.v0!==undefined?e.v0:ELI.has(toks(e.p)[0]),sT,sP}};

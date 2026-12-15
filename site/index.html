@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Virelangues phonétiques</title>
-<meta name="claude:search" content="Générateur de virelangues français aléatoires, construits à partir de la transcription phonétique (API) de chaque mot, en variante de France ou du Québec (affrication tsi et dzu, voyelles relâchées, mots québécois). On choisit une ou plusieurs paires de sons proches, ou on compose sa cible dans un tableau de phonèmes, puis on règle sans plafond le nombre de propositions, les ornements et la densité. La phrase s'affiche avec sa ligne API surlignée, un score, une graine reproductible, une lecture à voix haute et un chrono d'une minute. Grand bandeau rouge. Exercice de diction, casse-langue, tongue twister.">
+<meta name="claude:search" content="Générateur de virelangues français aléatoires, construits à partir de la transcription phonétique (API) de chaque mot, en variante de France ou du Québec (affrication tsi et dzu, voyelles relâchées, allongement et diphtongues comme père [paɛ̯ʁ], mots québécois). On choisit une ou plusieurs paires de sons proches, ou on compose sa cible dans un tableau de phonèmes, puis on règle sans plafond le nombre de propositions, les ornements et la densité. La phrase s'affiche avec sa ligne API surlignée, un score, un germe reproductible, une lecture à voix haute et un chrono d'une minute. Grand bandeau bleu du Québec. Exercice de diction, casse-langue, tongue twister.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141010);--ink:light-dark(#1f1412,#f4ecea);--mut:light-dark(#6e5a56,#b9a8a4);--red:light-dark(#c42a1f,#6a1510);--line:light-dark(#ead9d6,#3a2a27);--chip:light-dark(#f7efed,#211917);--a:#ffd23f;--b:#8fe1ff;--c:#ffb3d1;--d:#b9f28c;--e:#ffab5e;--f:#cbb8ff;--g:#ffffff;--h:#e6ff70}
+/* Bleu du drapeau du Québec (Pantone 293, #003DA5) ; la nuit, le même bleu plus sombre. Aucune animation ni transition. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1220);--ink:light-dark(#0f1b2d,#e9eef7);--mut:light-dark(#4d5b70,#a8b4c7);--bleu:light-dark(#003da5,#06307f);--bleu-h:light-dark(#1556c4,#0d3f9c);--bleu-b:light-dark(#002a78,#031a4a);--line:light-dark(#d5deeb,#25324a);--chip:light-dark(#eff3f9,#141d30);--a:#ffd23f;--b:#8fe1ff;--c:#ffb3d1;--d:#b9f28c;--e:#ffab5e;--f:#cbb8ff;--g:#ffffff;--h:#e6ff70}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .in{max-width:1240px;margin:0 auto}
-#stage{background:var(--red);color:#fff;min-height:58vh;display:flex}
+#stage{color:#fff;min-height:58vh;display:flex;background-color:var(--bleu);
+  /* Effets fixes : lumière douce en haut à gauche, ombre en bas à droite, reflet en biais, filets clairs ; rien ne bouge. */
+  background-image:radial-gradient(110% 85% at 0% 0%,rgba(255,255,255,.12),transparent 60%),radial-gradient(90% 80% at 100% 100%,rgba(0,8,40,.38),transparent 65%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,.05) 42%,transparent 54%),linear-gradient(165deg,var(--bleu-h),var(--bleu) 45%,var(--bleu-b));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.3)}
 #stage>.in{width:100%;display:flex;flex-direction:column;gap:clamp(14px,2vw,22px)}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 h1{font-size:17px;font-weight:650;margin:0;opacity:.92}
@@ -31,7 +35,7 @@ mark{color:#250a06;border-radius:4px;padding:0 .05em}
 .acts,#drill{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 button,select,input{font:inherit}
 #stage button{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:8px 18px;min-height:44px;font-weight:600;cursor:pointer}
-#stage button.pri{background:#fff;color:#a3221a;border-color:#fff}
+#stage button.pri{background:#fff;color:#003da5;border-color:#fff}
 #stage button:disabled{opacity:.45;cursor:default}
 kbd{font:13px/1.4 inherit;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;opacity:.75}
 #clk{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;min-width:3.2ch}
@@ -59,7 +63,7 @@ h3{font-size:15px;margin:20px 0 8px;color:var(--mut);font-weight:600}
 .seg input{position:absolute;opacity:0;inset:0}
 .seg span{display:block;padding:10px 16px;min-height:44px;cursor:pointer}
 .seg input:checked+span{background:var(--ink);color:var(--bg)}
-.seg input:focus-visible+span{outline:3px solid var(--red);outline-offset:-3px}
+.seg input:focus-visible+span{outline:3px solid var(--bleu);outline-offset:-3px}
 .lab{display:block;font-weight:600;margin-bottom:6px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input[type=number],select{font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
@@ -129,9 +133,9 @@ input[type=number]{width:9.5ch}
     </div>
     <p class="hint" style="margin:0">Aucun plafond. Les ornements ajoutent adjectifs, compléments en chaîne (« du chat de la sorcière de… »), compléments de lieu et adverbes. La densité pousse le tirage vers les mots chargés en sons ciblés. Au-delà de quelques dizaines, la composition peut prendre quelques secondes.</p>
     <div>
-      <label class="lab" for="seed">Graine</label>
-      <div class="row"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button id="replay" class="btn">Rejouer cette graine</button></div>
-      <p class="hint" style="margin-top:6px">Même graine, mêmes sons et mêmes réglages : même phrase.</p>
+      <label class="lab" for="seed">Germe</label>
+      <div class="row"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button id="replay" class="btn">Rejouer ce germe</button></div>
+      <p class="hint" style="margin-top:6px">Même germe, mêmes sons et mêmes réglages : même phrase.</p>
     </div>
     <div id="voicebox" hidden>
       <label class="lab" for="voice">Voix et vitesse de lecture</label>
@@ -146,7 +150,8 @@ input[type=number]{width:9.5ch}
 
 <section class="band foot"><div class="in">
   <p>Lexique embarqué : <strong id="nlex"></strong> mots et locutions en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici). La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
-  <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/. Ni allongement ni diphtongaison (père, fête), ni réductions familières (moé, toé).</p>
+  <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
+  <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; tout au singulier ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
@@ -198,7 +203,7 @@ function show(r){
   $('#tw').className=sz;$('#ipa').className='ipa '+sz;
   $('#tw').innerHTML=tw+'.';$('#ipa').innerHTML='/'+ip+'/';
   const sc=r.score,gs=groups().filter(g=>g.length>1).length;
-  $('#meta').textContent=(U.length?`Densité ${Math.round(sc.d*100)} % · ${sc.n} sons ciblés sur ${sc.tot}${gs?' · '+plural(sc.sw,'alternance'):''}`:`${sc.tot} sons`)+` · ${r.text.split(/\s+/).length} mots · graine ${r.seed}`;
+  $('#meta').textContent=(U.length?`Densité ${Math.round(sc.d*100)} % · ${sc.n} sons ciblés sur ${sc.tot}${gs?' · '+plural(sc.sw,'alternance'):''}`:`${sc.tot} sons`)+` · ${r.text.split(/\s+/).length} mots · germe ${r.seed}`;
   $('#seed').value=r.seed;
   const key=[r.seed,st.v,groups().map(g=>g.join(' ')).join('+'),st.props,st.orn,st.den].join('|');
   const old=hist.findIndex(h=>h.key===key);
@@ -212,7 +217,7 @@ function run(seed){
 }
 const fresh=()=>run(1+Math.floor(Math.random()*999999));
 function paintHist(){
-  $('#hist').innerHTML=hist.length>1?hist.slice(1).map((h,i)=>`<li><button data-i="${i+1}">${esc(h.text)}<span>${h.v==='qc'?'Québec':'France'} · ${esc([...h.sel,...(h.cust.length?[h.cust.join(' ')]:[])].map(k=>sl(k.split(' '))).join(' + ')||'aucun son')} · ${h.props} prop. · ${h.orn} orn. · densité ${h.den} · graine ${h.seed}${h.reps?' · '+plural(h.reps,'répétition'):''}</span></button></li>`).join(''):'<li class="none">Les phrases précédentes apparaîtront ici.</li>';
+  $('#hist').innerHTML=hist.length>1?hist.slice(1).map((h,i)=>`<li><button data-i="${i+1}">${esc(h.text)}<span>${h.v==='qc'?'Québec':'France'} · ${esc([...h.sel,...(h.cust.length?[h.cust.join(' ')]:[])].map(k=>sl(k.split(' '))).join(' + ')||'aucun son')} · ${h.props} prop. · ${h.orn} orn. · densité ${h.den} · germe ${h.seed}${h.reps?' · '+plural(h.reps,'répétition'):''}</span></button></li>`).join(''):'<li class="none">Les phrases précédentes apparaîtront ici.</li>';
 }
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=hist[+b.dataset.i];if(!h)return;Object.assign(st,{v:h.v,sel:[...h.sel],cust:[...h.cust],props:h.props,orn:h.orn,den:h.den});paintSets();syncCtl();paintTargets();run(h.seed)});
 
@@ -251,10 +256,12 @@ function copy(){
 $('#cp').addEventListener('click',copy);
 
 const SS=window.speechSynthesis;let voices=[];
-function pickVoice(force){if(!voices.length)return;let i=force?-1:voices.findIndex(v=>v.name===st.voice);const want=st.v==='qc'?/fr-CA/i:/fr-FR/i;if(i<0)i=voices.findIndex(v=>want.test(v.lang));if(i<0)i=0;$('#voice').value=i;st.voice=voices[i].name}
+// Étiquette de langue donnée par le système : on l'affiche et on la cherche sous la forme fr-QC.
+const tag=l=>String(l).replace(/^fr[-_]CA\b/i,'fr-QC');
+function pickVoice(force){if(!voices.length)return;let i=force?-1:voices.findIndex(v=>v.name===st.voice);const want=st.v==='qc'?/^fr-QC/i:/^fr[-_]FR/i;if(i<0)i=voices.findIndex(v=>want.test(tag(v.lang)));if(i<0)i=0;$('#voice').value=i;st.voice=voices[i].name}
 function loadVoices(){try{voices=SS.getVoices().filter(v=>/^fr/i.test(v.lang))}catch(e){voices=[]}
   if(!voices.length)return;$('#say').hidden=false;$('#voicebox').hidden=false;
-  $('#voice').innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');pickVoice(false);$('#rate').value=st.rate}
+  $('#voice').innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(tag(v.lang))})</option>`).join('');pickVoice(false);$('#rate').value=st.rate}
 if(SS){loadVoices();try{SS.addEventListener('voiceschanged',loadVoices)}catch(e){}}
 $('#voice').addEventListener('change',()=>{st.voice=voices[+$('#voice').value]?.name||'';save()});
 $('#rate').addEventListener('change',()=>{st.rate=$('#rate').value;save()});
