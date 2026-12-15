@@ -80,6 +80,16 @@ input[type=number]{width:9.5ch}
 .foot{border-top:1px solid var(--line);color:var(--mut);font-size:15px}
 .foot p{margin:0 0 8px;max-width:75ch}
 .sr{position:absolute;left:-9999px}
+input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(100%,22ch)}
+#mmw{font-size:clamp(22px,3vw,32px);font-weight:800;line-height:1.2;margin:14px 0 2px;overflow-wrap:anywhere}
+.out p{margin:0 0 4px;overflow-wrap:anywhere}.out .ipa{color:var(--mut);overflow-wrap:anywhere}
+.out ol,.out ul{margin:6px 0 14px;padding-left:1.3em}
+.out details{border-top:1px solid var(--line);padding:6px 0}
+.out summary{cursor:pointer;font-weight:650;min-height:32px}
+.cj{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 20px}
+.cj h4{margin:8px 0 2px;font-size:14px;color:var(--mut);font-weight:600}
+.cj ul{list-style:none;padding:0;margin:0}.cj li{line-height:1.35;margin-bottom:3px}
+.der{list-style:none;padding:0}.der li{border-top:1px solid var(--line);padding:5px 0}.der li span{display:block;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -148,10 +158,26 @@ input[type=number]{width:9.5ch}
   </div>
 </div></section>
 
+<section class="band" id="mots"><div class="in grid">
+  <div>
+    <h2>Métamots</h2>
+    <p class="hint">Agglutine des adjectifs et des noms chargés en sons ciblés, en fait un verbe et le conjugue, à la manière de « Quand te dégrosgrasgrandgraindorgeras-tu ? ». Même germe, mêmes sons, même variante : même métamot.</p>
+    <div class="row"><button id="mm" class="btn">Composer un métamot</button><button id="mmc" class="btn" hidden>Conjuguer ce métamot</button></div>
+    <div id="mmo" class="out" aria-live="polite"></div>
+  </div>
+  <div>
+    <h2>Mots</h2>
+    <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Tout vient de règles, avec la prononciation en API.</p>
+    <div class="row"><input id="w" type="text" value="libelluler" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot"><select id="wg" aria-label="Genre du sujet"><option value="m">Sujet masculin</option><option value="f">Sujet féminin</option></select><button id="wgo" class="btn">Décliner</button></div>
+    <div id="wo" class="out" aria-live="polite"></div>
+  </div>
+</div></section>
+
 <section class="band foot"><div class="in">
   <p>Lexique embarqué : <strong id="nlex"></strong> mots et locutions en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici). La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
+  <p>Mots et métamots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; tout au singulier ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
@@ -286,8 +312,36 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'||k==='g'){e.preventDefault();fresh()}else if(k==='c')copy();else if(k==='l')say();
 });
 
+
+const marks=p=>p.split(' ').map(w=>V.segs(w).map(s=>{const k=kOf(s);return k>=0?`<mark class="k${k%8}">${esc(s)}</mark>`:esc(s)}).join('')).join(' ');
+const grpN=n=>n===1?'1er groupe':n+'e groupe';
+function conjHTML(c){
+  return `<p class="hint">${esc(c.inf)} · ${grpN(c.groupe)} · auxiliaire ${esc(c.aux)}</p>`+c.modes.map((m,i)=>`<details${i?'':' open'}><summary>${esc(m.mode)}</summary><div class="cj">${m.temps.map(r=>`<div><h4>${esc(r.temps)}</h4><ul>${r.formes.map(f=>f?`<li>${esc(f.t)} <span class="ipa">/${marks(f.p)}/</span></li>`:'<li>—</li>').join('')}</ul></div>`).join('')}</div></details>`).join('');
+}
+function word(){
+  const r=V.mot($('#w').value,{v:st.v,sujet:$('#wg').value});
+  if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
+  let h=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p>`;
+  if(r.conj)h+=conjHTML(r.conj);
+  else h+=`<p class="hint">${r.cat}${r.cat==='nom'?(r.genre==='f'?' féminin':' masculin'):''}${r.connu?', au lexique':', genre et sens devinés'}</p>`;
+  if(r.derives.length)h+=`<h3>${r.conj?'Mots tirés du verbe':'Mots tirés de ce mot'}</h3><ul class="der">${r.derives.map(d=>`<li><b>${esc(d.t)}</b> <span class="ipa" style="display:inline">/${marks(d.p)}/</span><span>${esc(d.cat)}, ${esc(d.proc)}</span></li>`).join('')}</ul>`;
+  $('#wo').innerHTML=h;
+}
+let mmr=null;
+function meta(seed){
+  seed=seed||1+Math.floor(Math.random()*999999);
+  mmr=V.metamot({groups:groups(),seed,v:st.v});
+  $('#mmo').innerHTML=`<p id="mmw">${esc(mmr.mot.t)}</p><p class="ipa">/${marks(mmr.mot.p)}/</p><ol>${mmr.phrases.map(f=>`<li><p>${esc(f.t)}</p><p class="ipa">/${marks(f.p)}/</p></li>`).join('')}</ol><p class="hint">Germe ${mmr.seed}</p>`;
+  $('#mmc').hidden=false;
+}
+$('#mm').addEventListener('click',()=>meta());
+$('#mmc').addEventListener('click',()=>{if(!mmr)return;$('#wo').innerHTML=`<p><b>${esc(mmr.mot.t)}</b></p>`+conjHTML(mmr.conj);$('#wo').scrollIntoView({block:'start'})});
+$('#wgo').addEventListener('click',word);
+$('#w').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();word()}});
+$('#wg').addEventListener('change',word);
+for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{word();if(mmr)meta(mmr.seed)});
 $('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;
-paintSets();syncCtl();paintTargets();fresh();
+paintSets();syncCtl();paintTargets();fresh();word();
 }
 </script>
 </body>

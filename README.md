@@ -12,12 +12,25 @@ Générateur de virelangues français aléatoires, construits à partir de la tr
 - Difficulté sans plafond : nombre de propositions, ornements et densité ouverts.
 - Ligne API surlignée, score, germe reproductible, lecture à voix haute (synthèse du navigateur), chrono d'une minute, historique local.
 - Raccourcis : Entrée ou G génère, C copie, L lit, Espace lance le chrono.
+- Métamots : des adjectifs et des noms chargés en sons ciblés, agglutinés, verbalisés et conjugués, à la manière de « Quand te dégrosgrasgrandgraindorgeras-tu ? Je me dégrosgrasgrandgraindorgerai quand tous les gros gras grands grains d'orge se seront dégrosgrasgrandgraindorgés. » Même germe, mêmes sons, même variante : même métamot.
+- Mots : n'importe quel mot, existant ou inventé. Un verbe est conjugué à tous les modes et temps (indicatif, subjonctif, conditionnel avec ses deux passés, impératif, infinitif, participe, gérondif), avec avoir ou être, accord et pronominaux (« je me suis libellulée »). Un nom ou un adjectif donne pluriel, féminin, adverbe (libellulement), verbe (libelluler), et d'autres dérivés. Chaque forme a sa transcription API.
 
 ## Technique
 
 - `site/index.html` : la page et son interface.
 - `site/engine.js` : le moteur (lexique API, règles de variante, génération), seule copie, chargée par la page et par les tests.
 - Aucune dépendance et aucun appel réseau : la page s'ouvre aussi depuis le disque.
+- Morphologie dans `site/engine.js`, sans liste de formes : transcription graphie → API par règles ; conjugaison par temps primitifs, avec une centaine de modèles du 3e groupe et d'irréguliers désignés par leur fin d'infinitif (le plus long l'emporte) et les règles d'orthographe du 1er groupe (appelle, achète, cède, mangeons, plaçons, envoie) ; temps composés, accords et pronoms bâtis par-dessus ; règles de pluriel, de féminin et de dérivation (-ment, -er, -eux, -age, -eur, -able…).
+- `tools/couverture.js` mesure cette morphologie contre deux références ouvertes que le dépôt n'embarque pas : le dictionnaire de prononciations ipa-dict (`data/fr_FR.txt`, licence MIT) et les données de conjugaison de Verbiste (`verbs-fr.xml`, `conjugations-fr.xml`, licence GPL).
+
+  ```sh
+  node tools/couverture.js --ipa fr_FR.txt --verbiste <dossier xml de Verbiste>
+  ```
+
+  Mesures de la version 1.2.0 :
+  - graphie → API : 241 190 mots d'ipa-dict, 76 % exacts au caractère près, 95 % justes à e muet et timbre près (e/ɛ, o/ɔ, ø/œ, a/ɑ, ɛ̃/œ̃) ;
+  - conjugaison : 7 011 verbes de Verbiste, 99,3 % justes à toutes les formes simples, 99,9 % des 349 608 formes ;
+  - API des formes conjuguées présentes dans ipa-dict : 243 310 formes, 74 % exactes, 96 % justes à e muet et timbre près.
 
 ## Tests
 
@@ -35,6 +48,7 @@ Semver, dans `VERSION` de `site/engine.js`. Toute modification de `site/` monte 
 
 - Allongement et diphtongaison : un seul registre (familier courant, ɛː → [aɛ̯]), appliqué à chaque mot comme en fin de groupe ; la longueur de /ɛ/ hors /ʁ v z ʒ/ est devinée par l'orthographe (ê, ai, ei), avec des exceptions (prête, extrême). Les variantes [aɪ̯], [ɛɪ̯] ou soutenues ne sont pas proposées. Détail des règles en tête de `qcw` dans `site/engine.js`.
 - Pas de moé/toé.
+- Mots et métamots : un mot inventé se lit comme un mot français de même orthographe ; les mots d'emprunt (shooter), les noms propres et les fins muettes rares (humérus, Talmud) sont souvent mal transcrits. Échecs de conjugaison restants : verbes défectifs ou rares (choir, seoir, gésir, bruire, frire, sourdre, poindre, paître), variantes anciennes (faillir en faux, asseoir en assoi-). Le genre d'un nom inventé est deviné par sa fin. Les dérivés sont des mots possibles, pas forcément des mots du dictionnaire (chatesque). Les métamots ne font pas de liaison à l'intérieur du mot agglutiné.
 - Lexique d'environ 900 entrées : à très haute densité, des mots reviennent.
 - Les réglages extrêmes (20/25/40 et plus) prennent quelques secondes par phrase.
 
