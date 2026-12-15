@@ -7,6 +7,8 @@ name: CI et livraison
 
 on:
   pull_request:
+    # closed : ne teste rien, mais déclenche pages.yml, qui retire l'aperçu de la PR.
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: ["main"]
   workflow_dispatch:
@@ -15,7 +17,16 @@ permissions:
   contents: read
 
 jobs:
+  fermeture:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: PR fermée
+        run: echo "PR n° ${{ github.event.pull_request.number }} fermée, pages.yml retire son aperçu"
+
   test:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

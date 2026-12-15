@@ -1,4 +1,4 @@
-# Publication sur GitHub Pages, après chaque CI terminée, à la fermeture d'une PR,
+# Publication sur GitHub Pages, après chaque CI terminée (fermeture d'une PR comprise),
 # ou à la main. Chaque passage reconstruit tout le site :
 # - à la racine, site/ du dernier commit de main dont la CI est verte ;
 # - sous pr/<numéro>/, le livrable de QA de chaque PR ouverte du dépôt (pas des forks)
@@ -12,8 +12,6 @@ on:
   workflow_run:
     workflows: ["CI et livraison"]
     types: [completed]
-  pull_request_target:
-    types: [closed]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +37,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     env:
       GH_TOKEN: ${{ github.token }}
       MAIN: ${{ github.event.repository.default_branch }}
@@ -95,8 +93,17 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _pages
+      # GitHub ne trouve parfois pas encore l'artefact juste envoyé : un second essai, même artefact.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Attente avant second essai
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Deploy to GitHub Pages (second essai)
+        id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Statut « Aperçu QA » des PR
         env:
