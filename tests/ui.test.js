@@ -237,9 +237,13 @@ const scenario = async () => {
   $('#t-poemes').click();
   if (document.querySelectorAll('#pwc button').length !== 4 || !/redédouaner\s*verbe hors lexique/.test($('#pwc').textContent) || ($('#pwc').textContent.match(/métamot/g) || []).length !== 2) f.push('mots de l’onglet Mots non placés : ' + $('#pwc').textContent);
   ecris('le marin ');
-  if (!await until(() => [...document.querySelectorAll('#pss button')].some(b => b.dataset.t === 'redédouane'))) f.push('redédouane absent des propositions : ' + $('#pss').textContent.slice(0, 300));
-  const mmt = $('#pwc button[data-i="1"]').firstChild.textContent.slice(0, -1);
-  if (![...document.querySelectorAll('#pss button, #psf button')].some(b => b.dataset.t === mmt || b.dataset.t === 'qui ' + mmt)) f.push('métamot absent des propositions : ' + mmt + ' ; ' + $('#pss').textContent.slice(0, 300));
+  // Après un nom, un verbe est proposé seul ou derrière « qui » : les deux comptent.
+  const nus = () => [...document.querySelectorAll('#pss button, #psf button')].map(b => (b.dataset.t || '').replace(/^qui /, ''));
+  // Un mot placé occupe une proposition par liste, sous une de ses formes (redédouane, redédouanable).
+  if (!await until(() => nus().some(t => t.startsWith('redédouan')))) f.push('redédouaner absent des propositions : ' + $('#pss').textContent.slice(0, 300));
+  // Le préfixe figé d'un métamot ne se retrouve que dans ses formes conjuguées.
+  const pmt = JSON.parse(localStorage.getItem('vl2.s')).pw[1].pre.t;
+  if (!nus().some(t => t.startsWith(pmt))) f.push('métamot absent des propositions : ' + pmt + ' ; ' + $('#pss').textContent.slice(0, 300));
   for (let i = 3; i > 0; i--) $(`#pwc button[data-i="${i}"]`).click();
   if (document.querySelectorAll('#pwc button').length !== 1 || /hors lexique|métamot/.test($('#pwc').textContent)) f.push('mots placés non enlevés : ' + $('#pwc').textContent);
   // Haïku : compte oral, mètre masqué, vers trop long signalé en toutes lettres.
