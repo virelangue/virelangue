@@ -1,0 +1,122 @@
+# Publication sur GitHub Pages, après chaque CI terminée, à la fermeture d'une PR,
+# ou à la main. Chaque passage reconstruit tout le site :
+# - à la racine, site/ du dernier commit de main dont la CI est verte ;
+# - sous pr/<numéro>/, le livrable de QA de chaque PR ouverte du dépôt (pas des forks)
+#   dont le dernier commit a une CI verte, et un statut « Aperçu QA » qui y mène ;
+# - si la version publiée à la racine n'a pas de tag, tag vX.Y.Z et release.
+# Tourne toujours sur main : aucun code de PR n'y est exécuté, seuls ses fichiers sont servis.
+# Actions épinglées par hash de commit ; le tag correspondant est en commentaire.
+name: Pages
+
+on:
+  workflow_run:
+    workflows: ["CI et livraison"]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+      statuses: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAIN: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Page livrée
+        id: racine
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/static.yml/runs?branch=$MAIN&status=success&per_page=30" \
+            --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0].head_sha // empty')
+          if [ -z "$sha" ]; then echo "::error::aucune CI verte sur $MAIN"; exit 1; fi
+          mkdir _racine
+          git archive "$sha" site | tar -x -C _racine --strip-components=1
+          v=$(node -p "require('./_racine/engine.js').VERSION")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "racine : v$v, commit ${sha:0:7}"
+      - name: Livrables des PR ouvertes
+        run: |
+          mkdir _livrables
+          : > _apercus.txt
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\") | \"\(.number) \(.head.sha)\"" |
+          while read -r n sha; do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/static.yml/runs?event=pull_request&head_sha=$sha&status=success&per_page=1" \
+              --jq '.workflow_runs[0].id // empty')
+            if [ -z "$run" ]; then echo "PR $n : pas de CI verte sur ${sha:0:7}, pas d'aperçu"; continue; fi
+            d=$(mktemp -d)
+            if gh run download "$run" -R "$GITHUB_REPOSITORY" -n "livrable-pr-$n" -D "$d" && [ -f "$d/artifact.tar" ] \
+              && ! tar -tvf "$d/artifact.tar" | grep -qv '^[-d]'; then
+              mkdir "_livrables/$n"
+              tar -xf "$d/artifact.tar" -C "_livrables/$n"
+              echo "$n $sha" >> _apercus.txt
+            else
+              echo "::warning::PR $n : livrable introuvable ou douteux (build $run), pas d'aperçu"
+            fi
+          done
+      - name: Assemblage
+        run: node tools/apercus.js _racine _livrables _pages
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _pages
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Statut « Aperçu QA » des PR
+        env:
+          BASE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          while read -r n sha; do
+            [ -f "_pages/pr/$n/qa.json" ] || continue
+            build=$(node -p "require('./_pages/pr/$n/qa.json').build")
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$sha" \
+              -f state=success -f context="Aperçu QA" \
+              -f target_url="${BASE%/}/pr/$n/" -f description="PR n° $n, build $build" >/dev/null
+            echo "PR $n : ${BASE%/}/pr/$n/"
+          done < _apercus.txt
+      - name: Tag et release
+        env:
+          SHA: ${{ steps.racine.outputs.sha }}
+          VERSION: ${{ steps.racine.outputs.version }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "v$VERSION déjà livrée"
+          else
+            gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" --generate-notes
+          fi

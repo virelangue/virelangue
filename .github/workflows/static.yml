@@ -1,6 +1,7 @@
 # Tests sur chaque PR et chaque push sur main.
-# Livraison sur main : si la version de site/engine.js n'a pas encore de tag,
-# déploiement sur GitHub Pages, puis tag vX.Y.Z et release.
+# PR : livrable de QA (artefact livrable-pr-<numéro>), publié par pages.yml à /pr/<numéro>/.
+# main : vérifie que site/ n'a pas changé sans nouvelle version. Le déploiement
+# sur GitHub Pages, le tag vX.Y.Z et la release se font dans pages.yml, après cette CI.
 # Actions épinglées par hash de commit ; le tag correspondant est en commentaire.
 name: CI et livraison
 
@@ -33,15 +34,32 @@ jobs:
       - name: Version semver
         if: github.event_name == 'pull_request'
         run: node tools/check-version.js "origin/${{ github.base_ref }}"
+      - name: Livrable de QA
+        if: github.event_name == 'pull_request'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          node tools/livrable.js site _livrable "$PR" "$SHA" "$GITHUB_RUN_NUMBER" "$URL"
+          {
+            echo "### Livrable de QA de la PR n° $PR"
+            echo "Commit ${SHA:0:7}, build $GITHUB_RUN_NUMBER : artefact \`livrable-pr-$PR\`."
+            echo "Une fois cette CI verte, l'aperçu est publié sur GitHub Pages à \`pr/$PR/\` ; le statut « Aperçu QA » de la PR y mène."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Envoi du livrable
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: livrable-pr-${{ github.event.pull_request.number }}
+          path: _livrable
+          retention-days: 30
 
-  plan:
+  version:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs:
-      version: ${{ steps.v.outputs.version }}
-      release: ${{ steps.v.outputs.release }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,51 +70,14 @@ jobs:
         with:
           node-version: 22
       - name: Version à livrer
-        id: v
         run: |
           v=$(node -p "require('./site/engine.js').VERSION")
-          echo "version=$v" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
             if ! git diff --quiet "v$v" HEAD -- site; then
               echo "::error::site/ a changé depuis v$v sans nouvelle version"
               exit 1
             fi
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "v$v déjà livrée, rien à déployer"
+            echo "v$v déjà livrée"
           else
-            echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "livraison de v$v"
+            echo "v$v à livrer par pages.yml"
           fi
-
-  deploy:
-    needs: plan
-    if: needs.plan.outputs.release == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: site
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: Tag et release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.plan.outputs.version }}
-        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
