@@ -1912,8 +1912,9 @@ function etude(o){
   // Part des mots inventés et morphèmes permis. Sans part donnée, choisir des morphèmes en ouvre une de 30 %.
   const fams=famsDe(o),part=o.inventes===undefined||o.inventes===null||o.inventes===''?(fams?.3:0):Math.max(0,Math.min(100,+o.inventes||0))/100;
   const okf=x=>fams?fams.has(x):!RENFORTS.has(x),okF=F=>{const f=F[0];return f.fs?okf(f.fs[0])&&okf(f.fs[1]):okf(f.fam)},sel=new Set;
-  // Un mot inventé tiré au sort passe juste devant sa racine ; tiré d'un mot choisi, juste derrière ; déjà écrit, loin.
-  const val=f=>(f.ch?Math.max(.7,f.row!==undefined?b[f.row]:0):f.row!==undefined?b[f.row]:.05)+(f.bo||0)+(f.neo?(f.ch?0:sel.has(f.row)?(f.fs?.003:.001):-.15)-(ecrits.has(f.t)?.7:0):0),parVal=(x,y)=>val(y)-val(x),P={n:[],a:[],y:[],i:[]};
+  // Un mot inventé tiré au sort vaut sa racine et prend sa place à égalité, sans monter dans le classement : la part
+  // demandée reste la part montrée. Tiré d'un mot choisi, il le suit ; déjà écrit, il passe loin.
+  const val=f=>(f.ch?Math.max(.7,f.row!==undefined?b[f.row]:0):f.row!==undefined?b[f.row]:.05)+(f.bo||0)+(f.neo?(f.ch||sel.has(f.row)?0:-.15)-(ecrits.has(f.t)?.7:0):0),rang=f=>f.fs?2:f.neo?1:0,parVal=(x,y)=>val(y)-val(x)||rang(y)-rang(x),P={n:[],a:[],y:[],i:[]};
   const top=(cat,k)=>idx[cat].sort((x,y)=>b[y]-b[x]).slice(0,k),tops=[top('nom',240),top('adjectif',140),top('verbe',90)];
   for(const L of tops)for(const i of L)for(const f of I.byRow[i])P[f.c].push(f);
   P.y.push(...I.yb.filter(f=>!/[\s-]/.test(f.t)));
@@ -1989,10 +1990,10 @@ function suggere(o={}){
   const fin=[],suite=[],vu=new Set;
   for(const x of C){if(vu.has(x.t))continue;vu.add(x.t);const m=essai(S,x.t);let sc=x.sc;
     if(S.cible){if(m.n>S.cible)continue;
-      if(m.n===S.cible){if(S.cle){if(m.der.k!==S.cle)continue;if(S.deja.has(racine(m.der)))sc-=1}else if(S.sp.r)sc+=fournie(S.I,m.der.k)<besoinRime(S)?-.6:Math.min(.15,(S.I.rk.get(m.der.k)||[]).length/200);fin.push({t:x.t,n:m.n,sc,r:x.f.r,ty:x.ty,neo:!!x.f.neo});continue}}
-    suite.push({t:x.t,n:m.n,sc,r:x.f.r,ty:x.ty,neo:!!x.f.neo})}
+      if(m.n===S.cible){if(S.cle){if(m.der.k!==S.cle)continue;if(S.deja.has(racine(m.der)))sc-=1}else if(S.sp.r)sc+=fournie(S.I,m.der.k)<besoinRime(S)?-.6:Math.min(.15,(S.I.rk.get(m.der.k)||[]).length/200);fin.push({t:x.t,n:m.n,sc,r:x.f.r,ty:x.ty,neo:!!x.f.neo,rg:x.f.fs?2:x.f.neo?1:0});continue}}
+    suite.push({t:x.t,n:m.n,sc,r:x.f.r,ty:x.ty,neo:!!x.f.neo,rg:x.f.fs?2:x.f.neo?1:0})}
   // Les meilleures de chaque type de case à tour de rôle, une seule par racine : la liste reste variée.
-  const tri=(L,n)=>{L.sort((a,b)=>b.sc-a.sc);const par=new Map;for(const x of L){let a=par.get(x.ty);if(!a)par.set(x.ty,a=[]);a.push(x)}
+  const tri=(L,n)=>{L.sort((a,b)=>b.sc-a.sc||b.rg-a.rg);const par=new Map;for(const x of L){let a=par.get(x.ty);if(!a)par.set(x.ty,a=[]);a.push(x)}
     const r=new Set,out=[],files=[...par.values()];for(let tour=0;out.length<n&&files.some(a=>a.length);tour++)for(const a of files){let x;while((x=a.shift())&&r.has(x.r));if(!x)continue;r.add(x.r);out.push({t:x.t,n:x.n,neo:x.neo});if(out.length>=n)break}return out};
   const outils=[];for(const t of (OUTILS[E_.s]||'').split(' ').filter(Boolean)){const m=essai(S,t);if(!S.cible||m.n<S.cible)outils.push({t,n:m.n})}
   return {fini:false,vers:S.iv+1,total:S.tr.fixe,cible:S.cible,n:S.n0,reste:S.cible?S.cible-S.n0:null,lettre:S.sp.r,cle:S.cle,modele:S.modele,strophe:!!(S.tr.P[S.iv+1]&&S.tr.P[S.iv+1].br),etat:E_.s,fin:tri(fin,k.fin),suite:tri(suite,k.suite),outils:outils.slice(0,k.outils)};

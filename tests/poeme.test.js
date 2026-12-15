@@ -312,3 +312,21 @@ test('mots choisis, part et morphèmes étranges : sans erreur', () => {
   }
   assert.ok(!/undefined|NaN|null/.test(JSON.stringify(P.suggere({ mots: bizarres, inventes: 100, texte: 'les ' }).suite.map(x => x.t))));
 });
+
+test('mots inventés : la part montrée suit la part demandée, avec ou sans contexte', () => {
+  // Un mot inventé prend la place de sa racine à égalité de rang : il ne monte pas en tête des propositions.
+  const part = (inventes, o) => {
+    let n = 0, neo = 0;
+    for (const v of ['fr', 'qc']) for (let seed = 1; seed <= 6; seed++) for (const texte of ['', 'le marin ']) {
+      const S = P.suggere(Object.assign({ forme: 'libre', metre: 12, v, seed, inventes, texte }, o));
+      for (const x of [...S.suite, ...S.fin]) { n++; if (x.neo) neo++; }
+    }
+    return neo / n;
+  };
+  for (const o of [{}, { theme: 'M' }]) {
+    assert.equal(part(0, o), 0);
+    const p20 = part(20, o), p100 = part(100, o);
+    assert.ok(p20 > 0.08 && p20 < 0.3, `part montrée à 20 % : ${p20}`);
+    assert.ok(p100 > 0.45 && p100 > p20 * 2, `part montrée à 100 % : ${p100}`);
+  }
+});
