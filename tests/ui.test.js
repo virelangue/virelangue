@@ -32,27 +32,58 @@ function serve() {
   return new Promise(r => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
-async function launch(bin) {
+// Chaque étape a sa limite de temps : un blocage devient un échec nommé, jamais une attente sans fin.
+const within = (promise, ms, label) => {
+  let timer;
+  return Promise.race([promise, new Promise((_, j) => { timer = setTimeout(() => j(new Error(`délai dépassé (${ms} ms) : ${label}`)), ms); })])
+    .finally(() => clearTimeout(timer));
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function launch(bin, log) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-chrome-'));
   const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'];
   if (process.getuid && process.getuid() === 0) args.unshift('--no-sandbox');
   const proc = spawn(bin, args, { stdio: 'ignore' });
-  const portFile = path.join(dir, 'DevToolsActivePort');
-  for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await new Promise(r => setTimeout(r, 100));
-  const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
-  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  const ws = new WebSocket(pages.find(p => p.type === 'page').webSocketDebuggerUrl);
-  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
-  let id = 0; const pending = new Map(), listeners = [];
-  ws.onmessage = ev => {
-    const m = JSON.parse(ev.data);
-    if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.j(new Error(m.error.message)) : p.r(m.result); }
-    else listeners.forEach(f => f(m));
+  let ws = null;
+  const close = () => {
+    try { ws && ws.close(); } catch {}
+    if (proc.exitCode === null) { proc.kill('SIGKILL'); }
+    fs.rmSync(dir, { recursive: true, force: true });
   };
-  const send = (method, params = {}) => new Promise((r, j) => { pending.set(++id, { r, j }); ws.send(JSON.stringify({ id, method, params })); });
-  const close = () => { try { ws.close(); } catch {} proc.kill(); fs.rmSync(dir, { recursive: true, force: true }); };
-  return { send, on: f => listeners.push(f), close };
+  try {
+    const portFile = path.join(dir, 'DevToolsActivePort');
+    for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) {
+      if (proc.exitCode !== null) throw new Error(`Chrome s'est arrêté (code ${proc.exitCode})`);
+      await sleep(100);
+    }
+    if (!fs.existsSync(portFile)) throw new Error('Chrome n’a pas ouvert son port DevTools en 30 s');
+    const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+    log(`Chrome prêt sur le port ${port}`);
+    let page = null;
+    for (let i = 0; i < 50 && !page; i++) {
+      const list = await within(fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json()), 5000, 'liste des onglets');
+      page = list.find(p => p.type === 'page');
+      if (!page) await sleep(100);
+    }
+    if (!page) throw new Error('aucun onglet dans Chrome');
+    ws = new WebSocket(page.webSocketDebuggerUrl);
+    await within(new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('WebSocket DevTools en erreur')); }), 10000, 'connexion DevTools');
+    log('DevTools connecté');
+    let id = 0; const pending = new Map(), listeners = [];
+    ws.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.j(new Error(m.error.message)) : p.r(m.result); }
+      else listeners.forEach(f => f(m));
+    };
+    const send = (method, params = {}, ms = 10000) =>
+      within(new Promise((r, j) => { pending.set(++id, { r, j }); ws.send(JSON.stringify({ id, method, params })); }), ms, method);
+    return { send, on: f => listeners.push(f), close };
+  } catch (e) {
+    close();
+    throw e;
+  }
 }
 
 // Exécuté dans la page ; renvoie la liste des échecs.
@@ -85,9 +116,11 @@ test('interface dans Chrome', { timeout: 120000 }, async t => {
     if (process.env.CI) assert.fail('Chrome introuvable en CI');
     return t.skip('Chrome introuvable (CHROME_PATH pour le préciser)');
   }
+  const log = m => t.diagnostic(m);
   const server = await serve();
-  const chrome = await launch(bin);
+  let chrome = null;
   try {
+    chrome = await launch(bin, log);
     const errors = [];
     chrome.on(m => {
       if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
@@ -99,12 +132,16 @@ test('interface dans Chrome', { timeout: 120000 }, async t => {
     await chrome.send('Runtime.enable'); await chrome.send('Log.enable'); await chrome.send('Page.enable');
     const loaded = new Promise(r => chrome.on(m => m.method === 'Page.loadEventFired' && r()));
     await chrome.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
-    await loaded;
-    const res = await chrome.send('Runtime.evaluate', { expression: `(${scenario})()`, awaitPromise: true, returnByValue: true });
+    await within(loaded, 20000, 'chargement de la page');
+    log('page chargée');
+    const res = await chrome.send('Runtime.evaluate', { expression: `(${scenario})()`, awaitPromise: true, returnByValue: true }, 60000);
+    log('scénario terminé');
     if (res.exceptionDetails) assert.fail(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
     assert.deepEqual(res.result.value, []);
     assert.deepEqual(errors, []);
   } finally {
-    chrome.close(); server.close();
+    if (chrome) chrome.close();
+    server.closeAllConnections();
+    server.close();
   }
 });
