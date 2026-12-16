@@ -2,7 +2,7 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.9.0';
+const VERSION='1.10.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
 // Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
@@ -65,7 +65,7 @@ const adj=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const pre=x[0
 //   « m/f » féminin irrégulier. Un mot repris dans un autre champ y gagne un champ secondaire, sans doublon ;
 // - locutions : une locution adverbiale par ligne, avec =API au besoin ;
 // - prononciations : « mot=API » hors règle ; « verbe=son>son » : radical dont le son change dans toute la conjugaison ;
-// - sons : « s ʃ = sifflante, chuintante », un jeu de sons offert à l'onglet Virelangues ;
+// - sons : « s ʃ = sifflante, chuintante », un jeu de sons offert à l'onglet Virelangues, rangé sous le nom du catalogue ;
 // - formants : « -ite = inflammation, f, e » (suffixe : sens, genre, puis la lettre qui décide du radical, 'e' devant e ou i,
 //   'o' devant a ou o : c et g gardent leur son), « cardio- = cœur » (préfixe ; en -o, il perd son o devant une voyelle),
 //   « maxi- = agrandissement, renfort, grand » (renfort : d'office sur tous les noms et adjectifs ; le dernier terme sert
@@ -1370,7 +1370,913 @@ f empreinte numérique
 f identité numérique
 f tablette tactile
 f dalle tactile
-m stylet tactile`}];
+m stylet tactile`},
+{id:'ornitho',nom:'Ornithologie',note:"Espèces d'Europe, du Québec et d'ailleurs, cris, plumage, vie des oiseaux et pratique de l'observation ; familles et ordres en racines savantes. Ses formants vont d'office aux noms de son champ et des oiseaux.",variante:'',champs:'o f',verbe:'être',
+lexique:`# Espèces et cris : ils rejoignent le champ des oiseaux du socle.
+o|
+m albatros=albatʁos:M,pétrel:M,puffin:M,fulmar:M,océanite:M,cormoran:M,macareux:M,guillemot=gijmo:M,mergule:M,labbe:M,gorfou:I,grèbe:e,plongeon:e,huard:eQ,butor:e,bihoreau:e,crabier:e,ibis=ibis:e,tantale,marabout,jabiru,tadorne:e,colvert:e,souchet:e,pilet:e,garrot:e,harle:e,eider=edɛʁ:MI,fuligule:e,morillon:e,milouin:e,milan,gypaète,balbuzard:e,circaète,pygargue:M,autour,hobereau,gerfaut:I,émerillon,élanion,condor:Z,urubu,caracara,harfang:IQ,faisan=fəzɑ̃:F,tétras:F,lagopède:I,francolin,hocco,courlis=kuʁli:e,vanneau:j,pluvier:e,gravelot:M,bécasseau:M,tournepierre:M,huîtrier:M,combattant,phalarope:M,râle:e,biset:u,pigeonneau,tourtereau:H
+m ara,cacatoès=kakatɔɛs,lori,loriquet,kakapo,touraco,coliou,engoulevent:N,guêpier,rollier,torcol:F,pic:F,calao,quetzal=kɛtzal,trogon,loriot:F,mainate:q,freux:j,choucas:u,crave:Z,chocard:Z,grimpereau:F,tichodrome=tikɔdʁom:Z,troglodyte:F,cincle:e,pouillot:F,traquet,tarier,monticole:Z,mauvis,accenteur,pipit=pipit,cochevis,jaseur:q,friquet,verdier,tarin,sizerin:I,bouvreuil,bruant,ortolan:n,proyer,venturon:Z,durbec:IQ,roselin,émeu,nandou,casoar,kiwi,tinamou,phaéton:M,anhinga:e,jacana:e,kagou,agami,hoazin=oazɛ̃,ménure,paradisier,tisserin,bengali=bɛ̃gali,padda,souimanga,méliphage,tangara
+m oriole:Q,carouge:Q,quiscale=kɥiskal:Q,goglu:Q,viréo:Q,pioui=piwi:Q,junco=ʒɔ̃ko:Q,mésangeai:QF,moqueur:Q,plectrophane:I,tohi:Q,passerin:Q,coulicou:Q,moucherolle:Q,perdreau,cailleteau=kajto,faisandeau=fəzɑ̃do,dindonneau:j,pintadeau:j,aiglon,fauconneau,oison:j,corbillat,merleau,hirondeau,jars:j,piaf:u,pierrot:u,volatile,rapace:C,passereau,échassier:e,palmipède:e,limicole:e,gallinacé:j,charognard,hivernant:I,nicheur,migrateur:r
+f sterne:M,sarcelle:e,bernache:e,macreuse:M,harelde:MI,nette:e,ouette,crécerelle,hulotte:N,effraie:N,chevêche:N,chevêchette:N,nyctale:NQ,orfraie:N,bondrée,gélinotte:F,bartavelle:Z,outarde,canepetière,grue:e,foulque:e,marouette:e,gallinule:e,échasse:e,avocette:M,barge:M,maubèche:M,guifette:e,bécassine:e,perruche,conure,corneille:N,sittelle:F,rousserolle:e,locustelle,bouscarle:e,cisticole,litorne,draine,niverolle:IZ,panure:e,rémiz=ʁemiz:e,frégate:M,spatule:e,ombrette,paruline:Q,sturnelle:Q,aigrette:e,lavandière:e,farlouse,calandre,palombe:F,oiselle,paonne=pan,faisane=fəzan,merlette,pigeonne,serine,volaille:j,avifaune
+t cajoler:q,jargonner:q,brailler:q
+i cacaber:q,carcailler:q,courcailler:q,margoter:q,grisoller:q,turluter:q,tirelirer:q,crouler:q,cancaner:q,nasiller:q,chuinter:q,hululer:qN,ululer:qN,craqueter:q,claqueter:q,glottorer:q,caracouler:q,croasser:q,crailler:q,grailler:q,coucouler:q,trompeter:qz,drenser:q,glouglouter:q,pisoter:q,criailler:q,zinzinuler:q,frigotter:q,glapir:q,babiller:q,cacarder:q,flûter:qz,titiner:q,chucheter:q,jaser:q,jacasser:q,ramager:q,gringotter:q,quiritter:q,triller:qz,piauler:q,glatir:q,butir:q,pupuler:q,trisser:q,boubouler:qN,coqueriquer:q,crételer:q
+# Le champ de l'ornithologie : le corps de l'oiseau, sa vie, ceux qui l'observent.
+f|ornithologie|o5q2F2w2e1E1
+m ornithologue,oiseleur,fauconnier,autoursier,aviculteur,colombophile,bagueur,observateur,naturaliste,affût,nichoir,abreuvoir,reposoir,dortoir,observatoire,baguage,recensement,comptage,inventaire,atlas,carnet:E,croquis:A,trépied,télescope,appeau,leurre:R,chaperon,bréchet,jabot,gésier,croupion,tarse,ergot,éperon,calamus=kalamys,rachis=ʁaʃis,vexille=vɛksil,camail=kamaj,plastron,capuchon,sourcil,culmen=kylmɛn,barbillon,lore,sternum,cloaque,œuf,embryon,juvénile,immature
+m chant:z,gazouillis:q,ramage:q,pépiement:q,roucoulement:q,sifflement:q,trille:z,essor:V,piqué:V,battement,atterrissage,nourrissage,lissage,accouplement,cantonnement,territoire,hivernage:I,estivage,passage:r,couloir,erratisme,grégarisme,dimorphisme,mimétisme,plumet
+f ornithologie,aviculture,fauconnerie,volerie,colombophilie,oisellerie,observation,identification,migration:r,nidification,couvaison,incubation,éclosion,ponte,mue,parade:P,pariade,becquée:n,envolée:V,volée:V,halte:r,escale:r,colonie,héronnière,aire,cavité,loge,mangeoire,jumelle,lunette,bague,penne,rémige,rectrice,tectrice,scapulaire,barbe,barbule,hampe,caroncule,crête,serre:C,griffe,patte,palmure,mandibule,narine,cire,nuque,calotte,moustache,bavette,gorge,poitrine,queue,envergure,silhouette,livrée,coquille,pelote,fiente:K,proie:C,espèce,sous-espèce=suzɛspɛs,population,syrinx=siʁɛ̃ks
+a nicheur,sédentaire,erratique,grégaire,diurne,nocturne:N,crépusculaire:N,granivore,insectivore,piscivore,frugivore,nectarivore,charognard,plongeur:e,percheur,coureur:V,grimpeur,palmé,crochu,effilé,fourchu,tacheté,moucheté,strié,barré,rayé,bigarré,bariolé,chamarré,irisé:l,cendré,mordoré:l,ébouriffé,hérissé,duveteux,emplumé,aigretté,masqué,casqué,couronné,nidicole,nidifuge,pélagique:M,côtier:M,forestier:F,palustre:e,rupestre:Z,arboricole:F,cavernicole,ovipare,mélodieux:z,strident:q,flûté:z,grinçant:q,nasillard:q,babillard:q,jacasseur:q,farouche,craintif:L,endémique,menacé,protégé,bagué,ornithologique,aviaire,avicole,aquatique:e,terrestre,aérien:w
+t baguer,becqueter,déplumer,lisser:B,dénicher:R,appâter,empailler,naturaliser,recenser,observer,guetter,pister,épier,identifier,répertorier,gaver:n,apprivoiser:H,relâcher,effaroucher:L,encager,leurrer:R,imiter,chaperonner,affaiter,régurgiter,survoler:w
+i nidifier,migrer:r,hiverner:I,estiver,muer,parader:P,plonger:e,barboter:e,patauger:e,jucher,papillonner,tournoyer:V,virevolter:V,sautiller,trottiner,glaner`,
+locutions:`à tire-d'aile
+à vol d'oiseau
+d'un coup d'aile
+à plein gosier
+du bout du bec
+dès l'aube
+au crépuscule
+en plein vol
+en piqué
+en vol plané
+en rase-mottes
+en formation serrée
+par volées
+de nid en nid
+comme un pinson
+à gorge déployée
+à la becquée
+à perte de vue
+au ras de l'eau
+au fil du vent
+contre le vent
+au petit matin`,
+prononciations:`cul=ky
+aulne=on
+aulnes=on
+flancs=flɑ̃
+jonc=ʒɔ̃
+joncs=ʒɔ̃
+fitis=fitis`,
+sons:`k ʁ = corbeau et corneille : croa, craille
+k u = coucou
+ʁ u k = roucoulement du pigeon
+g l u = glouglou du dindon
+t ʁ i = trilles et trissements
+p i = pépiement, piaillement
+z i n = zinzinulement de la mésange
+y l = hululement de la chouette
+b u = bouboulement du hibou
+k a = caquet de la poule, cancan du canard
+k w ɛ̃ = coin-coin
+k ɔ t = cot cot codet
+ʒ a k = jacassement de la pie
+s i f l = sifflement du merle
+g ʁ i = grisollement de l'alouette
+t y ʁ l = turlutement de l'alouette
+p y = pupulement de la huppe
+k ɥ i = cuicui
+p j u = piou-piou du poussin
+t i = titinement de la mésange`,
+formants:`# Classement : familles en -idé, ordres en -iforme (corvidé, passériforme).
+-idé = famille, m, e
+-iforme = forme, m, e
+-omorphe = apparence, m, o
+# Science, goût, élevage. Ceux que d'autres catalogues ont déjà sont repris pour aller d'office aux oiseaux.
+-ologie = science, f, o
+-ologue = spécialiste, m, o
+-ophile = ami, m, o
+-ophilie = amour, f, o
+-omancie = divination, f, o
+-iculture = élevage, f, e
+-iculteur = éleveur, m, e
+-ivore = mangeur, m, e
+# Mœurs : nidicole, nidifuge.
+-icole = habitant, m, e
+-ifuge = fuyard, m, e
+# Corps : la tête, l'aile, le bec, le pied (ornithorynque, récurvirostre).
+-océphale = tête, m, o
+-optère = aile, m, o
+-orynque = bec, m, o
+-irostre = bec, m, e
+-opode = pied, m, o
+# Couleurs du plumage, en tête de mot.
+leuco- = blanc
+mélano- = noir
+érythro- = rouge
+cyano- = bleu
+xantho- = jaune`,
+racines:`ornith = l'oiseau
+av = l'oiseau
+ptér = l'aile
+ptil = la plume
+rostr = le bec
+rhamph = le bec
+ov = l'œuf
+nid = le nid
+loph = la huppe
+pyg = le croupion
+# Familles et ordres : la racine du nom savant, le sens en nom courant.
+corv = le corbeau
+garrul = le geai
+anat = le canard
+ansér = l'oie
+cygn = le cygne
+merg = le harle
+strig = la chouette
+bubon = le hibou
+tyton = l'effraie
+aquil = l'aigle
+falcon = le faucon
+accipitr = l'épervier
+vultur = le vautour
+milv = le milan
+butéon = la buse
+circ = le busard
+pandion = le balbuzard
+colomb = le pigeon
+turtur = la tourterelle
+psittac = le perroquet
+cucul = le coucou
+pic = le pic
+alaud = l'alouette
+hirundin = l'hirondelle
+turd = la grive
+mérul = le merle
+luscini = le rossignol
+sylvi = la fauvette
+par = la mésange
+sitt = la sittelle
+certhi = le grimpereau
+régul = le roitelet
+troglodyt = le troglodyte
+sturn = l'étourneau
+oriol = le loriot
+passér = le moineau
+carduél = le chardonneret
+pyrrhul = le bouvreuil
+embériz = le bruant
+lani = la pie-grièche
+apod = le martinet
+caprimulg = l'engoulevent
+upup = la huppe
+mérop = le guêpier
+alcédin = le martin-pêcheur
+gall = le coq
+phasian = le faisan
+perdic = la perdrix
+coturnic = la caille
+numid = la pintade
+méléagr = le dindon
+pavon = le paon
+struthion = l'autruche
+casuar = le casoar
+aptéryg = le kiwi
+sphénisc = le manchot
+diomédé = l'albatros
+procellar = le pétrel
+phalacrocorac = le cormoran
+pélécan = le pélican
+frégat = la frégate
+ciconi = la cigogne
+ardé = le héron
+botaur = le butor
+phénicoptér = le flamant
+podicipéd = le grèbe
+gavi = le plongeon
+lar = le goéland
+stern = la sterne
+alc = le pingouin
+fratercul = le macareux
+scolopac = la bécasse
+vanell = le vanneau
+numéni = le courlis
+calidr = le bécasseau
+récurvirostr = l'avocette
+gru = la grue
+rall = le râle
+fulic = la foulque
+otid = l'outarde
+ramphast = le toucan
+bucérot = le calao`,
+tournures:`m rouge-gorge familier
+m rouge-queue noir
+m rouge-queue à front blanc
+m martin-pêcheur
+m pic épeiche
+m pic vert
+m pic noir
+m pic mar
+m pic épeichette
+m pic flamboyant
+m pic mineur
+m pic chevelu
+m grand pic
+m grand corbeau
+m grand cormoran
+m grand tétras
+m grand héron
+m grand harle
+m grand chevalier
+m grand-duc
+m petit-duc
+m petit garrot
+m petit pingouin
+m petit fuligule
+m petit chevalier
+m hibou moyen-duc
+m hibou des marais
+m faucon pèlerin
+m faucon crécerelle
+m faucon hobereau
+m faucon émerillon
+m aigle royal
+m aigle botté
+m pygargue à queue blanche
+m pygargue à tête blanche
+m balbuzard pêcheur
+m milan royal
+m milan noir
+m busard cendré
+m busard des roseaux
+m vautour fauve
+m vautour moine
+m gypaète barbu
+m urubu à tête rouge
+m héron cendré
+m héron pourpré
+m héron garde-bœufs
+m butor étoilé
+m bihoreau gris
+m cygne tuberculé
+m cygne chanteur
+m canard colvert
+m canard souchet
+m canard pilet
+m canard siffleur
+m canard chipeau
+m canard branchu
+m fuligule morillon
+m fuligule milouin
+m garrot à œil d'or
+m harle huppé
+m harle bièvre
+m eider à duvet
+m plongeon huard
+m plongeon catmarin
+m grèbe huppé
+m grèbe castagneux
+m macareux moine
+m pingouin torda
+m goéland argenté
+m goéland marin
+m goéland brun
+m goéland à bec cerclé
+m huîtrier pie
+m pluvier doré
+m pluvier argenté
+m pluvier kildir
+m vanneau huppé
+m bécasseau variable
+m bécasseau sanderling
+m chevalier gambette
+m chevalier guignette
+m chevalier cul-blanc
+m courlis cendré
+m courlis corlieu
+m combattant varié
+m tournepierre à collier
+m râle d'eau
+m râle des genêts
+m pigeon ramier
+m pigeon biset
+m pigeon voyageur
+m coucou gris
+m martinet noir
+m martinet à ventre blanc
+m torcol fourmilier
+m geai des chênes
+m geai bleu
+m choucas des tours
+m corbeau freux
+m casse-noix moucheté
+m étourneau sansonnet
+m moineau domestique
+m moineau friquet
+m pinson des arbres
+m pinson du nord
+m chardonneret élégant
+m chardonneret jaune
+m tarin des aulnes
+m sizerin flammé
+m bouvreuil pivoine
+m gros-bec casse-noyaux
+m bec-croisé des sapins
+m bruant jaune
+m bruant zizi
+m bruant proyer
+m bruant des roseaux
+m bruant des neiges
+m bruant à gorge blanche
+m bruant chanteur
+m roitelet huppé
+m roitelet triple-bandeau
+m roitelet à couronne rubis
+m troglodyte mignon
+m accenteur mouchet
+m pipit farlouse
+m pipit des arbres
+m traquet motteux
+m tarier pâtre
+m tarier des prés
+m merle noir
+m merle à plastron
+m rossignol philomèle
+m gobe-mouche gris
+m gobe-mouche noir
+m pouillot véloce
+m pouillot fitis
+m pouillot siffleur
+m grimpereau des jardins
+m grimpereau des bois
+m tichodrome échelette
+m cincle plongeur
+m jaseur boréal
+m harfang des neiges
+m lagopède des saules
+m lagopède alpin
+m tétras lyre
+m dindon sauvage
+m colibri à gorge rubis
+m cardinal rouge
+m cardinal à poitrine rose
+m carouge à épaulettes
+m quiscale bronzé
+m vacher à tête brune
+m goglu des prés
+m tangara écarlate
+m junco ardoisé
+m tohi à flancs roux
+m moqueur chat
+m moqueur roux
+m moqueur polyglotte
+m viréo aux yeux rouges
+m tyran tritri
+m moucherolle phébi
+m manchot empereur
+m manchot royal
+m gorfou sauteur
+m albatros hurleur
+m flamant rose
+m ibis sacré
+m ibis chauve
+m ara bleu
+m cacatoès à huppe jaune
+m perroquet gris
+m toucan toco
+m calao bicorne
+m oiseau-lyre
+m oiseau-mouche
+m oiseau de paradis
+m oiseau de proie
+m oiseau de nuit
+m oiseau de mer
+m oiseau chanteur
+m oiseau migrateur
+m chant du coq
+m nid de pie
+m nid d'hirondelle
+m œuf de caille
+m coup d'aile
+m coup de bec
+m battement d'ailes
+m vol plané
+m vol stationnaire
+m vol en piqué
+m vol nuptial
+m couloir de migration
+m chant territorial
+m cri d'alarme
+m cri de contact
+m bec crochu
+m bec en spatule
+m plumage nuptial
+m poste de chant
+f mésange charbonnière
+f mésange bleue
+f mésange à longue queue
+f mésange huppée
+f mésange noire
+f mésange nonnette
+f mésange boréale
+f mésange à tête noire
+f mésange à tête brune
+f mésange bicolore
+f chouette hulotte
+f chouette effraie
+f chouette chevêche
+f chouette rayée
+f chouette lapone
+f chouette épervière
+f petite nyctale
+f pie bavarde
+f pie-grièche écorcheur
+f pie-grièche grise
+f corneille noire
+f corneille mantelée
+f hirondelle rustique
+f hirondelle de fenêtre
+f hirondelle de rivage
+f hirondelle bicolore
+f hirondelle à front blanc
+f hirondelle noire
+f bergeronnette grise
+f bergeronnette des ruisseaux
+f bergeronnette printanière
+f alouette des champs
+f alouette lulu
+f alouette hausse-col
+f fauvette à tête noire
+f fauvette des jardins
+f fauvette grisette
+f fauvette babillarde
+f fauvette pitchou
+f grive musicienne
+f grive draine
+f grive mauvis
+f grive litorne
+f grive solitaire
+f grive à dos olive
+f sittelle torchepot
+f sittelle à poitrine rousse
+f sittelle à poitrine blanche
+f linotte mélodieuse
+f tourterelle des bois
+f tourterelle turque
+f tourterelle triste
+f perdrix grise
+f perdrix rouge
+f perdrix bartavelle
+f caille des blés
+f gélinotte huppée
+f gélinotte des bois
+f bécasse des bois
+f bécassine des marais
+f bécassine sourde
+f barge à queue noire
+f barge rousse
+f avocette élégante
+f échasse blanche
+f cigogne blanche
+f cigogne noire
+f grue cendrée
+f spatule blanche
+f aigrette garzette
+f grande aigrette
+f oie cendrée
+f oie des neiges
+f oie des moissons
+f oie rieuse
+f bernache cravant
+f bernache nonnette
+f sarcelle d'hiver
+f sarcelle d'été
+f sarcelle à ailes bleues
+f macreuse noire
+f macreuse brune
+f macreuse à front blanc
+f nette rousse
+f foulque macroule
+f gallinule poule-d'eau
+f poule d'eau
+f mouette rieuse
+f mouette tridactyle
+f mouette pygmée
+f sterne pierregarin
+f sterne arctique
+f sterne caugek
+f guifette noire
+f buse variable
+f buse pattue
+f buse à queue rousse
+f bondrée apivore
+f paruline jaune
+f paruline à croupion jaune
+f paruline à gorge noire
+f paruline flamboyante
+f paruline masquée
+f paruline couronnée
+f paruline à tête cendrée
+f paruline rayée
+f paruline tigrée
+f paruline bleue
+f paruline des pins
+f paruline noir et blanc
+f sturnelle des prés
+f perruche ondulée
+f perruche à collier
+f frégate superbe
+f outarde canepetière
+f outarde barbue
+f huppe fasciée
+f rémiz penduline
+f panure à moustaches
+f niverolle alpine
+f harelde kakawi
+f harelde boréale
+f locustelle tachetée
+f rousserolle effarvatte
+f rousserolle turdoïde
+f lusciniole à moustaches
+f cisticole des joncs
+f plume de paon
+f plume d'oie
+f queue de pie
+f aile de corbeau
+f patte d'oie
+f serre de rapace
+f aire de l'aigle
+f volée de moineaux
+f nuée d'étourneaux
+f bande de corbeaux
+f parade nuptiale
+f pelote de réjection
+f halte migratoire
+f longue-vue
+f paire de jumelles
+f bague à la patte
+f cabane à oiseaux
+f boule de graisse`},
+{id:'ortho',nom:'Diction et orthophonie',note:"Vocabulaire de la parole et de la voix, jeux de sons rangés par type d'exercice, tournures des virelangues classiques. Outil d'entraînement à la prononciation : ni bilan ni conseil clinique. Ses formants vont d'office aux noms de son champ et des bruits et voix.",variante:'',champs:'U q',verbe:'être',
+lexique:`# Le champ de la parole : les organes, les sons, les défauts de prononciation, l'art de dire.
+U|parole et diction|q5k2z2E2A2D1
+m son,phonème,graphème,timbre,débit,souffle,ton,accent,rythme,larynx=laʁɛ̃ks,pharynx=faʁɛ̃ks,palais,diaphragme,bégaiement,zézaiement,zozotement,chuintement,sigmatisme,rhotacisme,lambdacisme,schlintement=ʃlɛ̃tmɑ̃,nasillement=nazijmɑ̃,bredouillement,balbutiement=balbysimɑ̃,bafouillage,cafouillage,lapsus=lapsys,exercice,virelangue,trompe-oreille,discours,monologue,dialogue,murmure,chuchotement,soupir,bâillement,claquement,gargarisme,raclement,hoquet,hiatus=jatys,enchaînement,voisement,orthophoniste,logopède,phoniatre,phonéticien,linguiste,orateur,tribun,récitant,crieur,bonimenteur,diseur,souffleur,babil,trac,aplomb=aplɔ̃
+f voix,parole,langue,lèvre,mâchoire,bouche,glotte,luette,épiglotte,trachée,respiration,inspiration,expiration,phonation,articulation,diction,élocution,prononciation,intonation,prosodie,voyelle,consonne,syllabe,liaison,élision,assonance,allitération,paronomase,occlusive,fricative,sifflante,chuintante,nasale,dentale,labiale,vélaire,palatale,orthophonie,logopédie,phonologie,phonie,rééducation,répétition,vocalise,ritournelle,harangue,plaidoirie,récitation,rhétorique,éloquence,faconde,volubilité,verve,contrepèterie
+a sourd,sonore,voisé,oral,nasal,labial,dental,vélaire,palatal,uvulaire,occlusif,fricatif,sifflant,chuintant,vibrant,muet,aphone,enroué,rauque,éraillé,volubile,loquace,éloquent,disert,articulé,inarticulé,audible,inaudible,intelligible,inintelligible,imprononçable,prononçable,phonétique,vocal,verbal,guttural,chuchoté,murmuré,saccadé,haché,fluide,monocorde,chantant,traînant,zézayant,bègue,~distinct
+t articuler,prononcer,énoncer,épeler,scander,marteler,détacher,enchaîner,répéter,réciter,déclamer,murmurer,marmonner,grommeler,bredouiller,ânonner,baragouiner,souffler,débiter,rabâcher,ressasser,seriner,proférer,clamer,vocaliser,nasaliser,mâcher,écorcher,estropier
+i bégayer,zézayer,zozoter,bavarder,papoter,parler,pérorer,palabrer,radoter,chuchoter,bafouiller,bâiller,respirer,haleter,tousser,toussoter,hoqueter,grasseyer,cafouiller,fourcher
+# Mots des virelangues classiques absents du socle, chacun dans son champ.
+y|
+m archiduc
+f archiduchesse
+t|
+m caraco,caracul,tulle
+f vareuse
+O|
+m concasseur
+h|
+f tatie,excuse
+m|
+m capucin,masseur,chausseur
+C|
+m gradé
+i|
+m cricri
+R|
+m assassin
+b|
+f boisson`,
+locutions:`à voix haute
+à voix basse
+à mi-voix
+à pleine voix
+à tue-tête
+d'une seule voix
+d'une traite
+d'un seul souffle
+sans reprendre son souffle
+sans bafouiller
+sans accroc=sɑ̃ z‿akʁo
+sans hésiter=sɑ̃ z‿ezite
+du bout des lèvres
+syllabe par syllabe
+mot à mot=mo t‿a mo
+mot pour mot
+en articulant=ɑ̃ n‿aʁtikylɑ̃
+en chuchotant
+en cadence
+en rythme
+trois fois de suite
+dix fois de suite=di fwa də sɥit
+le plus vite possible
+bouche fermée
+les dents serrées`,
+prononciations:`archisèche=aʁʃisɛʃ
+archisèches=aʁʃisɛʃ`,
+sons:`# Un son seul, à répéter.
+s = s seul
+z = z seul
+ʃ = ch seul
+ʒ = j seul
+l = l seul
+k = k seul
+g = g seul
+f = f seul
+v = v seul
+t = t seul
+d = d seul
+# Lieu d'articulation : de l'avant vers l'arrière.
+t k = t et k
+d g = d et g
+f s = f et s
+v z = v et z
+m n = m et n
+n ɲ = n et gn
+l j = l et yod
+l n = l et n
+t s = t et s
+# Mode d'articulation : occlusive ou fricative, orale ou nasale.
+b v = b et v
+p f = p et f
+b m = b et m
+d n = d et n
+# Séries.
+f s ʃ = fricatives sourdes
+v z ʒ = fricatives sonores
+b d g = occlusives sonores
+p t k b d g = toutes les occlusives
+s z ʃ ʒ = sifflantes et chuintantes
+m n ɲ = nasales
+j w ɥ = les trois semi-voyelles
+# Groupes de consonnes : les mots qui portent les deux sons.
+t ʁ = t et r
+d ʁ = d et r
+p ʁ = p et r
+b ʁ = b et r
+p l = p et l
+b l = b et l
+k l = k et l
+s t = s et t
+k s = k et s
+s p = s et p
+# Voyelles : orale ou nasale, fermée ou ouverte, avant ou arrière.
+a ɑ̃ = a et an
+o ɔ̃ = o et on
+ɛ ɛ̃ = è et in
+ɛ̃ œ̃ = in et un
+ɑ̃ ɔ̃ ɛ̃ = les trois nasales
+i e = i et é
+i y u = i, u et ou
+ø y = eu et u
+ø o = eu et o
+u o = ou et o
+y ɥ = u et ui
+u w = ou et oi`,
+formants:`# L'usage et ceux qui le soignent : orthophonie, orthophoniste, logopédie, logopède, glossolalie, logorrhée.
+-ie = usage, f, e
+-iste = praticien, m, e
+-opédie = rééducation, f, o
+-opède = rééducateur, m, o
+-olalie = parler, f, o
+-orrhée = flot, f, o
+-ologie = science, f, o
+-ologue = spécialiste, m, o
+-ophobie = peur, f, o
+-ophobe = ennemi, m, o
+# Unités et défauts : phonème, graphème ; rhotacisme, lambdacisme ; mutisme, sigmatisme.
+-ème = unité, m, e
+-acisme = défaut de prononciation, m, o
+-isme = état, m, e
+# En tête de mot : orthophonie, dysphonie, euphonie, cacophonie, homophonie, polyphonie, monotonie,
+# bradylalie, palilalie, paraphasie, idiolalie, rhinolalie.
+ortho- = correct
+dys- = troublé
+eu- = harmonieux
+caco- = mauvais
+homo- = semblable
+poly- = multiple
+mono- = unique
+brady- = lent
+pali- = répété
+para- = voisin
+idio- = propre
+rhino- = nasal`,
+racines:`phon = le son
+log = la parole
+lal = le babil
+phas = le langage
+arthr = l'articulation
+voc = la voix
+ton = le ton
+labi = la lèvre
+palat = le palais
+vél = le voile du palais
+uvul = la luette
+glott = la glotte
+pharyng = le pharynx
+bucc = la bouche
+spir = le souffle
+phrasé = la phrase
+lex = le mot
+graph = la lettre
+morph = la forme
+sém = le sens
+syllab = la syllabe
+psell = le bègue
+mut = le muet
+# Les défauts de prononciation portent le nom grec de la lettre.
+rhot = le son r
+lambd = le son l
+sigmat = le son s
+gamm = le son g
+kapp = le son k
+delt = le son d
+bêt = le son b
+iot = le yod
+myt = le son m`,
+tournures:`m petit pot de beurre
+m gros gras grand grain d'orge
+m gros grain d'orge
+m chasseur sachant chasser
+m chausseur sachant chausser
+m chien de chasseur
+m cyprès scié
+m toit très étroit
+m pruneau cru
+m pruneau cuit
+m panier à piano
+m papier à piano
+m thé contre la toux
+m dindon dodu
+m dos de dindon
+m ver vert
+m verre vert
+m chat chassé
+m chat attaché
+m chat chanteur
+m chaton soyeux
+m sachet sec
+m sachet de jacinthes
+m fruit frais
+m fruit frit
+m fruit cuit
+m fruit cru
+m poisson sans boisson
+m dragon gradé
+m gradé dragon
+m gros rat gris
+m grand rat gris
+m gros rat grillé
+m gros trou rond
+m gros trou creux
+m gros crapaud gris
+m fisc fixe
+m concasseur de cacao
+m caraco kaki
+m coquet caraco kaki
+m col de caracul
+m pêcheur pécheur
+m pauvre petit pêcheur
+m petit poisson
+m tas de riz
+m tas de rats
+m tas de riz tentant
+m tas de rats tentés
+m riz cuit
+m généreux déjeuner
+m général dégénéré
+m saucisson sec
+m saucisson suisse
+m carton gênant
+m mur à mûres
+m mur usé
+m mur murant
+m mur murmurant
+m trou de rat
+m trou au toit
+m soin sans succès
+m coq coquet
+m sang de l'assassin
+m ange songeur
+m plein plat de blé pilé
+m plat de blé pilé
+m blé pilé
+m banc peint blanc
+m pain blanc
+m frère masseur
+m évadé de la vallée
+m livre dans le lit
+m vieux vêtement velouté
+m verre de vin vieux
+m vieux vin
+m tonton tondu
+m taxi attaqué
+m tutu de tulle
+m chant chuchoté
+m touchant chant
+m cricri de la crique
+m cri cru
+m cri critique
+m gros bras gras
+m bon gros bras gras blanc
+m point d'articulation
+m lieu d'articulation
+m mode d'articulation
+m voile du palais
+m palais mou
+m palais dur
+m dos de la langue
+m bout de la langue
+m appareil phonatoire
+m souffle court
+m coup de glotte
+m cheveu sur la langue
+m chat dans la gorge
+m mot d'esprit
+m mot à mot
+m jeu de mots
+m exercice de diction
+m exercice de souffle
+m groupe de consonnes
+m son voisé
+m son sourd
+m son muet
+m accent tonique
+m accent circonflexe
+m accent grave
+m accent aigu
+m débit de parole
+m tour de parole
+m trou de mémoire
+m trac du comédien
+m crayon entre les dents
+m bouchon entre les dents
+m virelangue classique
+f chaussette de l'archiduchesse
+f chaussette archisèche
+f chemise de l'archiduchesse
+f chemise sèche
+f scie à cyprès
+f scie à saucisses
+f saucisse sciée
+f saucisse sèche
+f saucisse si sèche
+f tortue têtue
+f tortue trotteuse
+f tortue à triste tête
+f triste tête
+f toux tenace
+f jacinthe sèche
+f exquise excuse
+f excuse exquise
+f boisson sans poison
+f taxe fixe
+f taxe excessive
+f cocotte coquette
+f douche douce
+f mûre mûre
+f bête noire
+f baignoire noire
+f truite cuite
+f truite crue
+f petite truite cuite
+f lettre lue
+f grosse graisse grasse
+f belle bavette beige
+f roue sur la rue
+f chanson du chat
+f chouette chaussure
+f laitue naissante
+f coque craquante
+f patte de rat
+f latte ôtée
+f poche plate
+f plate poche
+f veste de velours
+f grosse cloche
+f fête futile
+f tante dans la tente
+f tente de tante
+f jolie rose jaune
+f pauvre pieuvre
+f fièvre de pieuvre
+f grosse grappe de groseilles
+f chaise sèche
+f pierre qui roule
+f pointe de la langue
+f cavité buccale
+f fosse nasale
+f caisse de résonance
+f voix de tête
+f voix de poitrine
+f voix de gorge
+f voix blanche
+f voix cassée
+f voix rauque
+f extinction de voix
+f langue de bois
+f langue bien pendue
+f consonne sourde
+f consonne sonore
+f consonne occlusive
+f voyelle nasale
+f voyelle orale
+f voyelle ouverte
+f voyelle fermée
+f semi-voyelle
+f paire minimale
+f prise de parole
+f bouche en cœur
+f phrase piège`}];
 
 const SECTIONS=['lexique','locutions','prononciations','sons','formants','racines','tournures'];
 // Familles des procédés réguliers : un formant de catalogue ne peut pas en reprendre le nom.
@@ -1432,7 +2338,7 @@ function lire(CATS){
     for(const [l,n] of lignes(c.sons)){
       const i=l.indexOf('='),k=i<0?'':l.slice(0,i).trim().replace(/\s+/g,' '),d=i<0?'':l.slice(i+1).trim(),t=k?k.split(' '):[];
       if(!d||!t.length||t.length>6||!t.every(x=>toks(x).length===1&&inv[v].has(toks(x)[0]))){note('sons',n,`jeu de sons illisible, ou son hors de l'inventaire ${q?'du Québec':'de France'} : ${l} ; attendu « s ʃ = sifflante, chuintante »`,true);continue}
-      if(D.PR[v].some(x=>x[0]===k))note('sons',n,`jeu de sons déjà présent : ${k}`);else D.PR[v].push([k,d]);
+      if(D.PR[v].some(x=>x[0]===k))note('sons',n,`jeu de sons déjà présent : ${k}`);else D.PR[v].push([k,d,id]);
     }
     for(const [l,n] of lignes(c.formants)){
       const m=l.match(/^(-?)([^\s=-]+)(-?)\s*=\s*(.+)$/),a=m?m[4].split(',').map(x=>x.trim()):[],f=m?m[2]:'',g=m&&m[1]?'s':a[1]==='renfort'||a[1]==='intensif'?'r':'p';
@@ -1841,7 +2747,7 @@ const eGrave = inf => EGRAVE.has(inf) || EGRAVE.has(inf.replace(/^(?:re|ré|dé|
 // Verbes conjugués avec être.
 const ETRE = new Set('aller venir devenir revenir parvenir intervenir survenir advenir provenir redevenir arriver partir repartir sortir ressortir entrer rentrer monter remonter descendre redescendre tomber retomber naître renaître mourir décéder rester retourner éclore'.split(' '));
 // h aspiré : pas d'élision ni de liaison.
-const HASP = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[eé]|oq|upp|utt|ulo|ubl|umer|ord|ott|eau|enn|och|ock|omar|éler|ê)/;
+const HASP = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[aeé]|oq|upp|utt|ul[ou]|ubl|umer|ord|ott|ob|occ|oaz|eau|enn|och|ock|omar|éler|ê)/;
 const vInit = w => /^[aeiouyàâéèêëîïôûœ]/.test(w) || (/^h/.test(w) && !HASP.test(w));
 
 function findModel(inf) {
@@ -2408,7 +3314,7 @@ function parasynthetique(L, T, R, opt = {}) {
     phrases: [cap(s1, '.'), cap(s2, ' ?'), cap(s3, '.')],
     termes: { base: tour ? 'tournure' : 'mots', domaine, adjs: adjs.map(e => e.t), nom, genre: g, lien, comp, tournure, pre: pk, en: !!en, pronom: sk, verbe: vb, question: Q[0], temps: tk } };
 }
-const HASPI = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[eé]|oq|upp|utt|ulo|ubl|umer|ord|ott|eau|enn|och|ock|omar|éler|ê)/;
+const HASPI = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[aeé]|oq|upp|utt|ul[ou]|ubl|umer|ord|ott|ob|occ|oaz|eau|enn|och|ock|omar|éler|ê)/;
 
 return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,verbe,parasynthetique,FORMULE,SAVANTS,genreDe,joint,hasp:t=>HASPI.test(t)};
 })();
@@ -2477,8 +3383,8 @@ const DET={m:[dt('le','lə',"l'",'l'),dt('un','œ̃','un','œ̃n','n'),dt('ce','
  p:[dt('les','le','les','lez','z'),dt('des','de','des','dez','z'),dt('ces','se','ces','sez','z'),dt('mes','me','mes','mez','z'),dt('ses','se','ses','sez','z'),dt('tes','te','tes','tez','z')]};
 
 const nasq=k=>toks(k).map(s=>NAS[s]||s);
-const PR={fr:D.PR.fr,qc:[...D.PR.qc,...D.PR.fr.map(([k,d])=>[nasq(k).join(' '),d])]};
-const PRESETS={};for(const v in PR)PRESETS[v]=PR[v].map(([t,d])=>({t:toks(t),d,k:toks(t).join(' ')}));
+const PR={fr:D.PR.fr,qc:[...D.PR.qc,...D.PR.fr.map(([k,d,c])=>[nasq(k).join(' '),d,c])]};
+const PRESETS={};for(const v in PR)PRESETS[v]=PR[v].map(([t,d,cat])=>({t:toks(t),d,k:toks(t).join(' '),cat}));
 const ALLV={};for(const v of ['fr','qc']){const L=LX[v];ALLV[v]=uniq([...L.NM,...L.NF,...[...L.ADJN,...L.ADJP].flatMap(a=>a.m.t===a.f.t?[a.m]:[a.m,a.f]),...L.VT,...L.VI,...L.ADV])}
 const count=(p,v)=>ALLV[v].filter(e=>(v==='qc'?e.phq:e.ph).includes(p)).length;
 // Retour vers la France : une voyelle longue ou une diphtongue redevient sa voyelle de base.

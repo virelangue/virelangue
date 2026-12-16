@@ -8,9 +8,9 @@ const V = require('../site/engine.js');
 const pieces = d => d && d.parts.map(x => x.t).join(' + ');
 const ids = a => a.map(x => x.id);
 
-test('catalogues livrés : cinq, sept sections de texte chacun, aucun avis', () => {
+test('catalogues livrés : sept, sept sections de texte chacun, aucun avis', () => {
   const L = V.catalogues();
-  assert.deepEqual(ids(L), ['fr_FR', 'fr_QC', 'med', 'meca', 'techno']);
+  assert.deepEqual(ids(L), ['fr_FR', 'fr_QC', 'med', 'meca', 'techno', 'ornitho', 'ortho']);
   assert.deepEqual(V.SECTIONS, ['lexique', 'locutions', 'prononciations', 'sons', 'formants', 'racines', 'tournures']);
   for (const c of L) for (const s of V.SECTIONS) assert.equal(typeof c[s], 'string', `${c.id}.${s}`);
   assert.deepEqual(V.rapport, []);
@@ -38,13 +38,14 @@ test('formants opposés : chaque terme a son complément', () => {
 
 test('racines savantes : la tête donne céphalalgie, le cerveau encéphalite', () => {
   const R = V.PIECES.racines;
-  assert.ok(R.length >= 90, `${R.length} racines`);
+  assert.ok(R.length >= 200, `${R.length} racines`);
   assert.deepEqual(R.find(r => r.id === 'céphal'), { id: 'céphal', sens: 'la tête', nom: 'tête', cat: 'med' });
   const tete = V.mot('tête'), tous = [...tete.derives, ...tete.combos].map(d => d.t);
   for (const w of ['céphalalgie', 'céphalite', 'maxicéphalite']) assert.ok(tous.includes(w), w);
   const cerveau = V.mot('cerveau'), c = [...cerveau.derives, ...cerveau.combos].map(d => d.t);
   for (const w of ['encéphalite', 'maxiencéphalite']) assert.ok(c.includes(w), w);
-  assert.ok(tete.combos.length < 800, `${tete.combos.length} combinaisons pour tête`);
+  // Garde-fou : chaque catalogue de formants allonge la liste ; elle doit rester lisible dans l'onglet Mots.
+  assert.ok(tete.combos.length < 1200, `${tete.combos.length} combinaisons pour tête`);
 });
 
 test('mot savant composé : pièces choisies, glose, prononciation, tirage reproductible', () => {
@@ -111,7 +112,7 @@ test('moteur rebâti : même jeu, même moteur ; un catalogue en moins, ses piè
   assert.deepEqual(W.mot('tête'), V.mot('tête'));
   assert.deepEqual(W.parasynthetique({ seed: 7 }).mot, V.parasynthetique({ seed: 7 }).mot);
   const sans = V.creer(L.filter(c => c.id !== 'med'));
-  assert.deepEqual(ids(sans.CATALOGUES), ['fr_FR', 'fr_QC', 'meca', 'techno']);
+  assert.deepEqual(ids(sans.CATALOGUES), ['fr_FR', 'fr_QC', 'meca', 'techno', 'ornitho', 'ortho']);
   assert.ok(sans.LEXN.fr < V.LEXN.fr);
   assert.equal(sans.PIECES.racines.some(r => r.cat === 'med'), false);
   assert.equal(sans.decompose('encéphalite'), null);
@@ -197,4 +198,82 @@ test('validation : identifiants invalides, réservés ou pris, jeu trop pauvre',
   assert.match(r.erreur, /catalogues trop pauvres/);
   assert.match(V.valider('pas une liste').erreur, /catalogues trop pauvres/);
   assert.match(V.valider([null, 3, 'x']).erreur, /catalogues trop pauvres/);
+});
+
+test("ornithologie : espèces, cris, racines de familles, tournures accordées, h aspiré", () => {
+  const c = V.CATALOGUES.find(x => x.id === 'ornitho');
+  assert.deepEqual([c.champs, c.verbe, c.variante], [['o', 'f'], 'être', '']);
+  assert.ok(V.sem.champs.some(f => f.c === 'f' && f.nom === 'ornithologie'));
+  // Les espèces rejoignent le champ des oiseaux ; une prononciation hors règle suit le mot.
+  for (const w of ['pygargue', 'tichodrome', 'macareux', 'moucherolle', 'sittelle']) assert.equal(V.sem.champsDe(w, 'fr')[0].c, 'o', w);
+  assert.equal(V.mot('faisan').p, 'fəzɑ̃');
+  assert.equal(V.mot('eider').p, 'edɛʁ');
+  assert.equal(V.M.g2p('aulnes'), 'on');
+  // Racines de familles et d'ordres : le nom de l'oiseau les reçoit avec les suffixes du catalogue.
+  assert.equal(pieces(V.decompose('ornithorynque')), 'ornith- + -orynque');
+  assert.equal(V.decompose('corvidé').sens, 'famille du corbeau');
+  assert.equal(V.decompose('phalacrocoracidé').sens, 'famille du cormoran');
+  assert.equal(V.decompose('strigiforme').sens, 'forme de la chouette');
+  const d = V.M.derive('cormoran', { cat: 'n', genre: 'm', savant: ['ornitho'] }).map(x => x.t);
+  for (const w of ['cormoranidé', 'phalacrocoracidé', 'phalacrocoraciforme', 'leucocormoran']) assert.ok(d.includes(w), w);
+  assert.equal(V.M.derive('piston', { cat: 'n', genre: 'm', savant: ['ornitho'] }).some(x => x.t === 'pistonnidé'), true);
+  assert.equal(V.M.derive('piston', { cat: 'n', genre: 'm', savant: ['meca'] }).some(x => x.t === 'pistonnidé'), false);
+  // Les espèces à nom composé sont des tournures : les deux termes s'accordent.
+  const p = V.parasynthetique({ seed: 1, termes: { base: 'tournure', domaine: 'ornitho', tournure: 'rouge-gorge familier' } });
+  assert.equal(p.mot.t, 'déenrougegorgefamilier');
+  assert.equal(p.phrases[0].t, 'Je suis un rouge-gorge familier.');
+  assert.match(p.phrases[2].t, /tous les rouges-gorges familiers/);
+  // Le nom garde sa prononciation hors règle ; le verbe qu'on en tire est relu par les règles.
+  assert.match(V.parasynthetique({ seed: 1, termes: { base: 'tournure', tournure: 'pouillot fitis' } }).phrases[0].p, /pujo fitis$/);
+  // h aspiré des oiseaux et de leurs cris.
+  for (const w of ['hululer', 'hulotte', 'hobereau', 'hocco', 'huard', 'hoazin', 'harfang', 'héron', 'huppe']) assert.equal(V.M.hasp(w), true, w);
+  for (const w of ['hirondelle', 'homme', 'huile', 'huître', 'humain', 'hôpital']) assert.equal(V.M.hasp(w), false, w);
+  assert.equal(V.M.conjugue('hululer').modes[0].temps[0].formes[0].t, 'je hulule');
+});
+
+test("diction et orthophonie : exercice de prononciation, formants, racines, virelangues classiques", () => {
+  const c = V.CATALOGUES.find(x => x.id === 'ortho');
+  assert.deepEqual([c.champs, c.verbe, c.variante], [['U', 'q'], 'être', '']);
+  // Le catalogue dit lui-même ce qu'il n'est pas.
+  assert.match(c.note, /ni bilan ni conseil clinique/);
+  assert.ok(V.sem.champs.some(f => f.c === 'U' && f.nom === 'parole et diction'));
+  for (const w of ['glotte', 'luette', 'phonème', 'rhotacisme', 'orthophoniste']) assert.equal(V.sem.champsDe(w, 'fr')[0].c, 'U', w);
+  assert.equal(pieces(V.decompose('orthophonie')), 'ortho- + phon- + -ie');
+  assert.equal(pieces(V.decompose('dyslexie')), 'dys- + lex- + -ie');
+  assert.equal(pieces(V.decompose('logopédie')), 'log- + -opédie');
+  assert.equal(V.decompose('rhotacisme').sens, 'défaut de prononciation du son r');
+  assert.equal(V.decompose('bradylalie').sens, 'usage du babil (lent)');
+  // La parole a sa racine : logopédie, logorrhée.
+  const d = V.M.derive('parole', { cat: 'n', genre: 'f', savant: ['ortho'] }).map(x => x.t);
+  for (const w of ['logopédie', 'logorrhée', 'parolème']) assert.ok(d.includes(w), w);
+  // Virelangues classiques en tournures.
+  const T = V.FORMULE.tournures.ortho;
+  for (const t of ["chaussette de l'archiduchesse", 'pruneau cru', "gros gras grand grain d'orge", 'chasseur sachant chasser', 'petit pot de beurre']) assert.ok(T.includes(t), t);
+  const p = V.parasynthetique({ seed: 1, termes: { base: 'tournure', domaine: 'ortho', tournure: "chaussette de l'archiduchesse" } });
+  assert.equal(p.phrases[0].t, "Je suis une chaussette de l'archiduchesse.");
+  assert.match(p.phrases[2].t, /toutes les chaussettes de l'archiduchesse/);
+  // Liaisons des locutions.
+  const loc = V.catalogues().find(x => x.id === 'ortho').locutions.split('\n');
+  for (const l of ['sans accroc=sɑ̃ z‿akʁo', 'mot à mot=mo t‿a mo', 'en articulant=ɑ̃ n‿aʁtikylɑ̃']) assert.ok(loc.includes(l), l);
+});
+
+test('jeux de sons : chacun porte son catalogue, sans doublon, et tous génèrent', () => {
+  for (const v of ['fr', 'qc']) {
+    const P = V.PRESETS[v];
+    assert.equal(new Set(P.map(p => p.k)).size, P.length, 'doublon ' + v);
+    for (const p of P) assert.ok(V.CATALOGUES.some(c => c.id === p.cat), p.k);
+    // Rangés par catalogue, sans mélange : la page les groupe sous le nom du leur.
+    const ordre = P.map(p => p.cat).filter((c, i, a) => c !== a[i - 1]);
+    assert.deepEqual(ordre, v === 'qc' ? ['fr_QC', 'fr_FR', 'ornitho', 'ortho'] : ['fr_FR', 'ornitho', 'ortho']);
+  }
+  const n = id => V.PRESETS.fr.filter(p => p.cat === id).length;
+  assert.deepEqual([n('fr_FR'), n('ornitho'), n('ortho')], [19, 20, 53]);
+  const sans = V.creer(V.catalogues().filter(c => c.id !== 'ornitho' && c.id !== 'ortho'));
+  assert.equal(sans.PRESETS.fr.length, 19);
+  assert.equal(sans.sem.champs.length, V.sem.champs.length - 2);
+  for (const k of ['k ʁ', 'z i n', 't ʁ', 'ɛ̃ œ̃']) {
+    assert.ok(V.PRESETS.fr.some(p => p.k === k), k);
+    const g = V.gen({ groups: [k.split(' ')], seed: 3, v: 'fr' });
+    assert.ok(g.tokens.length >= 3 && g.text.length > 10, k);
+  }
 });

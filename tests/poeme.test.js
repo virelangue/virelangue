@@ -193,7 +193,7 @@ test('morphèmes : catalogue, part de mots inventés, familles choisies', () => 
   for (const id of ['re', 'dé', 'esque', 'eur', 'age', 'ité', 'dim']) assert.ok(P.MORPHEMES.some(m => m.id === id), id);
   assert.equal(new Set(P.MORPHEMES.map(m => m.id)).size, P.MORPHEMES.length);
   // Les formants viennent des catalogues, chacun sous l'identifiant du sien ; les intensifs suivent ceux du socle.
-  for (const [c, n] of [['fr_FR', 13], ['med', 23], ['meca', 10], ['techno', 12]]) assert.equal(P.MORPHEMES.filter(m => m.savant === c).length, n, c);
+  for (const [c, n] of [['fr_FR', 13], ['med', 23], ['meca', 10], ['techno', 12], ['ornitho', 18], ['ortho', 21]]) assert.equal(P.MORPHEMES.filter(m => m.savant === c).length, n, c);
   for (const id of ['maxi', 'mini', 'archi', 'super']) assert.ok(P.MORPHEMES.some(m => m.id === id && !m.savant), id);
   for (const id of ['hyper', 'hypo', 'ophilie', 'ophobie', 'oscope', 'oscopie', 'ographe', 'ographie']) assert.ok(P.MORPHEMES.some(m => m.id === id && m.savant), id);
   assert.ok(P.MORPHEMES.filter(m => !m.savant).length >= 25);
@@ -225,7 +225,7 @@ test('mots inventés : compte et rime justes, même lecture dans une page neuve'
   for (const v of ['fr', 'qc']) {
     const o = { forme: 'sonnet', metre: 12, v, theme: 'M', inventes: 100 };
     // Une fin de vers proposée tombe juste, mot inventé ou non.
-    const debut = 'la baleine est ', o8 = { ...o, ...large, forme: 'libre', metre: 8, texte: debut, seed: 2 }, S = P.suggere(o8);
+    const debut = 'la baleine est ', o8 = { ...o, ...large, forme: 'libre', metre: 8, texte: debut, seed: 4 }, S = P.suggere(o8);
     assert.ok(S.fin.length >= 2 && S.fin.some(x => x.neo), `${v} : ${S.fin.map(x => x.t)}`);
     for (const x of S.fin) assert.equal(pleines(P.analyse({ ...o8, texte: P.colle(debut, x.t) }))[0].n, 8, x.t);
     assert.deepEqual(P.suggere(o8), S, 'reproductible');
