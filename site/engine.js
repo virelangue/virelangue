@@ -2401,7 +2401,7 @@ const MANIFESTE=[
   {k:'germe',o:'vir',nom:'Germe',t:'ent',min:1,max:999999,c:1},
   {k:'sujet',o:'mots',nom:'Genre du sujet',t:'choix',dom:['m','f'],d:'m'},
   {k:'scat',o:'mots',nom:'Catalogue du mot savant',t:'choix',dom:'scat',d:''},
-  {k:'sren',o:'mots',nom:'Renfort du mot savant',t:'choix',dom:'sren',d:'?'},
+  {k:'sren',o:'mots',nom:'Renfort du mot savant',t:'choix',dom:'sren',d:''},
   {k:'srac',o:'mots',nom:'Racine du mot savant',t:'choix',dom:'srac',d:''},
   {k:'ssuf',o:'mots',nom:'Suffixe du mot savant',t:'choix',dom:'ssuf',d:''},
   {k:'mot',o:'mots',nom:'Mot',t:'texte',lmax:80,c:1},

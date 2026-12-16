@@ -101,6 +101,13 @@ const scenario = async () => {
   if (!await until(() => text().length > 0)) f.push('aucune phrase au chargement');
   if (!$('#ipa').textContent.includes('/')) f.push('ligne API absente');
   if ($('#ver').textContent !== window.VL.VERSION) f.push('version non affichée');
+  // Sans rien de gardé, l'adresse porte les valeurs de départ du manifeste des permaliens : ce qu'un lien ne dit pas
+  // vaut alors ce que la page montre au départ. La voix dépend de l'appareil.
+  {
+    const P = window.VL.permalien, D = P.defauts(), L = P.lire(location.hash);
+    const ecarts = P.MANIFESTE.filter(m => !m.c && m.k !== 'voix' && JSON.stringify(L.etat[m.k]) !== JSON.stringify(D[m.k])).map(m => m.k + '=' + JSON.stringify(L.etat[m.k]));
+    if (!L.lien || L.avis.length || ecarts.length) f.push('valeurs de départ de la page et du manifeste différentes : ' + ecarts.join(', ') + ' ; ' + location.hash);
+  }
   // Jeux de sons : tous offerts, groupés sous le nom de leur catalogue.
   if (document.querySelectorAll('#pre button').length !== window.VL.PRESETS.fr.length || document.querySelectorAll('#pre .pg').length !== 3 || $('#pre .pg').textContent !== window.VL.CATALOGUES.find(c => c.id === 'fr_FR').nom) f.push('jeux de sons non groupés par catalogue : ' + document.querySelectorAll('#pre .pg').length);
   let before = text(); $('#go').click();
