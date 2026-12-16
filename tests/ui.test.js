@@ -317,10 +317,14 @@ const scenario = async () => {
   // Après un nom, un verbe est proposé seul ou derrière « qui » : les deux comptent.
   const nus = () => [...document.querySelectorAll('#pss button, #psf button')].map(b => (b.dataset.t || '').replace(/^qui /, ''));
   // Un mot placé occupe une proposition par liste, sous une de ses formes (redédouane, redédouanable).
-  if (!await until(() => nus().some(t => t.startsWith('redédouan')))) f.push('redédouaner absent des propositions : ' + $('#pss').textContent.slice(0, 300));
   // Le préfixe figé d'un parasynthétique ne se retrouve que dans ses formes conjuguées.
+  // Les propositions ne se rafraîchissent qu'après un délai : celles du texte précédent (« voient une ») peuvent
+  // déjà porter « redédouanation », mais jamais le verbe. Les deux sont donc attendus ensemble, sur la liste du nouveau texte.
   const pmt = JSON.parse(localStorage.getItem('vl2.s')).pw[1].pre.t;
-  if (!nus().some(t => t.startsWith(pmt))) f.push('parasynthétique absent des propositions : ' + pmt + ' ; ' + $('#pss').textContent.slice(0, 300));
+  if (!await until(() => nus().some(t => t.startsWith('redédouan')) && nus().some(t => t.startsWith(pmt)))) {
+    if (!nus().some(t => t.startsWith('redédouan'))) f.push('redédouaner absent des propositions : ' + $('#pss').textContent.slice(0, 300));
+    if (!nus().some(t => t.startsWith(pmt))) f.push('parasynthétique absent des propositions : ' + pmt + ' ; ' + $('#pss').textContent.slice(0, 300));
+  }
   for (let i = 3; i > 0; i--) $(`#pwc button[data-i="${i}"]`).click();
   if (document.querySelectorAll('#pwc button').length !== 1 || /hors lexique|parasynthétique/.test($('#pwc').textContent)) f.push('mots placés non enlevés : ' + $('#pwc').textContent);
   // Haïku : compte oral, mètre masqué, vers trop long signalé en toutes lettres.
