@@ -81,7 +81,10 @@ input[type=number]{width:9.5ch}
 .foot p{margin:0 0 8px;max-width:75ch}
 .sr{position:absolute;left:-9999px}
 input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(100%,22ch)}
-#mmw{font-size:clamp(22px,3vw,32px);font-weight:800;line-height:1.2;margin:14px 0 2px;overflow-wrap:anywhere}
+#paw{font-size:clamp(22px,3vw,32px);font-weight:800;line-height:1.2;margin:14px 0 2px;overflow-wrap:anywhere}
+.set[hidden]{display:none}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.ck input{width:22px;height:22px;margin:0}
+#p-parasynthetiques input[type=text]{width:min(100%,26ch)}
 .out p{margin:0 0 4px;overflow-wrap:anywhere}.out .ipa{color:var(--mut);overflow-wrap:anywhere}
 .out ol,.out ul{margin:6px 0 14px;padding-left:1.3em}
 .out details{border-top:1px solid var(--line);padding:6px 0}
@@ -112,7 +115,8 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
 <body>
 <nav id="tabs" class="band"><div class="in" role="tablist" aria-label="Sections de la page">
   <button role="tab" id="t-vir" data-tab="vir" aria-controls="p-vir" aria-selected="true">Virelangues</button>
-  <button role="tab" id="t-mots" data-tab="mots" aria-controls="p-mots" aria-selected="false" tabindex="-1">Mots et métamots</button>
+  <button role="tab" id="t-mots" data-tab="mots" aria-controls="p-mots" aria-selected="false" tabindex="-1">Mots</button>
+  <button role="tab" id="t-parasynthetiques" data-tab="parasynthetiques" aria-controls="p-parasynthetiques" aria-selected="false" tabindex="-1">Parasynthétiques</button>
   <button role="tab" id="t-poemes" data-tab="poemes" aria-controls="p-poemes" aria-selected="false" tabindex="-1">Poèmes</button>
 </div></nav>
 
@@ -191,18 +195,49 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
 <div id="p-mots" role="tabpanel" aria-labelledby="t-mots" hidden>
 <section class="band" id="mots"><div class="in">
   <div class="row ctx"><p class="hint" id="mctx"></p><button id="mset" class="btn">Changer les sons ou la variante</button></div>
+  <h2>Mots</h2>
+  <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Touche un mot tiré pour le décliner à son tour : les combinaisons de combinaisons empilent deux procédés (douaner, dédouaner, redédouaner). Tout vient de règles, avec la prononciation en API. « Placer dans un poème » ajoute le mot affiché aux mots à placer de l'onglet Poèmes.</p>
+  <div class="row"><input id="w" type="text" value="libelluler" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot"><select id="wg" aria-label="Genre du sujet"><option value="m">Sujet masculin</option><option value="f">Sujet féminin</option></select><button id="wgo" class="btn">Décliner</button></div>
+  <div id="wo" class="out" aria-live="polite"></div>
+</div></section>
+</div>
+
+<div id="p-parasynthetiques" role="tabpanel" aria-labelledby="t-parasynthetiques" hidden>
+<section class="band" id="parasynthetiques"><div class="in">
+  <div class="row ctx"><p class="hint" id="actx"></p><button id="aset" class="btn">Changer les sons ou la variante</button></div>
   <div class="grid">
   <div>
-    <h2>Mots</h2>
-    <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Touche un mot tiré pour le décliner à son tour : les combinaisons de combinaisons empilent deux procédés (douaner, dédouaner, redédouaner). Tout vient de règles, avec la prononciation en API. « Placer dans un poème » ajoute le mot affiché aux mots à placer de l'onglet Poèmes.</p>
-    <div class="row"><input id="w" type="text" value="libelluler" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot"><select id="wg" aria-label="Genre du sujet"><option value="m">Sujet masculin</option><option value="f">Sujet féminin</option></select><button id="wgo" class="btn">Décliner</button></div>
-    <div id="wo" class="out" aria-live="polite"></div>
+    <h2>Parasynthétiques</h2>
+    <p class="hint">Un parasynthétique est un mot formé en ajoutant d'un seul coup un préfixe et un suffixe à une base : « dératiser », « embarquer ». Ici, la base est tout un groupe de mots soudés, qui devient un verbe et se conjugue, à la manière de « Quand te dégrosgrasgrandgraindorgeras-tu ? » ou de « Quand te déensclérosenplaqueras-tu ? ». Même germe, mêmes sons, même variante et même formule : même parasynthétique.</p>
+    <div class="row"><button id="pa" class="btn">Composer</button><button id="pac" class="btn" hidden>Conjuguer</button><button id="pap" class="btn" hidden>Placer dans un poème</button></div>
+    <div id="pao" class="out" aria-live="polite"></div>
+    <div id="pacj" class="out"></div>
   </div>
-  <div>
-    <h2>Métamots</h2>
-    <p class="hint">Agglutine des adjectifs et des noms chargés en sons ciblés, en fait un verbe et le conjugue, à la manière de « Quand te dégrosgrasgrandgraindorgeras-tu ? ». Même germe, mêmes sons, même variante : même métamot.</p>
-    <div class="row"><button id="mm" class="btn">Composer un métamot</button><button id="mmc" class="btn" hidden>Conjuguer ce métamot</button><button id="mmp" class="btn" hidden>Placer dans un poème</button></div>
-    <div id="mmo" class="out" aria-live="polite"></div>
+  <div class="set">
+    <div>
+      <h2>Formule</h2>
+      <p class="hint" style="margin:0">« Composer » tire de nouveaux mots. Chaque terme s'ajuste ensuite, et les trois phrases suivent. La base choisie, le pronom, la question, le préfixe et le lien restent d'un tirage à l'autre.</p>
+    </div>
+    <div><label class="lab" for="fb">Base</label><select id="fb"><option value="mots">Mots du lexique</option><option value="med">Tournure médicale</option><option value="tech">Tournure technique</option></select></div>
+    <div id="fbm" class="set">
+      <div><label class="lab" for="fa">Adjectifs</label><input type="text" id="fa" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="fah">
+        <p class="hint" id="fah" style="margin-top:6px">Une espace entre deux adjectifs, six au plus. Ceux du lexique s'accordent avec le nom.</p></div>
+      <div><label class="lab" for="fn">Nom</label><input type="text" id="fn" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div><label class="lab" for="fc">Complément</label><div class="row"><select id="fl" aria-label="Lien entre le nom et le complément"></select><input type="text" id="fc" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="fch"></div>
+        <p class="hint" id="fch" style="margin-top:6px">Laisse le complément vide pour t'en passer.</p></div>
+    </div>
+    <div id="fbt" class="set" hidden>
+      <div><label class="lab" for="ft">Tournure</label><input type="text" id="ft" list="ftl" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="fth"><datalist id="ftl"></datalist>
+        <p class="hint" id="fth" style="margin-top:6px">Choisis dans la liste ou écris la tienne : « sclérose en plaques », « clé à molette ». Une case vide tire une tournure de la liste.</p></div>
+    </div>
+    <div><label class="lab" for="fg">Genre de la base</label><select id="fg"><option value="m">Masculin</option><option value="f">Féminin</option></select></div>
+    <div><label class="lab" for="fp">Préfixe</label><div class="row"><select id="fp"></select><label class="ck"><input type="checkbox" id="fe">en-…-er</label></div>
+      <p class="hint" style="margin-top:6px">« dé- » devient « dés- » devant une voyelle, mais reste « dé- » devant « en- ». Choisis « dés- » pour obtenir « désen… ».</p></div>
+    <div><label class="lab" for="fs">Pronom et verbe de la première phrase</label><div class="row"><select id="fs"></select><select id="fv" aria-label="Verbe de la première phrase"></select></div></div>
+    <div><label class="lab" for="fq">Question</label><select id="fq"></select></div>
+    <div><label class="lab" for="pas">Germe</label>
+      <div class="row"><input type="number" id="pas" min="1" max="999999" inputmode="numeric"><button id="par" class="btn">Rejouer ce germe</button></div></div>
+    <div><button id="fz" class="btn">Revenir à la formule de départ</button></div>
   </div>
   </div>
 </div></section>
@@ -237,10 +272,10 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
       <div class="seg" role="radiogroup" aria-labelledby="pcl"><label><input type="radio" name="pc" value="" checked><span>Selon la forme</span></label><label><input type="radio" name="pc" value="classique"><span>Classique</span></label><label><input type="radio" name="pc" value="oral"><span>Oral</span></label></div>
       <p class="hint" id="pch" style="margin-top:6px"></p></div>
     <div><label class="lab" for="pth">Thème</label><select id="pth"></select></div>
-    <div><label class="lab" for="pw">Mots, racines ou métamots à placer</label>
-      <div class="row"><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="pwh"><button id="pwa" class="btn">Ajouter</button><button id="pmm" class="btn">Composer un métamot</button></div>
+    <div><label class="lab" for="pw">Mots, racines ou parasynthétiques à placer</label>
+      <div class="row"><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="pwh"><button id="pwa" class="btn">Ajouter</button><button id="ppa" class="btn">Composer un parasynthétique</button></div>
       <div id="pwc" class="chips sm"></div>
-      <p class="hint" id="pwh" style="margin-top:6px">Une racine du lexique oriente le sens et donne ses dérivés. Un mot hors lexique, inventé ou venu de l'onglet Mots, est placé tel quel : nom et adjectif s'accordent, un verbe à l'infinitif se conjugue. Un métamot est un verbe composé avec les mots du contexte. Touche un mot choisi pour l'enlever.</p></div>
+      <p class="hint" id="pwh" style="margin-top:6px">Une racine du lexique oriente le sens et donne ses dérivés. Un mot hors lexique, inventé ou venu de l'onglet Mots, est placé tel quel : nom et adjectif s'accordent, un verbe à l'infinitif se conjugue. Un parasynthétique est un verbe composé avec les mots du contexte, ou venu de l'onglet Parasynthétiques. Touche un mot choisi pour l'enlever.</p></div>
     <div><label class="lab" for="pin">Mots inventés (%)</label><div class="num"><button data-pd="-10" aria-label="Moins de mots inventés">−</button><input type="number" id="pin" min="0" max="100" step="10" inputmode="numeric" aria-describedby="pinh"><button data-pd="10" aria-label="Plus de mots inventés">+</button></div>
       <p class="hint" id="pinh" style="margin-top:6px">Part des racines du contexte qui proposent aussi un mot tiré d'elles par les morphèmes (pieuvre, pieuvresque). Un mot inventé est marqué d'un astérisque.</p></div>
     <div><span class="lab" id="pmol">Morphèmes</span><div id="pmo" class="chips sm" role="group" aria-labelledby="pmol" aria-describedby="pmoh"></div>
@@ -254,8 +289,9 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <p>Lexique embarqué : <strong id="nlex"></strong> racines en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici) : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions. Féminins, pluriels, conjugaisons et prononciations viennent des règles, qui tirent aussi de ces racines <strong id="nder"></strong> mots dérivés, la plupart inventés, et de chaque dérivé ses propres dérivés, calculés à la demande. Micro base vectorielle embarquée : chaque racine est rangée dans un de <strong id="nch"></strong> champs de sens (la mer, la cuisine, la fête…), parfois dans plusieurs, et devient un vecteur sur ces axes, diffusé vers les champs voisins ; la proximité de deux mots est le cosinus de leurs vecteurs, et un mot dérivé garde le vecteur de sa racine. Rien d'appris sur corpus : les vecteurs se lisent dans le lexique, deux mots d'un même champ sont donc aussi proches l'un que l'autre. La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
-  <p>Mots et métamots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
-  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement. Morphèmes, mots et métamots s'emploient en complément du lexique : un mot tiré d'une racine garde son sens, s'accorde, se conjugue, se compte et rime par les règles ; un mot inventé que tu écris toi-même est reconnu s'il se ramène à une racine du lexique, sinon il est lu comme il s'écrit.</p>
+  <p>Mots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
+  <p>Parasynthétiques : la base est un groupe de mots du lexique (adjectifs, nom, lien, complément) ou une tournure, médicale ou technique, prise dans les listes embarquées ou écrite à la main. Le dernier mot de la base donne le verbe ; le préfixe et « en- » se soudent devant, avec élision du e muet devant une voyelle. Trois phrases suivent la formule : la première pose le sujet, la deuxième interroge en inversant le sujet (je et tu, nous et vous s'échangent), la troisième répond au futur. Les mots écrits à la main sont lus par les règles ; le genre deviné se corrige dans la formule.</p>
+  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement. Morphèmes, mots et parasynthétiques s'emploient en complément du lexique : un mot tiré d'une racine garde son sens, s'accorde, se conjugue, se compte et rime par les règles ; un mot inventé que tu écris toi-même est reconnu s'il se ramène à une racine du lexique, sinon il est lu comme il s'écrit.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; verbes à la 3e personne, au présent, à l'imparfait, au futur ou au passé composé ; un mot dérivé peut tomber sur un mot rare qui existe ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis, dans l'onglet Virelangues : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
@@ -279,22 +315,25 @@ const sl=a=>a.map(p=>'/'+p+'/').join(' ');
 const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const LV=[['Facile',1,0,2],['Moyen',1,1,3],['Difficile',2,2,5],['Ridicule',4,5,9],['Absurde',8,10,15]];
 
-// Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots).
-const TABS=['vir','mots','poemes'];let tab='vir';
+// Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots, #parasynthetiques, #poemes).
+const TABS=['vir','mots','parasynthetiques','poemes'];let tab='vir';
 function go(t,focus){
   tab=TABS.includes(t)?t:'vir';
   for(const k of TABS){const on=k===tab,b=$('#t-'+k);$('#p-'+k).hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
   const h=tab==='vir'?'':'#'+tab;if(location.hash!==h)try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){}
   if(tab==='poemes')poeme();
+  if(tab==='parasynthetiques')pasd?paShow(true):paNew();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b){go(b.dataset.tab);scrollTo(0,0)}});
 $('#tabs').addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();go(TABS[(TABS.indexOf(tab)+d+TABS.length)%TABS.length],true)});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-$('#mset').addEventListener('click',()=>{go('vir');$('#sons').scrollIntoView({block:'start'})});
+for(const k of ['#mset','#aset'])$(k).addEventListener('click',()=>{go('vir');$('#sons').scrollIntoView({block:'start'})});
 
 function paintTargets(){
   U=[...new Set(groups().flat())];
-  $('#mctx').textContent=`Variante ${st.v==='qc'?'du Québec':'de France'} · sons ciblés : ${U.length?sl(U):'aucun'}. Ils colorent les transcriptions et nourrissent les métamots.`;
+  const ctx=`Variante ${st.v==='qc'?'du Québec':'de France'} · sons ciblés : ${U.length?sl(U):'aucun'}. `;
+  $('#mctx').textContent=ctx+'Ils colorent les transcriptions.';
+  $('#actx').textContent=ctx+'Ils orientent le tirage des mots et des tournures, et colorent les transcriptions.';
   $('#tgt').innerHTML=U.length?U.map((p,i)=>`<b class="k${i%8}">/${esc(p)}/</b>`).join(''):'<span>aucun son ciblé</span>';
   for(const b of document.querySelectorAll('.ph button')){const i=kOf(b.dataset.p);if(i<0)b.removeAttribute('data-k');else b.dataset.k=i%8;b.setAttribute('aria-pressed',st.cust.includes(b.dataset.p))}
   for(const b of document.querySelectorAll('#pre button'))b.setAttribute('aria-pressed',st.sel.includes(b.dataset.t));
@@ -446,7 +485,7 @@ function word(keep){
   $('#wo').innerHTML=o+sensHTML(r)+combosHTML(r);
 }
 // Mot placé parmi les mots choisis de l'onglet Poèmes : une graphie pour un mot du lexique, sinon le mot avec sa
-// catégorie et son genre, ou un métamot avec son préfixe figé et son verbe.
+// catégorie et son genre, ou un parasynthétique avec son préfixe figé et son verbe.
 const pwt=w=>typeof w==='string'?w:w.t;
 const pflash=(b,t)=>{if(!b.dataset.o)b.dataset.o=b.textContent;b.textContent=t;clearTimeout(b.tm);b.tm=setTimeout(()=>{b.textContent=b.dataset.o},1300)};
 function pplace(m,b){
@@ -463,20 +502,58 @@ $('#wo').addEventListener('click',e=>{
   else{if(!trail.length)trail=[{t:$('#w').value.trim().toLowerCase(),cat:'',genre:''}];trail.push({t:b.dataset.w,cat:b.dataset.c,genre:b.dataset.g})}
   $('#w').value=trail[trail.length-1].t;word(true);$('#w').scrollIntoView({block:'nearest'});
 });
-let mmr=null;
-function meta(seed){
-  seed=seed||1+Math.floor(Math.random()*999999);
-  mmr=V.metamot({groups:groups(),seed,v:st.v});
-  $('#mmo').innerHTML=`<p id="mmw">${esc(mmr.mot.t)}</p><p class="ipa">/${marks(mmr.mot.p)}/</p><ol>${mmr.phrases.map(f=>`<li><p>${esc(f.t)}</p><p class="ipa">/${marks(f.p)}/</p></li>`).join('')}</ol><p class="hint">Germe ${mmr.seed}</p>`;
-  $('#mmc').hidden=$('#mmp').hidden=false;
+// Parasynthétiques : le germe tire les mots, puis chaque terme de la formule s'ajuste. Les termes tirés (adjectifs, nom,
+// complément, tournure, genre) repartent à chaque tirage ; la base, le pronom, la question, le préfixe et le lien restent,
+// gardés avec les réglages. « en- » et le verbe de la première phrase suivent la base tant qu'on n'y touche pas.
+const F=V.FORMULE;
+if(!st.pa||typeof st.pa!=='object'||Array.isArray(st.pa))st.pa={};
+let par=null,pat={},pacj=false,pasd=0,pald='';
+const paBase=()=>['mots','med','tech'].includes(st.pa.base)?st.pa.base:'mots';
+function paTermes(){
+  const b=paBase(),t=b==='mots'?{base:'mots'}:{base:'tournure',domaine:b};
+  for(const k of ['pronom','question','pre','verbe','lien'])if(typeof st.pa[k]==='string')t[k]=st.pa[k];
+  if(typeof st.pa.en==='boolean')t.en=st.pa.en;
+  return Object.assign(t,pat);
 }
-$('#mm').addEventListener('click',()=>meta());
-$('#mmc').addEventListener('click',()=>{if(!mmr)return;$('#wo').innerHTML=`<p><b>${esc(mmr.mot.t)}</b></p>`+conjHTML(mmr.conj);$('#wo').scrollIntoView({block:'start'})});
-$('#mmp').addEventListener('click',()=>{if(mmr)pplace({t:mmr.inf,pre:mmr.pre,base:mmr.verbe},$('#mmp'))});
+const opt=(a,lab)=>a.map(x=>`<option value="${esc(x)}">${esc(lab(x))}</option>`).join('');
+$('#fl').innerHTML=opt(F.liens,x=>x||'sans lien');
+$('#fp').innerHTML=opt(F.prefixes,x=>x?x+'-':'sans préfixe');
+$('#fs').innerHTML=opt(F.pronoms,x=>x);
+$('#fv').innerHTML=opt(F.verbes,x=>x);
+$('#fq').innerHTML=opt(F.questions,x=>x?x[0].toUpperCase()+x.slice(1)+' … ?':'Sans mot interrogatif');
+function paShow(all){
+  const r=par=V.parasynthetique({groups:groups(),seed:pasd,v:st.v,termes:paTermes()}),b=paBase();
+  $('#fb').value=b;$('#fbm').hidden=b!=='mots';$('#fbt').hidden=b==='mots';$('#pas').value=pasd;
+  if(pald!==b&&b!=='mots'){pald=b;$('#ftl').innerHTML=F.tournures[b].map(x=>`<option value="${esc(x)}">`).join('')}
+  $('#pac').hidden=$('#pap').hidden=!r;
+  if(!r){$('#pao').innerHTML='<p class="hint">Cette base ne donne pas de verbe. Change son dernier mot.</p>';$('#pacj').innerHTML='';return}
+  $('#pao').innerHTML=`<p id="paw">${esc(r.mot.t)}</p><p class="ipa">/${marks(r.mot.p)}/</p><ol>${r.phrases.map(f=>`<li><p>${esc(f.t)}</p><p class="ipa">/${marks(f.p)}/</p></li>`).join('')}</ol><p class="hint">Germe ${r.seed}</p>`;
+  $('#pacj').innerHTML=pacj?`<h3>Conjugaison de « ${esc(r.mot.t)} »</h3>`+conjHTML(r.conj):'';
+  $('#pac').textContent=pacj?'Masquer la conjugaison':'Conjuguer';
+  const t=r.termes,txt=(k,v)=>{const e=$(k);if(all||e!==document.activeElement)e.value=v};
+  txt('#fa',t.adjs.join(' '));txt('#fn',t.nom);txt('#fc',t.comp);txt('#ft',t.tournure);
+  $('#fg').value=t.genre;$('#fl').value=t.lien;$('#fp').value=t.pre;$('#fe').checked=!!t.en;$('#fs').value=t.pronom;$('#fv').value=t.verbe;$('#fq').value=t.question;
+}
+function paNew(seed){pasd=seed||1+Math.floor(Math.random()*999999);pat={};paShow(true)}
+$('#pa').addEventListener('click',()=>paNew());
+$('#par').addEventListener('click',()=>{const n=Math.floor(+$('#pas').value);paNew(n>=1&&n<=999999?n:0)});
+$('#pas').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#par').click()}});
+$('#pac').addEventListener('click',()=>{pacj=!pacj;paShow()});
+$('#pap').addEventListener('click',()=>{if(par)pplace(par.pre.t?{t:par.inf,pre:par.pre,base:par.verbe}:{t:par.inf,cat:'v'},$('#pap'))});
+$('#fb').addEventListener('change',()=>{st.pa.base=$('#fb').value;delete st.pa.en;delete st.pa.verbe;pat={};save();paShow(true)});
+$('#fa').addEventListener('input',()=>{pat.adjs=$('#fa').value.split(/\s+/).filter(Boolean);paShow()});
+$('#fn').addEventListener('input',()=>{pat.nom=$('#fn').value;delete pat.genre;paShow()});
+$('#fc').addEventListener('input',()=>{pat.comp=$('#fc').value;paShow()});
+$('#ft').addEventListener('input',()=>{pat.tournure=$('#ft').value;delete pat.genre;paShow()});
+for(const k of ['#fa','#fn','#fc','#ft'])$(k).addEventListener('change',()=>paShow(true));
+$('#fg').addEventListener('change',()=>{pat.genre=$('#fg').value;paShow()});
+for(const [k,c] of [['#fl','lien'],['#fp','pre'],['#fs','pronom'],['#fv','verbe'],['#fq','question']])$(k).addEventListener('change',()=>{st.pa[c]=$(k).value;save();paShow()});
+$('#fe').addEventListener('change',()=>{st.pa.en=$('#fe').checked;save();paShow()});
+$('#fz').addEventListener('click',()=>{st.pa={};pat={};save();paShow(true)});
 $('#wgo').addEventListener('click',()=>word());
 $('#w').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();word()}});
 $('#wg').addEventListener('change',()=>word());
-for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{word();if(mmr)meta(mmr.seed)});
+for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{word();if(pasd)paShow(true)});
 
 // ===== Onglet Poèmes =====
 // Le texte, la forme, le thème et les mots choisis vont au moteur ; il rend l'état de chaque vers et les suites possibles.
@@ -494,7 +571,7 @@ function poemeSets(){
   $('#pms').value=st.pms||'';$('#pmr').value=st.pmr||'';
   const f=pform();$('#pmb').hidden=f.fixe||f.id==='mesure';$('#psb').hidden=f.id!=='mesure';
   $('#pctx').textContent=`Variante ${st.v==='qc'?'du Québec':'de France'} : elle fixe le lexique des suggestions.`;
-  $('#pwc').innerHTML=st.pw.map((w,i)=>{const n=PO.nature(w,st.v),tag=!n||n.lexique?'':n.meta?'métamot':(n.cat?n.cat+' ':'')+'hors lexique';return `<button data-i="${i}" aria-label="Enlever ${esc(pwt(w))}">${esc(pwt(w))}${tag?`<span>${tag}</span>`:''}</button>`}).join('');
+  $('#pwc').innerHTML=st.pw.map((w,i)=>{const n=PO.nature(w,st.v),tag=!n||n.lexique?'':n.para?'parasynthétique':(n.cat?n.cat+' ':'')+'hors lexique';return `<button data-i="${i}" aria-label="Enlever ${esc(pwt(w))}">${esc(pwt(w))}${tag?`<span>${tag}</span>`:''}</button>`}).join('');
   $('#pin').value=st.pin;
   $('#pmo').innerHTML=PO.MORPHEMES.map(m=>`<button data-m="${esc(m.id)}" aria-pressed="${st.pmo.includes(m.id)}" aria-label="${esc(m.nom)} : ${esc(m.sens)}">${esc(m.nom)}</button>`).join('');
 }
@@ -539,7 +616,7 @@ function paddw(){const a=$('#pw').value.toLowerCase().split(/[\s,;]+/).map(w=>w.
 $('#pwa').addEventListener('click',paddw);
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();paddw()}});
 $('#pwc').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;st.pw.splice(+b.dataset.i,1);save();poemeSets();poeme()});
-$('#pmm').addEventListener('click',()=>{const m=PO.metamot(popts({seed:1+Math.floor(Math.random()*999999)}));if(m&&pplace({t:m.t,pre:m.pre,base:m.base},$('#pmm')))poeme()});
+$('#ppa').addEventListener('click',()=>{const m=PO.parasynthetique(popts({seed:1+Math.floor(Math.random()*999999)}));if(m&&pplace({t:m.t,pre:m.pre,base:m.base},$('#ppa')))poeme()});
 const setPin=v=>{v=Math.floor(+v);st.pin=isFinite(v)?Math.max(0,Math.min(100,v)):0;$('#pin').value=st.pin;save();poeme()};
 document.querySelectorAll('button[data-pd]').forEach(b=>b.addEventListener('click',()=>setPin(st.pin+ +b.dataset.pd)));
 $('#pin').addEventListener('change',()=>setPin($('#pin').value));
