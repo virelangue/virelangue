@@ -45,10 +45,10 @@ test('manifeste : clés uniques et stables, chaque ligne complète, domaines fou
       if (!m.c) assert.ok(D.includes(m.d), `${m.k} : valeur de départ hors domaine`);
     }
   }
-  // La liste des clés de la version 1.12.0, première à porter des permaliens : une clé peut s'ajouter, jamais changer de sens ni disparaître sans passer par RETIRES.
-  const v1 = 'var jeux sons props orn den art ecarts inv sens enf theme voix debit germe sujet scat sren srac ssuf mot mcat mgenre pbase pchamp ppre pen plien ppron pverbe pquest ptemps pgerme tadjs tnom tcomp ttour tgenre forme metre compte ptheme places pinv morph syll rimes texte'.split(' ');
+  // La liste des clés de la version 1.13.0, première à porter des permaliens : une clé peut s'ajouter, jamais changer de sens ni disparaître sans passer par RETIRES.
+  const v1 = 'var jeux sons props orn den art ecarts rig paro amas voy inv sens enf theme voix debit germe sujet scat sren srac ssuf mot mcat mgenre pbase pchamp ppre pen plien ppron pverbe pquest ptemps pgerme tadjs tnom tcomp ttour tgenre forme metre compte ptheme places pinv morph syll rimes texte'.split(' ');
   const connues = new Set([...ks, ...P.MANIFESTE.flatMap(m => m.ex || []), ...P.RETIRES.map(r => r.k)]);
-  for (const k of v1) assert.ok(connues.has(k), `clé ${k} de la 1.12.0 disparue sans trace`);
+  for (const k of v1) assert.ok(connues.has(k), `clé ${k} de la 1.13.0 disparue sans trace`);
 });
 
 test('aller-retour de chaque valeur de chaque domaine, dans les deux variantes', () => {
@@ -148,7 +148,7 @@ test('l’App avec le lien : réglage que le lien ne connaît pas, valeur neutre
 test('une version d’après : réglage ajouté (valeur neutre), renommé (ancienne clé relue), valeur renommée, réglage retiré', () => {
   const vieux = P.ecrire({ ...P.defauts(), sens: 80, pbase: 'meca' }, { onglet: 'vir' });
   const M2 = P.MANIFESTE.filter(m => m.k !== 'enf').map(m => m.k === 'sens' ? { ...m, k: 'semant', ex: ['sens'] } : m.k === 'pbase' ? { ...m, vx: { meca: 'techno' } } : m)
-    .concat([{ k: 'tempo', o: 'vir', nom: 'Tempo', t: 'ent', min: 0, max: 100, d: 50, abs: 0, depuis: '1.13.0', e: 'tempo' }]);
+    .concat([{ k: 'tempo', o: 'vir', nom: 'Tempo', t: 'ent', min: 0, max: 100, d: 50, abs: 0, depuis: '1.14.0', e: 'tempo' }]);
   const P2 = P.avec({ manifeste: M2, retires: [{ k: 'enf', en: '2.0.0', nom: 'Enfilades' }], version: '2.0.0' });
   const L = P2.lire(vieux);
   assert.deepEqual(codes(L).sort(), ['absent', 'retire']);

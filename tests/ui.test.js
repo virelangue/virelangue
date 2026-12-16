@@ -41,12 +41,15 @@ const within = (promise, ms, label) => {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function launch(bin, log) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-chrome-'));
-  const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'];
-  if (process.getuid && process.getuid() === 0) args.unshift('--no-sandbox');
-  const proc = spawn(bin, args, { stdio: 'ignore' });
-  let ws = null;
+  let dir, proc, ws = null;
+  const start = () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-chrome-'));
+    const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+      '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'];
+    if (process.getuid && process.getuid() === 0) args.unshift('--no-sandbox');
+    proc = spawn(bin, args, { stdio: 'ignore' });
+  };
+  start();
   // Chrome écrit encore dans son profil pendant qu'il s'arrête : attendre sa fin, puis réessayer le ménage.
   // Un dossier temporaire resté là ne doit ni masquer le résultat du scénario ni laisser le serveur ouvert.
   const close = async () => {
@@ -60,14 +63,24 @@ async function launch(bin, log) {
     catch (e) { log(`profil temporaire non supprimé : ${e.code || e.message}`); }
   };
   try {
-    const portFile = path.join(dir, 'DevToolsActivePort');
-    for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) {
-      if (proc.exitCode !== null) throw new Error(`Chrome s'est arrêté (code ${proc.exitCode})`);
-      await sleep(100);
+    // Vu en CI : Chrome muet au démarrage, sans s'arrêter, alors que le même code passait à la relance du job.
+    // Passé 30 s, il est arrêté et relancé une fois sur un profil neuf. Le temps de démarrage est noté.
+    const t0 = Date.now();
+    let portFile;
+    for (let essai = 1; ; essai++) {
+      portFile = path.join(dir, 'DevToolsActivePort');
+      for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) {
+        if (proc.exitCode !== null) throw new Error(`Chrome s'est arrêté (code ${proc.exitCode})`);
+        await sleep(100);
+      }
+      if (fs.existsSync(portFile)) break;
+      if (essai === 2) throw new Error('Chrome n’a pas ouvert son port DevTools en 30 s, relance comprise');
+      log('Chrome muet après 30 s : arrêt et relance');
+      await close();
+      start();
     }
-    if (!fs.existsSync(portFile)) throw new Error('Chrome n’a pas ouvert son port DevTools en 30 s');
     const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
-    log(`Chrome prêt sur le port ${port}`);
+    log(`Chrome prêt sur le port ${port} en ${Date.now() - t0} ms`);
     let page = null;
     for (let i = 0; i < 50 && !page; i++) {
       const list = await within(fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json()), 5000, 'liste des onglets');
@@ -120,13 +133,13 @@ const scenario = async () => {
   before = text(); $('#go').click();
   if (!await until(() => text() !== before && text().length > 100)) f.push('pas de phrase longue en mode Québec');
   {
-    // Longueur et difficulté séparées : une puce de longueur ne touche ni la densité ni l'articulation, et inversement.
+    // Longueur et difficulté séparées : une puce de longueur ne touche ni la densité, ni l'articulation, ni la rigueur, et inversement.
     const puce = (id, n) => document.querySelectorAll(id + ' button')[n], val = id => $('#' + id).value;
     if (document.querySelectorAll('#lng button').length !== 5 || document.querySelectorAll('#lvl button').length !== 5) f.push('cinq puces de longueur et cinq de difficulté attendues');
     puce('#lng', 2).click();
     if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '8') f.push('puce Moyenne : ' + [val('props'), val('orn'), val('den')].join(' '));
     puce('#lvl', 3).click();
-    if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '9' || val('art') !== '80') f.push('puce Ridicule : ' + [val('props'), val('orn'), val('den'), val('art')].join(' '));
+    if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '9' || val('art') !== '80' || val('rig') !== '80') f.push('puce Ridicule : ' + [val('props'), val('orn'), val('den'), val('art'), val('rig')].join(' '));
     if (puce('#lng', 2).getAttribute('aria-pressed') !== 'true' || puce('#lvl', 3).getAttribute('aria-pressed') !== 'true' || puce('#lvl', 0).getAttribute('aria-pressed') !== 'false') f.push('puces de longueur ou de difficulté non marquées');
     if (!await until(() => /\d+ passages? serrés? sur \d+ syllabes?/.test($('#meta').textContent))) f.push('passages serrés absents : ' + $('#meta').textContent);
     // Articulation bornée de 0 à 100, écarts fins par défaut, sons voisins proposés sous le tableau.
@@ -136,6 +149,23 @@ const scenario = async () => {
     $('#ec-grands').click();
     if (!$('#ec-grands').checked) f.push('grands trajets non cochés');
     $('#ec-fins').click();
+    // Rigueur et figures de diction : quatre réglages de 0 à 100 %. La rigueur suit la puce de difficulté ; les paronymes sont à 100 % au départ.
+    const regle = (id, v) => { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+    if (document.querySelectorAll('#fig input[type=number]').length !== 4) f.push('rigueur et trois figures attendues en pourcentages');
+    else {
+      if (val('rig') !== '80') f.push('rigueur après la puce Ridicule : ' + val('rig'));
+      if (val('par') !== '100' || val('ama') !== '0' || val('voy') !== '0') f.push('figures au départ : les paronymes à 100 % seuls attendus');
+      regle('ama', 250); regle('voy', 60);
+      if (val('ama') !== '100' || val('voy') !== '60') f.push('figure non réglée ou non plafonnée : ' + val('ama') + ' ' + val('voy'));
+      if (!await until(() => /\d+ paronymes? · \d+ amas, \d+ jonctions? · \d+ voyelles? tournantes?/.test($('#meta').textContent))) f.push('comptes des figures absents : ' + $('#meta').textContent);
+      regle('ama', 0); regle('voy', 0); regle('par', 0);
+      if (!await until(() => /\d+ mots/.test($('#meta').textContent) && !/paronyme|amas|tournante/.test($('#meta').textContent))) f.push('figures à 0 % encore comptées : ' + $('#meta').textContent);
+      regle('par', 100); regle('rig', 100);
+      if (puce('#lvl', 3).getAttribute('aria-pressed') !== 'false') f.push('puce Ridicule encore marquée à 100 % de rigueur');
+      if (!await until(() => /\d+ mots? pleins? sur \d+ tien(t|nent) un groupe/.test($('#meta').textContent))) f.push('tenue des groupes absente : ' + $('#meta').textContent);
+      if (!/Tenue garantie à 100 % de rigueur : (\/.+\/|\d+ groupes?) (présent|ensemble|voisins|soudés)/.test($('#exg').textContent)) f.push('niveau garanti absent : ' + $('#exg').textContent);
+      regle('rig', 80);
+    }
     $('#none').click();
     if (!$('#voisb').hidden) f.push('sons voisins affichés sans son ciblé');
     $('#pre button').click();
@@ -144,7 +174,7 @@ const scenario = async () => {
     else { $('#vois button').click(); if (cibles() !== nc + 1) f.push('son voisin non ajouté à la cible : ' + cibles()); }
     $('#none').click(); $('#all').click();
     // La suite du scénario repart des réglages d'avant ce bloc, sur une phrase affichée.
-    for (const [id, v] of [['props', 3], ['orn', 4], ['den', 8], ['art', 30]]) { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }
+    for (const [id, v] of [['props', 3], ['orn', 4], ['den', 8], ['art', 30], ['rig', 30]]) { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }
     if (!await until(() => /\d+ mots/.test($('#meta').textContent))) f.push('pas de phrase après les réglages de difficulté : ' + $('#meta').textContent);
   }
   if (!/\d+ mots/.test($('#meta').textContent)) f.push('compte de mots absent : ' + $('#meta').textContent);
@@ -547,7 +577,7 @@ test('interface dans Chrome', { timeout: 170000 }, async t => {
     // Permaliens : stockage vidé, page rouverte sur un lien fabriqué par le moteur puis retouché à la main.
     {
       const V = require('../site/engine.js'), P = V.permalien, e = { ...P.defauts(), props: 2, orn: 2, den: 5 };
-      const g = { groups: [['s', 'ʃ']], props: 2, orn: 2, den: 5, art: e.art, ecarts: e.ecarts, inv: 20, sens: 60, theme: '', enf: 25, v: 'fr' };
+      const g = { groups: [['s', 'ʃ']], props: 2, orn: 2, den: 5, art: e.art, ecarts: e.ecarts, rigueur: e.rig, paronymes: e.paro, amas: e.amas, voyelles: e.voy, inv: 20, sens: 60, theme: '', enf: 25, v: 'fr' };
       const phrase = V.gen({ ...g, seed: 4242 }).text, sig = P.empreinte(phrase);
       const lien = P.ecrire({ ...e, germe: 4242 }, { onglet: 'vir', sig }).replace(/app=[^&]+/, 'app=9.0.0').replace('&enf=25', '').replace('&theme=', '&theme=%C2%A7&artic=30');
       const para = V.parasynthetique({ groups: [['s', 'ʃ']], seed: 77, v: 'fr', termes: { base: 'mots', pronom: 'nous' } }), t = para.termes;
