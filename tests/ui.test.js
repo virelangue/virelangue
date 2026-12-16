@@ -177,7 +177,7 @@ const scenario = async () => {
   $('#pa').click(); set('#pas', '5'); $('#par').click();
   if ($('#paw').textContent !== pa5 || !/Germe 5/.test($('#pao').textContent)) f.push('germe non rejoué : ' + pa5 + ' / ' + $('#paw').textContent);
   set('#fs', 'nous'); set('#fq', 'pourquoi');
-  if (!/^Nous sommes de/.test(dits()[0]) || !/^Pourquoi vous .*-vous \?$/.test(dits()[1]) || !/^Nous nous .* parce que /.test(dits()[2]) || $('#paw').textContent !== pa5) f.push('pronom ou question sans effet : ' + dits().join(' | '));
+  if (!/^Nous sommes d(?:es? |')/.test(dits()[0]) || !/^Pourquoi vous .*-vous \?$/.test(dits()[1]) || !/^Nous nous .* parce que /.test(dits()[2]) || $('#paw').textContent !== pa5) f.push('pronom ou question sans effet : ' + dits().join(' | '));
   $('#pa').click();
   if (!/^Pourquoi vous .*-vous \?$/.test(dits()[1]) || $('#fs').value !== 'nous') f.push('pronom et question perdus au tirage suivant : ' + dits()[1]);
   // Les mots s'écrivent à la main : adjectifs accordés, nom, lien, complément.
