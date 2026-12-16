@@ -136,6 +136,9 @@ const scenario = async () => {
     if ($('#voisb').hidden || !$('#vois button')) f.push('sons voisins absents');
     else { $('#vois button').click(); if (cibles() !== nc + 1) f.push('son voisin non ajouté à la cible : ' + cibles()); }
     $('#none').click(); $('#all').click();
+    // La suite du scénario repart des réglages d'avant ce bloc, sur une phrase affichée.
+    for (const [id, v] of [['props', 3], ['orn', 4], ['den', 8], ['art', 30]]) { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (!await until(() => /\d+ mots/.test($('#meta').textContent))) f.push('pas de phrase après les réglages de difficulté : ' + $('#meta').textContent);
   }
   if (!/\d+ mots/.test($('#meta').textContent)) f.push('compte de mots absent : ' + $('#meta').textContent);
   if (!/germe \d+/.test($('#meta').textContent)) f.push('germe absent : ' + $('#meta').textContent);
