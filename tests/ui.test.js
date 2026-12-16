@@ -143,7 +143,7 @@ const scenario = async () => {
   const shown = id => !$(id).hidden && $(id).getClientRects().length > 0;
   if (!shown('#p-vir') || shown('#p-mots') || $('#t-vir').getAttribute('aria-selected') !== 'true') f.push('onglet Virelangues non ouvert au chargement');
   if ($('#p-vir').contains($('#mots')) || !$('#p-mots').contains($('#w')) || $('#p-mots').contains($('#pa')) || !$('#p-parasynthetiques').contains($('#pa')) || !$('#p-parasynthetiques').contains($('#fq'))) f.push('Mots ou parasynthétiques hors de leur onglet');
-  if (document.querySelectorAll('#tabs [role=tab]').length !== 4 || shown('#p-parasynthetiques')) f.push('quatre onglets attendus, un seul ouvert');
+  if (document.querySelectorAll('#tabs [role=tab]').length !== 5 || shown('#p-parasynthetiques') || shown('#p-catalogues')) f.push('cinq onglets attendus, un seul ouvert');
   $('#t-mots').click();
   if (shown('#p-vir') || !shown('#p-mots') || !shown('#w') || shown('#stage')) f.push('onglet Mots non affiché');
   if (location.hash !== '#mots' || $('#t-mots').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Mots : ' + location.hash);
@@ -194,7 +194,8 @@ const scenario = async () => {
   if ($('#paw').textContent !== 'dégrosgrasgrandgraindorger' || dits()[1] !== 'Quand te dégrosgrasgrandgraindorgeras-tu ?' || $('#fg').value !== 'm') f.push('termes écrits à la main sans effet : ' + $('#paw').textContent);
   tape('#fn', 'baleine'); tape('#fa', 'gros'); tape('#fc', '');
   if (dits()[0] !== 'Je suis une grosse baleine.' || $('#fg').value !== 'f' || $('#paw').textContent !== 'dégrossebaleiner') f.push('accord ou genre du nom écrit : ' + dits()[0]);
-  // Tournures médicales et techniques : une liste embarquée, une tournure tirée, puis la sienne.
+  // Tournures : une base par catalogue qui en a (médecine, mécanique, techno), une tournure tirée, puis la sienne.
+  if ([...$('#fb').options].map(o => o.value).join() !== 'mots,med,meca,techno' || !/Médecine/.test($('#fb').options[1].textContent)) f.push('bases de tournures : ' + [...$('#fb').options].map(o => o.textContent).join());
   set('#fb', 'med');
   if (shown('#fn') || !shown('#ft') || !$('#ft').value || document.querySelectorAll('#ftl option').length < 100 || !$('#fe').checked || $('#fv').value !== 'avoir') f.push('tournure médicale non tirée : ' + $('#ft').value);
   tape('#ft', 'sclérose en plaques');
@@ -210,13 +211,13 @@ const scenario = async () => {
   if ($('#paw').textContent !== 'désensclérosenplaquer') f.push('préfixe dés- sans effet : ' + $('#paw').textContent);
   $('#fe').checked = false; $('#fe').dispatchEvent(new Event('change', { bubbles: true })); set('#fp', 're');
   if ($('#paw').textContent !== 'resclérosenplaquer') f.push('préfixe re- sans en- : ' + $('#paw').textContent);
-  set('#fb', 'tech');
+  set('#fb', 'meca');
   if (!$('#ft').value || $('#ft').value === 'sclérose en plaques' || !$('#fe').checked || !/^réen|^réem/.test($('#paw').textContent)) f.push('tournure technique non tirée : ' + $('#ft').value + ' ; ' + $('#paw').textContent);
   // La conjugaison s'ouvre sous le mot et suit les changements.
   $('#pac').click();
   if (!/Subjonctif/.test($('#pacj').textContent) || !$('#pacj').textContent.includes($('#paw').textContent)) f.push('conjugaison du parasynthétique absente');
   const spa = JSON.parse(localStorage.getItem('vl2.s')).pa;
-  if (!spa || spa.base !== 'tech' || spa.pre !== 're' || spa.pronom !== 'je') f.push('formule non gardée : ' + JSON.stringify(spa));
+  if (!spa || spa.base !== 'meca' || spa.pre !== 're' || spa.pronom !== 'je') f.push('formule non gardée : ' + JSON.stringify(spa));
   if (/undefined|NaN|\bnull\b/.test($('#parasynthetiques').textContent)) f.push('valeur vide dans Parasynthétiques');
   if ($('#parasynthetiques').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Parasynthétiques plus large que la page');
   $('#fz').click();
@@ -231,6 +232,17 @@ const scenario = async () => {
   if (!/nom masculin/.test($('#wo').textContent) || /Indicatif/.test($('#wo').textContent)) f.push('dédouanoir pris pour un verbe');
   $('#wo .crumbs button').click();
   if ($('#w').value !== 'douaner' || $('#wo .crumbs')) f.push('retour à douaner par le fil');
+  // Mots savants : un mot écrit sans accents est décomposé et glosé ; le composeur fixe renfort, racine et suffixe.
+  $('#w').value = 'maxiencephalite'; $('#wgo').click();
+  if (!/maxi- \+ encéphal- \+ -ite · « grande inflammation du cerveau »/.test($('#wsv')?.textContent || '')) f.push('maxiencéphalite non décomposé : ' + $('#wo').textContent.slice(0, 200));
+  $('#w').value = 'baleine'; $('#wgo').click();
+  if ($('#wsv')) f.push('baleine prise pour un mot savant');
+  if ($('#sx').options.length < 80 || $('#ss').options.length < 25 || $('#sr').options.length < 10 || $('#sc').options.length !== 5) f.push('listes du mot savant : ' + [$('#sc'), $('#sr'), $('#sx'), $('#ss')].map(e => e.options.length).join());
+  set('#sr', 'maxi'); set('#sx', 'céphal'); set('#ss', 'algie'); $('#sgo').click();
+  if ($('#w').value !== 'maxicéphalalgie' || !/« grande douleur de la tête »/.test($('#wsv')?.textContent || '') || !/nom féminin/.test($('#wo').textContent)) f.push('mot savant composé : ' + $('#w').value + ' ; ' + $('#wo').textContent.slice(0, 200));
+  set('#sr', '?'); set('#sx', ''); set('#ss', ''); set('#sc', 'meca'); const sav1 = $('#w').value; $('#sgo').click();
+  if ($('#w').value === sav1 || !$('#wsv') || [...$('#sx').options].some(o => o.value === 'céphal')) f.push('mot savant tiré dans un catalogue : ' + $('#w').value);
+  set('#sc', '');
   if (/undefined|NaN|\bnull\b/.test($('#mots').textContent)) f.push('valeur vide dans Mots');
   if ($('#mots').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Mots plus large que la page');
   $('#mset').click();
@@ -284,7 +296,7 @@ const scenario = async () => {
   $('#pmo button[data-m="esque"]').click(); set('#pin', '20');
   if ($('#pmo button[aria-pressed="true"]') || JSON.parse(localStorage.getItem('vl2.s')).pin !== 20) f.push('réglages des mots inventés non gardés');
   // Formants savants : rangés à part ; choisi, -ectomie sert à tous les noms.
-  if (document.querySelectorAll('#pmv button[data-m]').length !== 19 || $('#pmo button[data-m="ectomie"]') || !shown('#pmv')) f.push('formants savants absents ou mal rangés');
+  if (document.querySelectorAll('#pmv button[data-m]').length !== 58 || document.querySelectorAll('#pmv .pg').length !== 4 || !$('#pmv button[data-m="ophilie"]') || $('#pmo button[data-m="ectomie"]') || !shown('#pmv')) f.push('formants savants absents ou mal rangés');
   $('#pmv button[data-m="ectomie"]').click(); set('#pin', '100'); ecris('les marins voient une ');
   const ectomies = () => [...document.querySelectorAll('#pss button')].filter(b => /ectomie\*$/.test(b.textContent));
   if ($('#pmv button[data-m="ectomie"]').getAttribute('aria-pressed') !== 'true' || !await until(() => ectomies().length > 4)) f.push('aucun mot en -ectomie proposé : ' + $('#pss').textContent.slice(0, 200));
@@ -332,6 +344,62 @@ const scenario = async () => {
   const plus = document.querySelector('.num button[data-f="props"][data-d="1"]');
   for (let i = 0; i < 20; i++) plus.click();
   if (+$('#props').value < 23) f.push('plafond sur les propositions : ' + $('#props').value);
+  for (let i = 0; i < 20; i++) document.querySelector('.num button[data-f="props"][data-d="-1"]').click();
+  // Catalogues : cinq livrés ; une racine ajoutée, une ligne fausse signalée, un catalogue désactivé, un autre créé,
+  // un jeu trop pauvre refusé, puis le retour aux catalogues livrés.
+  $('#t-catalogues').click();
+  const cat = () => { try { return JSON.parse(localStorage.getItem('vl2.cat')); } catch { return undefined; } };
+  const rap = () => $('#crp').textContent, puce = id => [...document.querySelectorAll('#cl button')].find(b => b.textContent.includes(id + ' ·'));
+  const applique = async quoi => { $('#crp').textContent = ''; $('#cok').click(); if (!await until(() => /Appliqué|Non appliqué/.test(rap()))) f.push('vérification sans réponse : ' + quoi); };
+  if (!shown('#p-catalogues') || shown('#p-vir') || location.hash !== '#catalogues') f.push('onglet Catalogues non affiché : ' + location.hash);
+  if (document.querySelectorAll('#cl button').length !== 5 || !/catalogues livrés, sans modification/.test($('#cst').textContent) || cat() !== null) f.push('catalogues de départ : ' + $('#cst').textContent);
+  if ($('#cid').value !== 'fr_FR' || !$('#cid').disabled || $('#csec').options.length !== 7 || $('#ce').value.length < 50000 || !$('#cab').disabled || !$('#cex').disabled) f.push('catalogue fr_FR mal affiché');
+  puce('techno').click(); set('#csec', 'racines');
+  if ($('#cid').value !== 'techno' || !/crypt = /.test($('#ce').value) || !/céphal = la tête/.test($('#csh').textContent) || !$('#csz').disabled) f.push('racines de techno : ' + $('#ce').value.slice(0, 80));
+  tape('#ce', $('#ce').value + '\nglouton = le goinfre\nb@d = x');
+  if (!/non appliqués/.test($('#cst').textContent) || $('#cab').disabled || cat() !== null) f.push('brouillon non signalé : ' + $('#cst').textContent);
+  await applique('racine ajoutée');
+  if (!/Appliqué/.test(rap()) || !/racine illisible : b@d = x/.test(rap()) || !/techno · Racines savantes, ligne \d+ · entrée écartée/.test(rap())) f.push('rapport de la vérification : ' + rap().slice(0, 300));
+  if (!/glouton = le goinfre/.test(cat()?.mod?.techno?.racines || '') || Object.keys(cat().mod).join() !== 'techno' || Object.keys(cat().mod.techno).join() !== 'racines') f.push('écarts gardés : ' + JSON.stringify(cat()).slice(0, 200));
+  if (!/1 modifié\(s\), 0 ajouté\(s\), 0 désactivé\(s\)/.test($('#cst').textContent) || !/modifié/.test(puce('techno').textContent) || ![...$('#sx').options].some(o => o.value === 'glouton')) f.push('racine ajoutée sans effet : ' + $('#cst').textContent);
+  if (!await until(() => text().length > 0)) f.push('aucune phrase après la reconstruction');
+  // Un catalogue désactivé retire ses tournures et ses formants ; un catalogue ajouté apporte les siens.
+  puce('med').click(); $('#con').click();
+  $('#cnew').click(); tape('#cid', 'cuisine'); tape('#cnm', 'Cuisine'); set('#csec', 'formants'); tape('#ce', '-ophage = mangeur, m\ngastro- = estomac');
+  set('#csec', 'tournures'); tape('#ce', 'f tarte aux pommes\nm pot au feu');
+  await applique('catalogue ajouté');
+  if (!/Appliqué/.test(rap()) || cat().off.join() !== 'med' || cat().plus.length !== 1 || cat().plus[0].id !== 'cuisine') f.push('catalogue ajouté ou désactivé : ' + rap().slice(0, 200));
+  if ([...$('#fb').options].map(o => o.value).join() !== 'mots,meca,techno,cuisine' || $('#pmv button[data-m="ite"]') || !$('#pmv button[data-m="ophage"]') || !/inactif/.test(puce('med').textContent) || !/ajouté/.test(puce('cuisine').textContent)) f.push('listes après les catalogues : ' + [...$('#fb').options].map(o => o.value).join());
+  $('#t-parasynthetiques').click(); set('#fb', 'cuisine'); tape('#ft', 'tarte aux pommes');
+  if ($('#paw').textContent !== 'déentartauxpommer' || !/^Je suis une tarte aux pommes\.$/.test(dits()[0])) f.push('tournure du catalogue ajouté : ' + $('#paw').textContent + ' ; ' + dits()[0]);
+  $('#fz').click(); $('#t-catalogues').click();
+  // Sans le socle, le jeu est trop pauvre : rien n'est appliqué ni gardé, et l'annulation rend le brouillon.
+  const garde2 = localStorage.getItem('vl2.cat'); puce('fr_FR').click(); $('#con').click();
+  await applique('jeu trop pauvre');
+  if (!/Non appliqué/.test(rap()) || !/trop pauvres/.test(rap()) || localStorage.getItem('vl2.cat') !== garde2 || window.VL.LEXN.fr < 8000) f.push('jeu trop pauvre accepté : ' + rap().slice(0, 200));
+  $('#cab').click();
+  if (!/ · actif/.test(puce('fr_FR').textContent) || !$('#cab').disabled || !/1 désactivé/.test($('#cst').textContent)) f.push('annulation du brouillon : ' + $('#cst').textContent);
+  // Tout remettre comme livré : un second appui, puis plus aucun écart gardé.
+  $('#call').click();
+  if (!/Confirmer/.test($('#call').textContent) || localStorage.getItem('vl2.cat') !== garde2) f.push('retour au livré sans confirmation');
+  $('#call').click();
+  if (cat() !== null || document.querySelectorAll('#cl button').length !== 5 || !/sans modification/.test($('#cst').textContent) || [...$('#fb').options].map(o => o.value).join() !== 'mots,med,meca,techno' || !$('#pmv button[data-m="ite"]') || $('#pmv button[data-m="ophage"]') || [...$('#sx').options].some(o => o.value === 'glouton')) f.push('retour aux catalogues livrés : ' + $('#cst').textContent);
+  if (/undefined|NaN|\bnull\b/.test($('#catalogues').textContent)) f.push('valeur vide dans Catalogues');
+  if ($('#catalogues').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Catalogues plus large que la page');
+  if (!await until(() => text().length > 0)) f.push('aucune phrase après le retour aux catalogues livrés');
+  return f;
+};
+
+// Au rechargement : les écarts gardés sont repris ; un jeu gardé qui ne se construit plus laisse les catalogues livrés.
+const scenarioGarde = async () => {
+  const f = [], $ = s => document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (p, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (p()) return true; await sleep(50); } return false; };
+  if (!await until(() => $('#tw').textContent.trim().length > 0)) f.push('aucune phrase avec des catalogues gardés');
+  const bases = [...$('#fb').options].map(o => o.value).join(), casse = JSON.parse(localStorage.getItem('vl2.cat')).off.includes('fr_FR');
+  $('#t-catalogues').click();
+  if (casse) {
+    if (bases !== 'mots,med,meca,techno' || !/ne se construisent plus/.test($('#cst').textContent) || !/trop pauvres/.test($('#cst').textContent) || !/inactif/.test($('#cl button').textContent)) f.push('jeu gardé cassé : ' + bases + ' ; ' + $('#cst').textContent);
+  } else if (bases !== 'mots,meca,techno' || ![...$('#sx').options].some(o => o.value === 'glouton') || !/1 modifié\(s\), 0 ajouté\(s\), 1 désactivé\(s\)/.test($('#cst').textContent) || $('#nlex').textContent === String(window.VL.LEXN.fr)) f.push('écarts gardés non repris : ' + bases + ' ; ' + $('#cst').textContent);
   return f;
 };
 
@@ -364,6 +432,17 @@ test('interface dans Chrome', { timeout: 170000 }, async t => {
     if (res.exceptionDetails) assert.fail(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
     assert.deepEqual(res.result.value, []);
     assert.deepEqual(errors, []);
+    for (const garde of [{ v: 1, off: ['med'], mod: { techno: { racines: 'glouton = le goinfre' } }, plus: [] }, { v: 1, off: ['fr_FR'], mod: {}, plus: [] }]) {
+      await chrome.send('Runtime.evaluate', { expression: `localStorage.setItem('vl2.cat', ${JSON.stringify(JSON.stringify(garde))})` });
+      const recharge = new Promise(r => chrome.on(m => m.method === 'Page.loadEventFired' && r()));
+      await chrome.send('Page.reload');
+      await within(recharge, 20000, 'rechargement de la page');
+      const r2 = await chrome.send('Runtime.evaluate', { expression: `(${scenarioGarde})()`, awaitPromise: true, returnByValue: true }, 30000);
+      if (r2.exceptionDetails) assert.fail(r2.exceptionDetails.exception?.description || r2.exceptionDetails.text);
+      assert.deepEqual(r2.result.value, []);
+      assert.deepEqual(errors, []);
+    }
+    log('catalogues gardés repris');
   } finally {
     server.closeAllConnections();
     server.close();

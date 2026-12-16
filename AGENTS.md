@@ -14,6 +14,8 @@ Ces règles valent pour toute personne et tout agent qui modifie ce dépôt.
 - `site/engine.js` est la seule copie du moteur (lexique, règles, génération). La page le charge par `<script src="engine.js">`, les tests par `require`.
 - Ne recopie jamais de code du moteur dans `index.html`, dans les tests ou ailleurs. `tests/site.test.js` échoue si une copie apparaît.
 - La page doit rester utilisable hors ligne : aucune requête réseau.
+- Les données de vocabulaire (mots et champs de sens, locutions, prononciations hors règle, jeux de sons, formants, racines savantes, tournures) vivent dans les catalogues livrés (`LIVRES` dans `site/engine.js`), jamais dans le code du moteur ni dans la page. Un nouveau domaine est un nouveau catalogue ; le format est décrit dans le README et vérifié par `tests/catalogues.test.js`.
+- Les modifications d'un utilisateur restent dans son navigateur (clé `vl2.cat`), sous forme d'écarts avec le jeu livré. Changer le format d'un catalogue ou de ces écarts au point de ne plus les relire est un changement MAJEUR.
 
 ## Versions et livraisons (semver)
 

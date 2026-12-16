@@ -109,6 +109,12 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
 #p-poemes input[type=text]{width:min(100%,26ch)}
 .pl{list-style:none;margin:0;padding:0}.pl li{border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}.pl li.br{margin-top:14px}
 .pl li>span{display:block;font-size:14px;color:var(--mut)}.pl .ko{color:var(--ink);font-weight:650}
+/* Onglet Catalogues : texte brut, une entrée par ligne ; remarques de la vérification. */
+#ce{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;min-height:22em}
+#p-catalogues input[type=text]{width:min(100%,30ch)}#p-catalogues #cno{width:100%}
+.rap{list-style:none;margin:8px 0 0;padding:0}.rap li{border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}.rap li>span{display:block;font-size:13px;color:var(--mut)}
+.chips .pg{flex-basis:100%;font-size:13px;color:var(--mut);margin-top:4px}
+#sav select{max-width:100%}
 #pvo ol{list-style:none;padding:0;margin:10px 0 4px}#pvo li{border-top:1px solid var(--line);padding:4px 0}#pvo .lk{min-height:36px;font-weight:600}#pvo li>span{display:block;font-size:13px;color:var(--mut)}
 </style>
 </head>
@@ -118,6 +124,7 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <button role="tab" id="t-mots" data-tab="mots" aria-controls="p-mots" aria-selected="false" tabindex="-1">Mots</button>
   <button role="tab" id="t-parasynthetiques" data-tab="parasynthetiques" aria-controls="p-parasynthetiques" aria-selected="false" tabindex="-1">Parasynthétiques</button>
   <button role="tab" id="t-poemes" data-tab="poemes" aria-controls="p-poemes" aria-selected="false" tabindex="-1">Poèmes</button>
+  <button role="tab" id="t-catalogues" data-tab="catalogues" aria-controls="p-catalogues" aria-selected="false" tabindex="-1">Catalogues</button>
 </div></nav>
 
 <div id="p-vir" role="tabpanel" aria-labelledby="t-vir">
@@ -196,8 +203,11 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
 <section class="band" id="mots"><div class="in">
   <div class="row ctx"><p class="hint" id="mctx"></p><button id="mset" class="btn">Changer les sons ou la variante</button></div>
   <h2>Mots</h2>
-  <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Touche un mot tiré pour le décliner à son tour : les combinaisons de combinaisons empilent deux procédés (douaner, dédouaner, redédouaner). Tout vient de règles, avec la prononciation en API. « Placer dans un poème » ajoute le mot affiché aux mots à placer de l'onglet Poèmes.</p>
+  <p class="hint">Écris un mot, existant ou inventé. Un verbe (libelluler, se lever, vouloir) est conjugué à tous les modes et temps ; un nom ou un adjectif donne pluriel, féminin, adverbe, verbe et d'autres dérivés. Touche un mot tiré pour le décliner à son tour : les combinaisons de combinaisons empilent deux procédés (douaner, dédouaner, redédouaner). Tout vient de règles, avec la prononciation en API. Un mot savant (maxiencéphalite, ailurophile) est décomposé en ses pièces, avec ou sans accents. « Placer dans un poème » ajoute le mot affiché aux mots à placer de l'onglet Poèmes.</p>
   <div class="row"><input id="w" type="text" value="libelluler" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot"><select id="wg" aria-label="Genre du sujet"><option value="m">Sujet masculin</option><option value="f">Sujet féminin</option></select><button id="wgo" class="btn">Décliner</button></div>
+  <h3 id="svl">Mot savant</h3>
+  <p class="hint">Un renfort, une ou deux racines et un suffixe pris dans les catalogues : maxi- + encéphal- + -ite, « grande inflammation du cerveau ». Les sons ciblés orientent le tirage, et chaque pièce se fixe dans les listes. Le mot composé est décliné juste en dessous.</p>
+  <div class="row" id="sav"><select id="sc" aria-label="Catalogue des racines et des suffixes"></select><select id="sr" aria-label="Renfort"></select><select id="sx" aria-label="Racine"></select><select id="ss" aria-label="Suffixe"></select><button id="sgo" class="btn">Composer un mot savant</button></div>
   <div id="wo" class="out" aria-live="polite"></div>
 </div></section>
 </div>
@@ -218,7 +228,7 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
       <h2>Formule</h2>
       <p class="hint" style="margin:0">« Composer » tire de nouveaux mots. Chaque terme s'ajuste ensuite, et les trois phrases suivent. La base choisie, le champ de sens, le pronom, la question, le temps, le préfixe et le lien restent d'un tirage à l'autre.</p>
     </div>
-    <div><label class="lab" for="fb">Base</label><select id="fb"><option value="mots">Mots du lexique</option><option value="med">Tournure médicale</option><option value="tech">Tournure technique</option></select></div>
+    <div><label class="lab" for="fb">Base</label><select id="fb"></select></div>
     <div id="fbm" class="set">
       <div><label class="lab" for="fx">Champ de sens</label><select id="fx" aria-describedby="fxh"></select>
         <p class="hint" id="fxh" style="margin-top:6px">Le tirage prend ses adjectifs, son nom et son complément dans ce champ. Changer de champ tire d'autres mots avec le même germe.</p></div>
@@ -282,9 +292,52 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
     <div><label class="lab" for="pin">Mots inventés (%)</label><div class="num"><button data-pd="-10" aria-label="Moins de mots inventés">−</button><input type="number" id="pin" min="0" max="100" step="10" inputmode="numeric" aria-describedby="pinh"><button data-pd="10" aria-label="Plus de mots inventés">+</button></div>
       <p class="hint" id="pinh" style="margin-top:6px">Part des racines du contexte qui proposent aussi un mot tiré d'elles par les morphèmes (pieuvre, pieuvresque). Un mot inventé est marqué d'un astérisque.</p></div>
     <div><span class="lab" id="pmol">Morphèmes</span><div id="pmo" class="chips sm" role="group" aria-labelledby="pmol" aria-describedby="pmoh"></div>
-      <p class="hint" id="pmoh" style="margin-top:6px">Sans choix, tous servent, sauf archi-, super- et mini-. Avec un choix, seuls les morphèmes choisis servent ; deux d'entre eux peuvent s'empiler (re- sur dé-).</p></div>
-    <div><span class="lab" id="pmvl">Formants savants</span><div id="pmv" class="chips sm" role="group" aria-labelledby="pmvl" aria-describedby="pmvh"></div>
-      <p class="hint" id="pmvh" style="margin-top:6px">Médecine (-ite, -ectomie, cardio-) et technique (-omètre, hydro-, électro-). Sans choix, ils ne servent qu'aux noms du corps, de la médecine, des soins, de la mécanique et des outils (rotulite, hydropiston). Choisis, ils servent à tous les noms (baleinectomie).</p></div>
+      <p class="hint" id="pmoh" style="margin-top:6px">Sans choix, tous servent, sauf les renforts (archi-, super-, mini-, maxi-). Avec un choix, seuls les morphèmes choisis servent ; deux d'entre eux peuvent s'empiler (re- sur dé-).</p></div>
+    <div><span class="lab" id="pmvl">Formants des catalogues</span><div id="pmv" class="chips sm" role="group" aria-labelledby="pmvl" aria-describedby="pmvh"></div>
+      <p class="hint" id="pmvh" style="margin-top:6px">Formants et intensifs de chaque catalogue actif : -ite, cardio-, -omètre, hydro-, -ographie, hyper-… Sans choix, ils ne servent qu'aux noms des champs que leur catalogue désigne (rotulite, hydropiston). Choisis, ils servent à tous les noms (baleinectomie).</p></div>
+  </div>
+  </div>
+</div></section>
+</div>
+
+<div id="p-catalogues" role="tabpanel" aria-labelledby="t-catalogues" hidden>
+<section class="band" id="catalogues"><div class="in">
+  <div class="grid">
+  <div>
+    <h2>Catalogues</h2>
+    <p class="hint">Le vocabulaire de la page vient de catalogues de texte. Cinq sont livrés avec elle : tu peux les modifier, les désactiver, ou ajouter les tiens (une autre variante, la cuisine, la marine…). C'est un réglage pour mains averties : une entrée par ligne, et le format de chaque section est rappelé sous son nom. Rien ne change dans la page avant « Vérifier et appliquer ».</p>
+    <div id="cl" class="chips" role="group" aria-label="Catalogue à modifier"></div>
+    <div class="row" style="margin:12px 0"><label class="ck"><input type="checkbox" id="con">Actif</label><button id="cdup" class="btn">Dupliquer</button><button id="cdel" class="btn">Supprimer</button><button id="crz" class="btn">Revenir au catalogue livré</button></div>
+    <div class="nums">
+      <div><label class="lab" for="cid">Identifiant</label><input type="text" id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"></div>
+      <div><label class="lab" for="cnm">Nom</label><input type="text" id="cnm" autocomplete="off" maxlength="60"></div>
+      <div><label class="lab" for="cva">Variante</label><select id="cva"><option value="">France et Québec</option><option value="qc">Québec seulement</option></select></div>
+      <div><label class="lab" for="cve">Verbe des tournures</label><select id="cve"><option value="être">être</option><option value="avoir">avoir</option></select></div>
+      <div><label class="lab" for="cch">Champs servis d'office</label><input type="text" id="cch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cchh"></div>
+    </div>
+    <p class="hint" id="cchh" style="margin-top:6px">Champs servis d'office : codes des champs de sens, séparés par une espace, dont les noms reçoivent les formants et les racines du catalogue sans qu'on les demande (médecine : p D k). Verbe des tournures : celui de la première phrase d'un parasynthétique (« j'ai une sclérose en plaques », « je suis une clé à molette »).</p>
+    <div style="margin:12px 0"><label class="lab" for="cno">Note</label><input type="text" id="cno" autocomplete="off" maxlength="300"></div>
+    <div class="row"><label class="lab" for="csec" style="margin:0">Section</label><select id="csec"></select><button id="csz" class="btn">Revenir au texte livré</button></div>
+    <p class="hint" id="csh" style="margin-top:8px"></p>
+    <textarea id="ce" rows="18" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Texte de la section" aria-describedby="csh"></textarea>
+  </div>
+  <div class="set">
+    <div>
+      <h2>Appliquer</h2>
+      <p class="hint" id="cst" role="status"></p>
+      <div class="row"><button id="cok" class="btn">Vérifier et appliquer</button><button id="cab" class="btn">Annuler mes changements</button></div>
+      <div id="crp" class="out" aria-live="polite"></div>
+    </div>
+    <div>
+      <h2>Garder et partager</h2>
+      <p class="hint">Tes modifications restent dans le stockage local de ce navigateur, sur cet appareil, sous la clé vl2.cat : seuls les écarts aux catalogues livrés y sont gardés, et rien ne part sur le réseau. Vider les données du site les efface. « Exporter » en fait un fichier à garder ou à partager ; « Importer » relit un fichier d'export ou un catalogue seul, puis l'applique. Une section modifiée garde ton texte : elle ne reçoit plus les ajouts des versions suivantes de la page tant que tu n'es pas revenu au texte livré.</p>
+      <div class="row"><button id="cex" class="btn">Exporter mes modifications</button><button id="cex1" class="btn">Exporter ce catalogue</button><button id="cim" class="btn">Importer</button><input type="file" id="cif" accept=".json,application/json" hidden aria-label="Fichier de catalogues à importer"></div>
+    </div>
+    <div>
+      <h2>Ajouter ou repartir de zéro</h2>
+      <p class="hint">« Dupliquer » copie le catalogue affiché sous un nouvel identifiant : désactive l'original si la copie le remplace. « Tout remettre comme livré » efface tes modifications de ce navigateur et rend la page telle qu'elle est livrée, d'un coup et sans vérification.</p>
+      <div class="row"><button id="cnew" class="btn">Nouveau catalogue</button><button id="call" class="btn">Tout remettre comme livré</button></div>
+    </div>
   </div>
   </div>
 </div></section>
@@ -295,8 +348,10 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
   <p>Mots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
-  <p>Parasynthétiques : la base est un groupe de mots du lexique (adjectifs, nom, lien, complément) ou une tournure, médicale ou technique, prise dans les listes embarquées ou écrite à la main. Le dernier mot de la base donne le verbe ; le préfixe et « en- » se soudent devant, avec élision du e muet devant une voyelle. Trois phrases suivent la formule : la première pose le sujet, la deuxième interroge en inversant le sujet (je et tu, nous et vous s'échangent), la troisième répond ; toutes deux suivent le temps choisi, futur au départ (« te déensclérosenplaqueras-tu », « t'es-tu déensclérosenplaqué »). Avec un champ de sens, les mots du tirage viennent de ce champ, complété par ses voisins les plus proches quand il est mince. Les mots écrits à la main sont lus par les règles ; le genre deviné se corrige dans la formule.</p>
-  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement. Morphèmes, mots et parasynthétiques s'emploient en complément du lexique : un mot tiré d'une racine garde son sens, s'accorde, se conjugue, se compte et rime par les règles ; un mot inventé que tu écris toi-même est reconnu s'il se ramène à une racine du lexique, sinon il est lu comme il s'écrit. Les formants savants (-ite, -ose, -ectomie, -algie, -ologie, cardio-, neuro-, -omètre, électro-, hydro-…) se soudent aux noms : l'onglet Mots les montre pour tout nom, le générateur et les poèmes les réservent aux noms de médecine et de technique, sauf choix contraire dans Poèmes.</p>
+  <p>Parasynthétiques : la base est un groupe de mots du lexique (adjectifs, nom, lien, complément) ou une tournure, prise dans les listes d'un catalogue (médecine, mécanique, techno) ou écrite à la main. Le dernier mot de la base donne le verbe ; le préfixe et « en- » se soudent devant, avec élision du e muet devant une voyelle. Trois phrases suivent la formule : la première pose le sujet, la deuxième interroge en inversant le sujet (je et tu, nous et vous s'échangent), la troisième répond ; toutes deux suivent le temps choisi, futur au départ (« te déensclérosenplaqueras-tu », « t'es-tu déensclérosenplaqué »). Avec un champ de sens, les mots du tirage viennent de ce champ, complété par ses voisins les plus proches quand il est mince. Les mots écrits à la main sont lus par les règles ; le genre deviné se corrige dans la formule.</p>
+  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement. Morphèmes, mots et parasynthétiques s'emploient en complément du lexique : un mot tiré d'une racine garde son sens, s'accorde, se conjugue, se compte et rime par les règles ; un mot inventé que tu écris toi-même est reconnu s'il se ramène à une racine du lexique, sinon il est lu comme il s'écrit. Les formants savants (-ite, -ose, -ectomie, -algie, -ologie, cardio-, neuro-, -omètre, électro-, hydro-…) se soudent aux noms : l'onglet Mots les montre pour tout nom, le générateur et les poèmes les réservent aux noms des champs que leur catalogue désigne, sauf choix contraire dans Poèmes.</p>
+  <p>Mots savants : renfort, racines et suffixe viennent des catalogues. maxi- + encéphal- + -ite donne « maxiencéphalite », glosé « grande inflammation du cerveau » ; un mot écrit à la main est décomposé de la même façon s'il se ramène à ces pièces. La glose est mécanique : elle dit ce que les pièces veulent dire, pas ce qu'un dictionnaire en dirait.</p>
+  <p>Catalogues : le lexique, les locutions, les prononciations hors règle, les jeux de sons, les formants, les racines savantes et les tournures viennent de catalogues de texte embarqués dans le moteur (français de France, français du Québec, médecine, mécanique, techno). L'onglet Catalogues les montre, les modifie, les désactive et en ajoute ; les modifications restent dans ce navigateur. Restent dans le code : les inventaires de sons et les règles du Québec, la conjugaison, les accords, les procédés de dérivation réguliers, les mots-outils et les formes de poème.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; verbes à la 3e personne, au présent, à l'imparfait, au futur ou au passé composé ; un mot dérivé peut tomber sur un mot rare qui existe ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis, dans l'onglet Virelangues : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
@@ -305,7 +360,29 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
 <script src="engine.js"></script>
 <script>
 {
-const $=s=>document.querySelector(s),V=window.VL;
+const $=s=>document.querySelector(s),VL0=window.VL;
+// Catalogues : ceux du moteur, plus les modifications de cet appareil, gardées dans le stockage local sous la clé vl2.cat.
+// Seuls les écarts aux catalogues livrés sont gardés : {v, off:[identifiants désactivés], mod:{identifiant:{champ:texte}},
+// plus:[catalogues ajoutés]}. Un jeu gardé qui ne se construit plus laisse la page sur les catalogues livrés, sans rien effacer.
+const CK='vl2.cat',LIV=VL0.catalogues(),CCH=['nom','note','variante','champs','verbe',...VL0.SECTIONS];
+const cstr=x=>typeof x==='string'?x:x==null?'':String(x);
+function cbrouillon(o){
+  o=o&&typeof o==='object'?o:{};const off=new Set(Array.isArray(o.off)?o.off.map(cstr):[]),mod=o.mod&&typeof o.mod==='object'?o.mod:{};
+  const B=LIV.map(c=>{const m=mod[c.id]&&typeof mod[c.id]==='object'?mod[c.id]:{},d={...c,livre:true,on:!off.has(c.id)};for(const k of CCH)if(typeof m[k]==='string')d[k]=m[k];return d});
+  for(const c of (Array.isArray(o.plus)?o.plus:[]).slice(0,40)){if(!c||typeof c!=='object')continue;const id=cstr(c.id).trim();if(!id||B.some(x=>x.id===id))continue;const d={id,livre:false,on:!off.has(id)};for(const k of CCH)d[k]=cstr(c[k]);B.push(d)}
+  return B;
+}
+const cseul=c=>{const o={id:c.id};for(const k of CCH)o[k]=c[k];return o};
+const cactifs=B=>B.filter(c=>c.on).map(cseul);
+function cecarts(B){
+  const off=[],mod={},plus=[];
+  for(const c of B){if(!c.on)off.push(c.id);if(!c.livre){plus.push(cseul(c));continue}const L=LIV.find(x=>x.id===c.id),m={};for(const k of CCH)if(c[k]!==L[k])m[k]=c[k];if(Object.keys(m).length)mod[c.id]=m}
+  return off.length||plus.length||Object.keys(mod).length?{v:1,off,mod,plus}:null;
+}
+let V=VL0,CB,capp='null',cerr='';
+{let g=null;try{g=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
+ CB=cbrouillon(g);const ec=cecarts(CB);
+ if(ec)try{V=VL0.creer(cactifs(CB));capp=JSON.stringify(ec)}catch(e){cerr=String(e&&e.message||e);V=VL0}}
 document.getElementById('ver').textContent=V.VERSION;
 const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:'',pf:'libre',pm:0,pc:'',pth:'',pw:[],pin:20,pmo:[],pms:'',pmr:'',pt:''};
 let hist=[],cur=null,busy=0;
@@ -320,14 +397,15 @@ const sl=a=>a.map(p=>'/'+p+'/').join(' ');
 const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const LV=[['Facile',1,0,2],['Moyen',1,1,3],['Difficile',2,2,5],['Ridicule',4,5,9],['Absurde',8,10,15]];
 
-// Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots, #parasynthetiques, #poemes).
-const TABS=['vir','mots','parasynthetiques','poemes'];let tab='vir';
+// Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots, #parasynthetiques, #poemes, #catalogues).
+const TABS=['vir','mots','parasynthetiques','poemes','catalogues'];let tab='vir';
 function go(t,focus){
   tab=TABS.includes(t)?t:'vir';
   for(const k of TABS){const on=k===tab,b=$('#t-'+k);$('#p-'+k).hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
   const h=tab==='vir'?'':'#'+tab;if(location.hash!==h)try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){}
   if(tab==='poemes')poeme();
   if(tab==='parasynthetiques')pasd?paShow(true):paNew();
+  if(tab==='catalogues')cpaint();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b){go(b.dataset.tab);scrollTo(0,0)}});
 $('#tabs').addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();go(TABS[(TABS.indexOf(tab)+d+TABS.length)%TABS.length],true)});
@@ -468,7 +546,7 @@ const lk=d=>d.cat==='adverbe'?null:`data-w="${esc(d.t)}" data-c="${hint(d).cat}"
 function combosHTML(r){
   if(!r.combos||!r.combos.length)return '';
   const by=new Map;for(const d of r.combos){if(!by.has(d.via))by.set(d.via,[]);by.get(d.via).push(d)}
-  return `<details class="cmb" open><summary>Combinaisons de combinaisons (${r.combos.length})</summary><p class="hint">Chaque mot tiré donne à son tour ses dérivés : deux procédés empilés, jamais deux fois le même.</p><ul class="der">${[...by].map(([via,l])=>`<li><span>par ${esc(via)}</span><div class="chips sm">${l.map(d=>`<button ${lk(d)||'disabled'} title="${esc(d.proc)}">${esc(d.t)}<span class="ipa">/${marks(d.p)}/</span></button>`).join('')}</div></li>`).join('')}</ul></details>`;
+  return `<details class="cmb"${r.combos.length>300?'':' open'}><summary>Combinaisons de combinaisons (${r.combos.length})</summary><p class="hint">Chaque mot tiré donne à son tour ses dérivés : deux procédés empilés, jamais deux fois le même.</p><ul class="der">${[...by].map(([via,l])=>`<li><span>par ${esc(via)}</span><div class="chips sm">${l.map(d=>`<button ${lk(d)||'disabled'} title="${esc(d.proc)}">${esc(d.t)}<span class="ipa">/${marks(d.p)}/</span></button>`).join('')}</div></li>`).join('')}</ul></details>`;
 }
 // Sens d'un mot du lexique : ses champs, puis ses plus proches voisins dans la base vectorielle.
 function sensHTML(r){
@@ -484,11 +562,30 @@ function word(keep){
   wr=r;if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
   let o=trail.length>1?`<p class="crumbs">${trail.map((c,i)=>i<trail.length-1?`<button class="lk" data-i="${i}">${esc(c.t)}</button>`:`<b>${esc(c.t)}</b>`).join(' › ')}</p>`:'';
   o+=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p><p><button class="btn" id="wp">Placer dans un poème</button></p>`;
+  if(r.savant)o+=`<p id="wsv">Mot savant : ${esc(r.savant.parts.map(x=>x.t).join(' + '))} · « ${esc(r.savant.sens)} »${r.ecrit?' · accents rétablis':''}</p>`;
   if(r.conj)o+=conjHTML(r.conj);
   else o+=`<p class="hint">${r.cat}${r.cat==='nom'?(r.genre==='f'?' féminin':' masculin'):''}${r.connu?', au lexique':', genre et sens devinés'}</p>`;
   if(r.derives.length)o+=`<h3>${r.conj?'Mots tirés du verbe':'Mots tirés de ce mot'}</h3><ul class="der">${r.derives.map(d=>`<li>${lk(d)?`<button class="lk" ${lk(d)}>${esc(d.t)}</button>`:`<b>${esc(d.t)}</b>`} <span class="ipa" style="display:inline">/${marks(d.p)}/</span><span>${esc(d.cat)}, ${esc(d.proc)}</span></li>`).join('')}</ul>`;
   $('#wo').innerHTML=o+sensHTML(r)+combosHTML(r);
 }
+// Mot savant : les listes viennent des catalogues actifs. « au hasard » laisse le germe choisir la pièce, d'après les sons ciblés.
+function savSets(){
+  const P=V.PIECES,nomC=Object.fromEntries(V.CATALOGUES.map(c=>[c.id,c.nom])),cs=[...new Set([...P.racines,...P.suffixes].map(x=>x.cat))];
+  const pose=(k,h)=>{const e=$(k),v=e.value;e.innerHTML=h;e.value=v;if(e.selectedIndex<0)e.selectedIndex=0};
+  pose('#sc','<option value="">Tous les catalogues</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(nomC[c]||c)}</option>`).join(''));
+  const c=$('#sc').value,dans=a=>a.filter(x=>!c||x.cat===c).sort((a,b)=>a.id.localeCompare(b.id,'fr'));
+  pose('#sr','<option value="?">Renfort au hasard</option><option value="">Sans renfort</option>'+P.renforts.map(r=>`<option value="${esc(r.id)}">${esc(r.id)}- (${esc(r.adj||r.sens)})</option>`).join(''));
+  pose('#sx','<option value="">Racine au hasard</option>'+dans(P.racines).map(r=>`<option value="${esc(r.id)}">${esc(r.id)}- (${esc(r.sens)})</option>`).join(''));
+  pose('#ss','<option value="">Suffixe au hasard</option>'+dans(P.suffixes).map(x=>`<option value="${esc(x.id)}">-${esc(x.id)} (${esc(x.sens)})</option>`).join(''));
+  $('#sgo').disabled=!P.racines.length||!P.suffixes.length;
+}
+function savNew(){
+  const t={catalogue:$('#sc').value};if($('#sr').value!=='?')t.renfort=$('#sr').value;if($('#sx').value)t.racines=[$('#sx').value];if($('#ss').value)t.suffixe=$('#ss').value;
+  const r=V.savant({groups:groups(),seed:1+Math.floor(Math.random()*999999),v:st.v,termes:t});if(!r)return;
+  $('#w').value=r.t;trail=[{t:r.t,cat:'n',genre:r.genre}];word(true);
+}
+$('#sgo').addEventListener('click',savNew);
+$('#sc').addEventListener('change',savSets);
 // Mot placé parmi les mots choisis de l'onglet Poèmes : une graphie pour un mot du lexique, sinon le mot avec sa
 // catégorie et son genre, ou un parasynthétique avec son préfixe figé et son verbe.
 const pwt=w=>typeof w==='string'?w:w.t;
@@ -510,10 +607,11 @@ $('#wo').addEventListener('click',e=>{
 // Parasynthétiques : le germe tire les mots, puis chaque terme de la formule s'ajuste. Les termes tirés (adjectifs, nom,
 // complément, tournure, genre) repartent à chaque tirage ; la base, le champ, le pronom, la question, le temps, le préfixe et le lien restent,
 // gardés avec les réglages. « en- » et le verbe de la première phrase suivent la base tant qu'on n'y touche pas.
-const F=V.FORMULE;
+// La base « tournure » prend ses listes dans les catalogues actifs ; « tech », gardé par la 1.8, vaut le catalogue de mécanique.
+let F=V.FORMULE;
 if(!st.pa||typeof st.pa!=='object'||Array.isArray(st.pa))st.pa={};
 let par=null,pat={},pacj=false,pasd=0,pald='';
-const paBase=()=>['mots','med','tech'].includes(st.pa.base)?st.pa.base:'mots';
+const paBase=()=>{const b=st.pa.base==='tech'?'meca':st.pa.base;return b&&F.tournures[b]&&F.tournures[b].length?b:'mots'};
 function paTermes(){
   const b=paBase(),t=b==='mots'?{base:'mots'}:{base:'tournure',domaine:b};
   for(const k of ['pronom','question','temps','pre','verbe','lien','champ'])if(typeof st.pa[k]==='string')t[k]=st.pa[k];
@@ -521,14 +619,20 @@ function paTermes(){
   return Object.assign(t,pat);
 }
 const opt=(a,lab)=>a.map(x=>`<option value="${esc(x)}">${esc(lab(x))}</option>`).join('');
-$('#fl').innerHTML=opt(F.liens,x=>x||'sans lien');
-$('#fp').innerHTML=opt(F.prefixes,x=>x?x+'-':'sans préfixe');
-$('#fs').innerHTML=opt(F.pronoms,x=>x);
-$('#fv').innerHTML=opt(F.verbes,x=>x);
-$('#fq').innerHTML=opt(F.questions,x=>x?x[0].toUpperCase()+x.slice(1)+' … ?':'Sans mot interrogatif');
 const maj=x=>x[0].toUpperCase()+x.slice(1);
-$('#ftm').innerHTML=opt(F.temps,maj);
-$('#fx').innerHTML='<option value="">Tous les champs</option>'+V.sem.champs.map(f=>[f.c,maj(f.nom)]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([c,n])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('');
+function paSets(){
+  const nomC=Object.fromEntries(V.CATALOGUES.map(c=>[c.id,c.nom]));
+  $('#fb').innerHTML='<option value="mots">Mots du lexique</option>'+opt(Object.keys(F.tournures).filter(d=>F.tournures[d].length),d=>'Tournure : '+(nomC[d]||d));
+  $('#fl').innerHTML=opt(F.liens,x=>x||'sans lien');
+  $('#fp').innerHTML=opt(F.prefixes,x=>x?x+'-':'sans préfixe');
+  $('#fs').innerHTML=opt(F.pronoms,x=>x);
+  $('#fv').innerHTML=opt(F.verbes,x=>x);
+  $('#fq').innerHTML=opt(F.questions,x=>x?x[0].toUpperCase()+x.slice(1)+' … ?':'Sans mot interrogatif');
+  $('#ftm').innerHTML=opt(F.temps,maj);
+  if(st.pa.champ&&!V.sem.champs.some(f=>f.c===st.pa.champ))delete st.pa.champ;
+  $('#fx').innerHTML='<option value="">Tous les champs</option>'+V.sem.champs.map(f=>[f.c,maj(f.nom)]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([c,n])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('');
+}
+paSets();
 function paShow(all){
   const r=par=V.parasynthetique({groups:groups(),seed:pasd,v:st.v,termes:paTermes()}),b=paBase();
   $('#fb').value=b;$('#fbm').hidden=b!=='mots';$('#fbt').hidden=b==='mots';$('#pas').value=pasd;
@@ -566,7 +670,7 @@ for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('
 
 // ===== Onglet Poèmes =====
 // Le texte, la forme, le thème et les mots choisis vont au moteur ; il rend l'état de chaque vers et les suites possibles.
-const PO=V.poeme;let pseed=1,ptm=null,pold=null;
+let PO=V.poeme,pseed=1,ptm=null,pold=null;
 const popts=x=>Object.assign({texte:$('#pt').value,forme:st.pf,metre:st.pm,compte:st.pc,theme:st.pth,mots:st.pw,inventes:st.pin,morphemes:st.pmo,syllabes:st.pms,schema:st.pmr,v:st.v,seed:pseed},x);
 const pform=()=>PO.FORMES.find(f=>f.id===st.pf)||PO.FORMES[0];
 function poemeSets(){
@@ -582,8 +686,11 @@ function poemeSets(){
   $('#pctx').textContent=`Variante ${st.v==='qc'?'du Québec':'de France'} : elle fixe le lexique des suggestions.`;
   $('#pwc').innerHTML=st.pw.map((w,i)=>{const n=PO.nature(w,st.v),tag=!n||n.lexique?'':n.para?'parasynthétique':(n.cat?n.cat+' ':'')+'hors lexique';return `<button data-i="${i}" aria-label="Enlever ${esc(pwt(w))}">${esc(pwt(w))}${tag?`<span>${tag}</span>`:''}</button>`}).join('');
   $('#pin').value=st.pin;
-  const pmb=sv=>PO.MORPHEMES.filter(m=>!m.savant===!sv).map(m=>`<button data-m="${esc(m.id)}" aria-pressed="${st.pmo.includes(m.id)}" aria-label="${esc(m.nom)} : ${esc(m.sens)}">${esc(m.nom)}</button>`).join('');
-  $('#pmo').innerHTML=pmb(false);$('#pmv').innerHTML=pmb(true);
+  const pmb=L=>L.map(m=>`<button data-m="${esc(m.id)}" aria-pressed="${st.pmo.includes(m.id)}" aria-label="${esc(m.nom)} : ${esc(m.sens)}">${esc(m.nom)}</button>`).join('');
+  // Formants des catalogues : un groupe par catalogue actif, sous son nom.
+  const sav=PO.MORPHEMES.filter(m=>m.savant),nomC=Object.fromEntries(V.CATALOGUES.map(c=>[c.id,c.nom]));
+  $('#pmo').innerHTML=pmb(PO.MORPHEMES.filter(m=>!m.savant));
+  $('#pmv').innerHTML=[...new Set(sav.map(m=>m.savant))].map(c=>`<span class="pg">${esc(nomC[c]||c)}</span>`+pmb(sav.filter(m=>m.savant===c))).join('')||'<span class="pg">Aucun catalogue actif n\'a de formant.</span>';
 }
 const pchips=(el,L)=>{el.innerHTML=L.map(x=>`<button data-t="${esc(x.t)}">${esc(x.t)}${x.neo?'*':''}</button>`).join('')};
 function poeme(){
@@ -639,12 +746,120 @@ $('#pe').addEventListener('click',()=>{if(pold!==null){const t=pold;pedit(t);ret
 $('#psay').addEventListener('click',()=>{const t=$('#pt').value;if(!SS||!voices.length||!t.trim())return;try{SS.cancel();const u=new SpeechSynthesisUtterance(t);const v=voices[+$('#voice').value]||voices[0];u.voice=v;u.lang=v.lang;u.rate=+st.rate;SS.speak(u)}catch(e){}});
 for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('change',()=>{poemeSets();poeme()});
 $('#pt').value=typeof st.pt==='string'?st.pt:'';poemeSets();
-$('#nch').textContent=V.sem.axes;$('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;
 // Mots dérivés : le compte parcourt tout le lexique. Il avance par tranches de 12 ms pour ne pas figer la page et se garde par version.
 // Un aperçu de QA ne lit ni n'écrit ce compte : son moteur peut changer sans changer de version, et il partage le stockage de la page livrée.
-{const k='vl2.nd2.'+V.VERSION,qa=document.title.startsWith('[QA');let n=null;try{if(!qa)n=localStorage.getItem(k)}catch(e){}
- if(n)$('#nder').textContent=n;else{$('#nder').textContent='des dizaines de milliers de';const pas=()=>{const c=V.compte('fr',12);if(!c.fini){setTimeout(pas,30);return}$('#nder').textContent=c.n;try{if(!qa)localStorage.setItem(k,c.n)}catch(e){}};setTimeout(pas,400)}}
-paintSets();syncCtl();paintTargets();go(location.hash.slice(1));fresh();word();
+// Des catalogues modifiés non plus : le compte n'est alors plus celui de la version.
+function pieds(){
+  $('#nch').textContent=V.sem.axes;$('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;
+  const E=V,k='vl2.nd2.'+V.VERSION,libre=document.title.startsWith('[QA')||V!==VL0;let n=null;try{if(!libre)n=localStorage.getItem(k)}catch(e){}
+  if(n){$('#nder').textContent=n;return}
+  $('#nder').textContent='des dizaines de milliers de';
+  const pas=()=>{if(E!==V)return;const c=E.compte('fr',12);if(!c.fini){setTimeout(pas,30);return}$('#nder').textContent=c.n;try{if(!libre)localStorage.setItem(k,c.n)}catch(e){}};setTimeout(pas,400);
+}
+
+// ===== Onglet Catalogues =====
+// CB est le brouillon : les catalogues livrés, avec les changements en cours, puis les catalogues ajoutés. Rien ne touche la
+// page avant « Vérifier et appliquer » : le moteur reconstruit alors le lexique, la page se repeint et les écarts sont gardés.
+let ci=0,csec=VL0.SECTIONS[0];
+const CSN={lexique:'Lexique',locutions:'Locutions',prononciations:'Prononciations',sons:'Jeux de sons',formants:'Formants',racines:'Racines savantes',tournures:'Tournures'};
+const CSH={
+  lexique:'« code|nom|liens » ouvre un champ de sens : le code est une lettre, les liens nomment des champs voisins avec un poids de 1 à 9 (W|informatique et réseaux|X4E2). « code| » reprend un champ ouvert ailleurs. Puis une ligne par liste, les mots séparés par des virgules : m (noms masculins), f (noms féminins), a (adjectifs), t (verbes transitifs), i (verbes intransitifs), la lettre suivie d\'une espace (m pourriel,clavardage). mot=API fixe une prononciation hors règle, mot:XY ajoute des champs secondaires ; pour un adjectif, + le place devant le nom, ~ lui donne un adverbe en -ment, masculin/féminin note un féminin irrégulier. Une ligne qui commence par # est ignorée.',
+  locutions:'Une locution adverbiale par ligne (« à toute vitesse »), avec =API si les règles la lisent mal.',
+  prononciations:'« mot=API » pour un mot que les règles lisent mal (script=skʁipt) ; « verbe=son>son » pour un radical dont le son change dans toute la conjugaison.',
+  sons:'Un jeu de sons par ligne, offert à l\'onglet Virelangues : « s ʃ = sifflante, chuintante ». Les sons viennent du tableau de phonèmes de la variante.',
+  formants:'« -ite = inflammation, f, e » : un suffixe, son sens, son genre, puis e ou o selon la voyelle qui suit le radical. « cardio- = cœur » : un préfixe. « maxi- = agrandissement, renfort, grand » : un renfort, posé d\'office sur tout nom et tout adjectif ; le dernier terme sert aux gloses. « hyper- = excès, intensif, excessif » : pareil, mais à la demande seulement.',
+  racines:'« céphal = la tête » : la racine, puis son sens avec son article. Le nom du sens, s\'il est au lexique, reçoit les mots bâtis sur la racine (tête : céphalalgie), et l\'onglet Mots compose avec elle.',
+  tournures:'« f sclérose en plaques » : le genre (m ou f), puis le groupe nominal. Les tournures s\'offrent comme base dans l\'onglet Parasynthétiques.'};
+const cdiff=c=>{const L=c.livre&&LIV.find(x=>x.id===c.id);return !!L&&CCH.some(k=>c[k]!==L[k])};
+const clignes=t=>t.split('\n').filter(l=>l.trim()&&l.trim()[0]!=='#').length;
+function cstatut(){
+  const sale=JSON.stringify(cecarts(CB))!==capp,g=capp==='null'?null:JSON.parse(capp);
+  $('#cst').textContent=(cerr?`Les modifications gardées dans ce navigateur ne se construisent plus (${cerr}) : la page tourne sur les catalogues livrés. Corrige puis applique, ou remets tout comme livré. `:'')
+    +(sale?'Changements non appliqués : la page tourne encore sur le jeu précédent, et rien n\'est gardé.':g?`La page tourne sur tes catalogues : ${Object.keys(g.mod).length} modifié(s), ${g.plus.length} ajouté(s), ${g.off.length} désactivé(s).`:cerr?'':'La page tourne sur les catalogues livrés, sans modification.');
+  $('#cab').disabled=!sale;$('#cex').disabled=!cecarts(CB);
+}
+function cpaint(){
+  if(ci>=CB.length)ci=0;const c=CB[ci],L=c.livre?LIV.find(x=>x.id===c.id):null;
+  $('#cl').innerHTML=CB.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===ci}">${esc(x.nom||x.id)}<span>${esc(x.id)} · ${x.on?'actif':'inactif'} · ${!x.livre?'ajouté':cdiff(x)?'modifié':'livré'}</span></button>`).join('');
+  $('#con').checked=c.on;$('#cid').value=c.id;$('#cid').disabled=c.livre;$('#cnm').value=c.nom;$('#cno').value=c.note;$('#cva').value=c.variante==='qc'?'qc':'';$('#cve').value=c.verbe==='avoir'?'avoir':'être';$('#cch').value=c.champs;
+  $('#csec').innerHTML=VL0.SECTIONS.map(k=>`<option value="${k}">${CSN[k]} · ${plural(clignes(c[k]),'ligne')}${L&&c[k]!==L[k]?' · modifiée':''}</option>`).join('');$('#csec').value=csec;
+  $('#csh').textContent=CSH[csec];if($('#ce').value!==c[csec])$('#ce').value=c[csec];
+  $('#cdel').hidden=c.livre;$('#crz').hidden=$('#csz').hidden=!c.livre;$('#crz').disabled=!cdiff(c)&&c.on;$('#csz').disabled=!L||c[csec]===L[csec];
+  cstatut();
+}
+// Tout ce que la page a tiré du moteur se refait : listes, réglages devenus sans objet, phrase, mot, pied de page.
+function rebatir(){
+  F=V.FORMULE;PO=V.poeme;pald='';pat={};par=null;trail=[];
+  const ok=new Set([...V.INV[st.v].c,...V.INV[st.v].v].map(x=>x[0]));
+  st.sel=st.sel.filter(k=>pres().some(p=>p.k===k));st.cust=st.cust.filter(p=>ok.has(p));
+  paSets();paintSets();syncCtl();paintTargets();poemeSets();savSets();pieds();save();
+  run($('#seed').value||1);word();
+}
+const cnote=h=>{$('#crp').innerHTML=h};
+function cappliquer(){
+  $('#cst').textContent='Vérification…';$('#cok').disabled=true;
+  setTimeout(()=>{
+    $('#cok').disabled=false;const ec=cecarts(CB);let E;
+    try{E=ec?VL0.creer(cactifs(CB)):VL0}catch(e){cnote(`<p><b>Non appliqué.</b> ${esc(String(e&&e.message||e))}.</p><p class="hint">La page garde le jeu précédent. Les catalogues actifs doivent offrir ensemble assez de noms, d'adjectifs, de verbes, d'adverbes, deux champs de sens et un jeu de sons.</p>`);cstatut();return}
+    let plein=false;try{if(ec)localStorage.setItem(CK,JSON.stringify(ec));else localStorage.removeItem(CK)}catch(e){plein=true}
+    V=E;capp=JSON.stringify(ec);cerr='';rebatir();cpaint();
+    const P=V.PIECES,R=V.rapport,nt=Object.values(V.FORMULE.tournures).reduce((n,a)=>n+a.length,0);
+    cnote(`<p><b>Appliqué.</b> ${V.LEXN.fr} racines en variante de France, ${V.LEXN.qc} en variante du Québec, ${plural(V.sem.axes,'champ')} de sens, ${plural(P.renforts.length+P.prefixes.length+P.suffixes.length,'formant')}, ${plural(P.racines.length,'racine')} savante${P.racines.length>1?'s':''}, ${plural(nt,'tournure')}.</p>`
+      +(plein?'<p><b>Non gardé.</b> Le stockage de ce navigateur est plein ou fermé : exporte tes modifications pour ne pas les perdre à la fermeture.</p>':'')
+      +(R.length?`<p class="hint">${plural(R.length,'remarque')}. Une entrée écartée n'arrête rien : le reste du catalogue sert.</p><ul class="rap">${R.slice(0,200).map(r=>`<li>${esc(r.msg)}<span>${esc(r.cat)}${r.section?' · '+esc(CSN[r.section]||r.section):''}${r.ligne?', ligne '+r.ligne:''} · ${r.grave?'entrée écartée':'avis'}</span></li>`).join('')}</ul>`:'<p class="hint">Aucune remarque.</p>'));
+  },30);
+}
+$('#cok').addEventListener('click',cappliquer);
+$('#cab').addEventListener('click',()=>{CB=cbrouillon(capp==='null'?null:JSON.parse(capp));cnote('');cpaint()});
+$('#cl').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;ci=+b.dataset.i;cpaint()});
+$('#csec').addEventListener('change',()=>{csec=$('#csec').value;cpaint()});
+$('#ce').addEventListener('input',()=>{CB[ci][csec]=$('#ce').value;cstatut()});
+$('#ce').addEventListener('change',cpaint);
+$('#con').addEventListener('change',()=>{CB[ci].on=$('#con').checked;cpaint()});
+for(const [k,f] of [['#cnm','nom'],['#cno','note'],['#cch','champs'],['#cva','variante'],['#cve','verbe']]){$(k).addEventListener('input',()=>{CB[ci][f]=$(k).value;cstatut()});$(k).addEventListener('change',cpaint)}
+$('#cid').addEventListener('input',()=>{const c=CB[ci],id=$('#cid').value.trim();if(!c.livre&&id&&!CB.some(x=>x!==c&&x.id===id)){c.id=id;cstatut()}});
+$('#cid').addEventListener('change',cpaint);
+$('#csz').addEventListener('click',()=>{const c=CB[ci],L=LIV.find(x=>x.id===c.id);if(L){c[csec]=L[csec];cpaint()}});
+$('#crz').addEventListener('click',()=>{const c=CB[ci],L=LIV.find(x=>x.id===c.id);if(L){Object.assign(c,L,{on:true});cpaint()}});
+const cidLibre=b=>{let i=1,id=b;while(CB.some(c=>c.id===id))id=b.slice(0,21)+'_'+(++i);return id};
+$('#cnew').addEventListener('click',()=>{
+  const d={id:cidLibre('perso'),livre:false,on:true};for(const k of CCH)d[k]='';
+  Object.assign(d,{nom:'Mon catalogue',verbe:'être',lexique:'# Ω|nom du champ|X4E2 ouvre un champ de sens ; W| reprend le champ W d\'un autre catalogue.\n# m mot,autre mot=API\n# f mot\n# a adjectif\n# t verbe transitif\n# i verbe intransitif\n',formants:'# -ite = inflammation, f, e\n# cardio- = cœur\n# maxi- = agrandissement, renfort, grand\n',racines:'# céphal = la tête\n',tournures:'# f sclérose en plaques\n',sons:'# s ʃ = sifflante, chuintante\n',prononciations:'# script=skʁipt\n',locutions:'# à toute vitesse\n'});
+  CB.push(d);ci=CB.length-1;cpaint();$('#cnm').focus()});
+$('#cdup').addEventListener('click',()=>{const c=CB[ci],d={...cseul(c),id:cidLibre((c.id+'_copie').slice(0,24)),nom:(c.nom||c.id)+' (copie)',livre:false,on:true};CB.push(d);ci=CB.length-1;cpaint()});
+$('#cdel').addEventListener('click',()=>{if(CB[ci].livre)return;CB.splice(ci,1);ci=0;cpaint()});
+// « Tout remettre comme livré » demande un second appui, puis efface les écarts gardés et rend le moteur livré.
+$('#call').addEventListener('click',()=>{
+  const b=$('#call');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmer : effacer mes catalogues';clearTimeout(b.tm);b.tm=setTimeout(()=>{b.dataset.ok='';b.textContent='Tout remettre comme livré'},5000);return}
+  clearTimeout(b.tm);b.dataset.ok='';b.textContent='Tout remettre comme livré';
+  let ko=false;try{localStorage.removeItem(CK)}catch(e){ko=true}
+  CB=cbrouillon(null);V=VL0;capp='null';cerr='';ci=0;rebatir();cpaint();
+  cnote('<p><b>Catalogues livrés rétablis.</b> Tes modifications sont effacées de ce navigateur.</p>'+(ko?'<p>Le stockage de ce navigateur est fermé : rien n\'y était gardé.</p>':''))});
+function cfichier(nom,o){
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));
+  a.href=u;a.download=nom;a.className='sr';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+$('#cex').addEventListener('click',()=>{const ec=cecarts(CB);if(ec)cfichier('virelangue-catalogues.json',{virelangue:'catalogues',moteur:V.VERSION,...ec})});
+$('#cex1').addEventListener('click',()=>{const c=CB[ci];cfichier('virelangue-'+(c.id.replace(/[^A-Za-z0-9_]/g,'')||'catalogue')+'.json',{virelangue:'catalogue',moteur:V.VERSION,...cseul(c)})});
+// Import : un fichier d'export (écarts) remplace le brouillon ; un catalogue seul, ou une liste, s'ajoute ou remplace celui du
+// même identifiant. Le contenu n'est que du texte de catalogue : il est vérifié par le moteur comme une saisie à la main.
+function cimporte(o){
+  let n=0;
+  if(o&&typeof o==='object'&&!Array.isArray(o)&&o.id===undefined&&(o.mod||o.plus||o.off)){CB=cbrouillon(o);n=1}
+  else for(const c of [].concat(o).slice(0,40)){
+    if(!c||typeof c!=='object')continue;const id=cstr(c.id).trim();if(!id)continue;
+    let d=CB.find(x=>x.id===id);if(!d){d={id,livre:false,on:true};for(const k of CCH)d[k]='';CB.push(d)}
+    for(const k of CCH)if(c[k]!=null)d[k]=cstr(c[k]);d.on=true;ci=CB.indexOf(d);n++}
+  if(!n){cnote('<p><b>Rien à importer.</b> Ce fichier ne contient ni export ni catalogue.</p>');return}
+  cpaint();cappliquer();
+}
+$('#cim').addEventListener('click',()=>$('#cif').click());
+$('#cif').addEventListener('change',()=>{
+  const f=$('#cif').files[0];$('#cif').value='';if(!f)return;
+  if(f.size>5e6){cnote('<p><b>Fichier trop gros.</b> Un export de catalogues pèse moins de 5 Mo.</p>');return}
+  const r=new FileReader;r.onerror=()=>cnote('<p><b>Fichier illisible.</b></p>');
+  r.onload=()=>{let o=null;try{o=JSON.parse(String(r.result))}catch(e){cnote('<p><b>Fichier illisible.</b> Ce n\'est pas un export de catalogues.</p>');return}cimporte(o)};r.readAsText(f)});
+paintSets();syncCtl();paintTargets();savSets();pieds();go(location.hash.slice(1));fresh();word();
 }
 </script>
 </body>
