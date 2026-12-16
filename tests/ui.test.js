@@ -547,7 +547,7 @@ test('interface dans Chrome', { timeout: 170000 }, async t => {
     // Permaliens : stockage vidé, page rouverte sur un lien fabriqué par le moteur puis retouché à la main.
     {
       const V = require('../site/engine.js'), P = V.permalien, e = { ...P.defauts(), props: 2, orn: 2, den: 5 };
-      const g = { groups: [['s', 'ʃ']], props: 2, orn: 2, den: 5, inv: 20, sens: 60, theme: '', enf: 25, v: 'fr' };
+      const g = { groups: [['s', 'ʃ']], props: 2, orn: 2, den: 5, art: e.art, ecarts: e.ecarts, inv: 20, sens: 60, theme: '', enf: 25, v: 'fr' };
       const phrase = V.gen({ ...g, seed: 4242 }).text, sig = P.empreinte(phrase);
       const lien = P.ecrire({ ...e, germe: 4242 }, { onglet: 'vir', sig }).replace(/app=[^&]+/, 'app=9.0.0').replace('&enf=25', '').replace('&theme=', '&theme=%C2%A7&artic=30');
       const para = V.parasynthetique({ groups: [['s', 'ʃ']], seed: 77, v: 'fr', termes: { base: 'mots', pronom: 'nous' } }), t = para.termes;
