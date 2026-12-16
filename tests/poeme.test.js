@@ -110,11 +110,12 @@ test('suggestions : accord avec ce qui précède, thème et mots choisis', () =>
   // Après « l' », des mots à initiale vocalique ; après « la », rien de masculin connu.
   const el = P.suggere({ ...o, texte: 'l\'' }).suite.map(x => x.t);
   assert.ok(el.length > 3 && el.every(t => /^[aeéèêiouyhâîôœ]/i.test(t)), el.join(', '));
-  // Après « la », des noms féminins ; après « le », des noms masculins : aucune proposition commune.
+  // Après « la », des noms féminins ; après « le », des noms masculins : aucune proposition commune,
+  // hors un adjectif placé devant le nom qui a la même forme aux deux genres (le vaste…, la vaste…).
   const apres = d => [1, 2, 3, 4].flatMap(seed => P.suggere({ ...o, seed, texte: d + ' ' }).suite.map(x => x.t.split(' ').pop()));
   const la = apres('la'), le = apres('le');
   assert.ok(la.length > 12 && le.length > 12);
-  assert.ok(!la.some(t => le.includes(t)), 'propositions communes à « le » et « la »');
+  assert.deepEqual(la.filter(t => le.includes(t) && V.mot(t).cat !== 'adjectif'), [], 'propositions communes à « le » et « la »');
   assert.ok(!la.some(t => /(isme|oir)$/.test(t)), la.join(', '));
   assert.ok(!le.some(t => /(tion|esse|ité)$/.test(t)), le.join(', '));
   // Un thème oriente le vocabulaire ; un mot choisi revient dans les propositions, avec ses dérivés.
@@ -191,8 +192,10 @@ test('morphèmes : catalogue, part de mots inventés, familles choisies', () => 
   for (const m of P.MORPHEMES) assert.ok(m.id && m.nom && m.sens, JSON.stringify(m));
   for (const id of ['re', 'dé', 'esque', 'eur', 'age', 'ité', 'dim']) assert.ok(P.MORPHEMES.some(m => m.id === id), id);
   assert.equal(new Set(P.MORPHEMES.map(m => m.id)).size, P.MORPHEMES.length);
-  assert.equal(P.MORPHEMES.filter(m => m.savant === 'med').length, 11);
-  assert.equal(P.MORPHEMES.filter(m => m.savant === 'tech').length, 8);
+  // Les formants viennent des catalogues, chacun sous l'identifiant du sien ; les intensifs suivent ceux du socle.
+  for (const [c, n] of [['fr_FR', 13], ['med', 23], ['meca', 10], ['techno', 12]]) assert.equal(P.MORPHEMES.filter(m => m.savant === c).length, n, c);
+  for (const id of ['maxi', 'mini', 'archi', 'super']) assert.ok(P.MORPHEMES.some(m => m.id === id && !m.savant), id);
+  for (const id of ['hyper', 'hypo', 'ophilie', 'ophobie', 'oscope', 'oscopie', 'ographe', 'ographie']) assert.ok(P.MORPHEMES.some(m => m.id === id && m.savant), id);
   assert.ok(P.MORPHEMES.filter(m => !m.savant).length >= 25);
   for (const v of ['fr', 'qc']) {
     const o = { ...large, forme: 'libre', theme: 'M', v, seed: 1 };

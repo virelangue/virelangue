@@ -160,11 +160,13 @@ test('formule : les listes offertes à la page', () => {
   assert.deepEqual(F.verbes, ['être', 'avoir']);
   assert.deepEqual(F.temps, ['futur', 'présent', 'imparfait', 'passé simple', 'passé composé', 'conditionnel']);
   assert.ok(F.prefixes.includes('dé') && F.prefixes.includes('') && F.liens.includes('de') && F.liens.includes(''));
-  for (const d of ['med', 'tech']) {
+  // Une liste de tournures par catalogue qui en a.
+  assert.deepEqual(Object.keys(F.tournures), ['med', 'meca', 'techno']);
+  for (const d of ['med', 'meca', 'techno']) {
     assert.ok(F.tournures[d].length >= 100, d);
     assert.equal(new Set(F.tournures[d]).size, F.tournures[d].length, 'doublon ' + d);
   }
-  assert.ok(F.tournures.med.includes('sclérose en plaques') && F.tournures.tech.includes('clé à molette'));
+  assert.ok(F.tournures.med.includes('sclérose en plaques') && F.tournures.meca.includes('clé à molette') && F.tournures.techno.includes('disque dur'));
 });
 
 test('formule : « Quand te déensclérosenplaqueras-tu ? »', () => {
@@ -181,7 +183,11 @@ test('formule : « Quand te déensclérosenplaqueras-tu ? »', () => {
   assert.equal(para({ base: 'tournure', tournure: 'sclérose en plaques', pre: '', en: false }).mot.t, 'sclérosenplaquer');
   // La casse, la ponctuation et les espaces en trop ne comptent pas ; une tournure vide en tire une de la liste.
   assert.equal(para({ base: 'tournure', tournure: '  Sclérose en  plaques ! ' }).mot.t, 'déensclérosenplaquer');
-  assert.ok(V.FORMULE.tournures.tech.includes(para({ base: 'tournure', domaine: 'tech', tournure: ' ' }).termes.tournure));
+  assert.ok(V.FORMULE.tournures.techno.includes(para({ base: 'tournure', domaine: 'techno', tournure: ' ' }).termes.tournure));
+  // « tech », le domaine de la 1.8, vaut le catalogue de mécanique.
+  const vieux = para({ base: 'tournure', domaine: 'tech', tournure: ' ' });
+  assert.equal(vieux.termes.domaine, 'meca');
+  assert.ok(V.FORMULE.tournures.meca.includes(vieux.termes.tournure));
 });
 
 test('formule : chaque pronom accorde les trois phrases, je et tu, nous et vous s\'échangent', () => {
@@ -288,7 +294,8 @@ test('formule : le tirage dans un champ de sens', () => {
 
 test('formants savants : -ite, -ectomie, cardio-, -omètre, hydro- soudés aux noms', () => {
   const sav = Object.values(V.M.SAVANTS).flat();
-  assert.equal(sav.length, 19);
+  assert.equal(sav.length, 54);
+  assert.deepEqual(Object.keys(V.M.SAVANTS), ['fr_FR', 'med', 'meca', 'techno']);
   for (const m of sav) assert.ok(m.id && m.nom && m.sens && /^-|-$/.test(m.nom), JSON.stringify(m));
   const d = (w, o) => V.M.derive(w, o).map(x => x.t);
   const rot = { cat: 'n', genre: 'f' }, pis = { cat: 'n', genre: 'm' };
@@ -300,12 +307,17 @@ test('formants savants : -ite, -ectomie, cardio-, -omètre, hydro- soudés aux n
   const tech = d('piston', { ...pis, savant: 'tech' });
   for (const w of ['pistonnomètre', 'pistonnographe', 'électropiston', 'hydropiston', 'thermopiston', 'turbopiston', 'micropiston', 'télépiston']) assert.ok(tech.includes(w), w);
   assert.ok(!tech.some(t => /ite$|^cardio/.test(t)));
+  // « tech », de la 1.8, réunit mécanique et techno ; chaque catalogue se demande aussi seul.
+  const meca = d('piston', { ...pis, savant: 'meca' });
+  assert.ok(meca.includes('électropiston') && meca.includes('pistonnomètre') && !meca.includes('micropiston') && !meca.includes('pistonnographe'));
+  assert.deepEqual(d('piston', { ...pis, savant: ['meca', 'techno'] }), tech);
   const tous = d('avion', { ...pis, savant: true });
   // Un préfixe en -o s'élide devant une voyelle.
   for (const w of ['hydravion', 'électravion', 'téléavion', 'avionnectomie', 'avionnomètre']) assert.ok(tous.includes(w), w);
   // Noms seulement ; un mot qui porte déjà le suffixe ne le reprend pas.
   assert.deepEqual(d('plaquer', { cat: 'v', savant: true }), d('plaquer', { cat: 'v' }));
-  assert.deepEqual(d('grand', { cat: 'adj', savant: true }), d('grand', { cat: 'adj' }));
+  // Un adjectif ne prend que les intensifs, à la demande.
+  assert.deepEqual(d('grand', { cat: 'adj', savant: true }).filter(t => !d('grand', { cat: 'adj' }).includes(t)), ['hypergrand', 'hypogrand', 'ultragrand', 'mégagrand']);
   assert.ok(!d('otite', { ...rot, savant: 'med' }).some(t => /iteite$|itite$/.test(t)));
   // Lus par les règles, comme tout mot inventé.
   for (const [w, p] of [['rotulite', 'ʁɔtylit'], ['rotulectomie', 'ʁɔtylɛktɔmi'], ['cardiorotule', 'kaʁdjɔʁɔtyl'], ['hydropiston', 'idʁɔpistɔ̃'], ['pistonnomètre', 'pistɔnɔmɛtʁ'], ['hydravion', 'idʁavjɔ̃'], ['baleinectomie', 'balɛnɛktɔmi']]) assert.equal(V.ipa(w), p, w);
@@ -330,7 +342,7 @@ test('lexique : « gaz » se lit /gaz/, les mots en -z prononcé aussi', () => {
   for (const [w, p] of [['fez', 'fɛz'], ['merguez', 'mɛʁgɛz'], ['quiz', 'kwiz'], ['nez', 'ne'], ['riz', 'ʁi'], ['chez', 'ʃe']]) assert.equal(V.ipa(w), p, w);
   assert.ok(V.mot('gaz').connu);
   assert.equal(V.mot('gaz').genre, 'm');
-  for (const t of ['turbine à gaz', 'bec de gaz', "gaz d'échappement", 'masque à gaz']) assert.ok(V.FORMULE.tournures.tech.includes(t), t);
+  for (const t of ['turbine à gaz', 'bec de gaz', "gaz d'échappement", 'masque à gaz']) assert.ok(V.FORMULE.tournures.meca.includes(t), t);
   assert.equal(para({ base: 'tournure', domaine: 'tech', tournure: 'masque à gaz' }).mot.t, 'déemmasquàgazer');
 });
 
@@ -351,9 +363,9 @@ test('formule : adjectifs, nom, lien, complément et verbe de la première phras
   assert.equal(para({ base: 'tournure', tournure: 'arc-en-ciel' }).mot.t, 'déenarcencieller');
 });
 
-for (const v of ['fr', 'qc']) test(`${v} : chaque tournure médicale ou technique donne un verbe et trois phrases`, () => {
+for (const v of ['fr', 'qc']) test(`${v} : chaque tournure des catalogues donne un verbe et trois phrases`, () => {
   const inv = inventory(v), bad = [];
-  for (const d of ['med', 'tech']) for (const tournure of V.FORMULE.tournures[d]) {
+  for (const d of Object.keys(V.FORMULE.tournures)) for (const tournure of V.FORMULE.tournures[d]) {
     const r = para({ base: 'tournure', tournure }, { v });
     if (!r) { bad.push('sans verbe : ' + tournure); continue; }
     if (r.termes.domaine !== d || r.termes.tournure !== tournure) bad.push('domaine ou texte : ' + tournure);
@@ -367,7 +379,7 @@ for (const v of ['fr', 'qc']) test(`${v} : chaque tournure médicale ou techniqu
 });
 
 test('formule : les sons visés choisissent la tournure tirée', () => {
-  const r = para({ base: 'tournure', domaine: 'tech' }, { groups: [['k', 'l']], seed: 2 });
+  const r = para({ base: 'tournure', domaine: 'meca' }, { groups: [['k', 'l']], seed: 2 });
   const ph = V.toks(r.mot.p);
   assert.ok(ph.filter(p => p === 'k' || p === 'l').length >= 3, r.termes.tournure);
   assert.deepEqual(dits(para({ base: 'tournure', domaine: 'tech' }, { groups: [['k', 'l']], seed: 2 })), dits(r));
