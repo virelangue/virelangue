@@ -41,12 +41,15 @@ const within = (promise, ms, label) => {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function launch(bin, log) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-chrome-'));
-  const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'];
-  if (process.getuid && process.getuid() === 0) args.unshift('--no-sandbox');
-  const proc = spawn(bin, args, { stdio: 'ignore' });
-  let ws = null;
+  let dir, proc, ws = null;
+  const start = () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-chrome-'));
+    const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+      '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'];
+    if (process.getuid && process.getuid() === 0) args.unshift('--no-sandbox');
+    proc = spawn(bin, args, { stdio: 'ignore' });
+  };
+  start();
   // Chrome écrit encore dans son profil pendant qu'il s'arrête : attendre sa fin, puis réessayer le ménage.
   // Un dossier temporaire resté là ne doit ni masquer le résultat du scénario ni laisser le serveur ouvert.
   const close = async () => {
@@ -60,14 +63,24 @@ async function launch(bin, log) {
     catch (e) { log(`profil temporaire non supprimé : ${e.code || e.message}`); }
   };
   try {
-    const portFile = path.join(dir, 'DevToolsActivePort');
-    for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) {
-      if (proc.exitCode !== null) throw new Error(`Chrome s'est arrêté (code ${proc.exitCode})`);
-      await sleep(100);
+    // Vu en CI : Chrome muet au démarrage, sans s'arrêter, alors que le même code passait à la relance du job.
+    // Passé 30 s, il est arrêté et relancé une fois sur un profil neuf. Le temps de démarrage est noté.
+    const t0 = Date.now();
+    let portFile;
+    for (let essai = 1; ; essai++) {
+      portFile = path.join(dir, 'DevToolsActivePort');
+      for (let i = 0; i < 300 && !fs.existsSync(portFile); i++) {
+        if (proc.exitCode !== null) throw new Error(`Chrome s'est arrêté (code ${proc.exitCode})`);
+        await sleep(100);
+      }
+      if (fs.existsSync(portFile)) break;
+      if (essai === 2) throw new Error('Chrome n’a pas ouvert son port DevTools en 30 s, relance comprise');
+      log('Chrome muet après 30 s : arrêt et relance');
+      await close();
+      start();
     }
-    if (!fs.existsSync(portFile)) throw new Error('Chrome n’a pas ouvert son port DevTools en 30 s');
     const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
-    log(`Chrome prêt sur le port ${port}`);
+    log(`Chrome prêt sur le port ${port} en ${Date.now() - t0} ms`);
     let page = null;
     for (let i = 0; i < 50 && !page; i++) {
       const list = await within(fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json()), 5000, 'liste des onglets');
