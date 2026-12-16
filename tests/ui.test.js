@@ -432,6 +432,10 @@ const scenarioLien = async d => {
   if (!location.hash.startsWith('#vir?pl=1&app=' + window.VL.VERSION + '&cat=0&') || /artic/.test(location.hash) || !/&enf=25&/.test(location.hash) || !$('#lu').value.endsWith(location.hash) || !/^\d+ caractères/.test($('#lln').textContent)) f.push('lien affiché : ' + $('#lu').value + ' ; ' + $('#lln').textContent);
   const L0 = P.lire(location.hash);
   if (L0.avis.length || P.MANIFESTE.some(m => !m.c && !(m.k in L0.etat))) f.push('le lien de la page ne se relit pas sans réserve : ' + L0.avis.map(a => a.msg).join(' | '));
+  // Rouvrir le même lien dans la page ne change aucun réglage : mêmes réserves, même adresse, pas de retour offert.
+  const h0 = location.hash; ouvre(d.lien);
+  if (!await until(() => location.hash === h0 && text() === d.phrase && shown('#avis'))) f.push('lien rouvert, adresse différente : ' + h0 + ' puis ' + location.hash);
+  if (shown('#avr') || document.querySelectorAll('#avl li').length !== 3) f.push('lien rouvert sans changement, mais retour offert ou réserves différentes : ' + avis());
   $('#avx').click();
   if (shown('#avis')) f.push('avis non fermé');
   // Favoris : gardé une fois, pas deux, et listé.
@@ -512,14 +516,21 @@ test('interface dans Chrome', { timeout: 170000 }, async t => {
       const phrase = V.gen({ ...g, seed: 4242 }).text, sig = P.empreinte(phrase);
       const lien = P.ecrire({ ...e, germe: 4242 }, { onglet: 'vir', sig }).replace(/app=[^&]+/, 'app=9.0.0').replace('&enf=25', '').replace('&theme=', '&theme=%C2%A7&artic=30');
       const para = V.parasynthetique({ groups: [['s', 'ʃ']], seed: 77, v: 'fr', termes: { base: 'mots', pronom: 'nous' } }), t = para.termes;
-      const d = { phrase, sig, paraMot: para.mot.t,
+      const d = { phrase, sig, lien, paraMot: para.mot.t,
         poeme: P.ecrire({ ...P.defauts(), forme: 'haiku', texte: 'Un vers du lien,\nun autre.' }, { onglet: 'poemes' }),
         para: P.ecrire({ ...P.defauts(), ppron: 'nous', pgerme: 77, tadjs: t.adjs, tnom: t.nom, tcomp: t.comp, tgenre: t.genre }, { onglet: 'parasynthetiques', sig: P.empreinte(para.mot.t + '\n' + para.phrases.map(x => x.t).join('\n')) }),
         lourd: P.ecrire({ ...P.defauts(), props: 400, orn: 5, germe: 9 }, { onglet: 'vir' }),
         faux: P.ecrire({ ...e, germe: 4243 }, { onglet: 'vir', sig: 'zzzzzzz' }).replace(/app=[^&]+/, 'app=0.9.0') };
-      const ouverte = new Promise(r => chrome.on(m => m.method === 'Page.loadEventFired' && r()));
-      await chrome.send('Runtime.evaluate', { expression: `localStorage.clear(); location.hash = ${JSON.stringify(lien)}; location.reload()` });
-      await within(ouverte, 20000, 'ouverture de la page sur un lien');
+      // La page quitte d'abord l'écran : sinon, entre le vidage et le rechargement, elle peut encore ouvrir le lien
+      // elle-même et regarder ses réglages, et l'ouverture ne se ferait plus « sans rien de gardé ».
+      const va = async (chemin, quoi) => {
+        const charge = new Promise(r => chrome.on(m => m.method === 'Page.loadEventFired' && r()));
+        await chrome.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${chemin}` });
+        await within(charge, 20000, quoi);
+      };
+      await va('engine.js', 'sortie de la page');
+      await chrome.send('Runtime.evaluate', { expression: 'localStorage.clear()' });
+      await va(lien, 'ouverture de la page sur un lien');
       const r3 = await chrome.send('Runtime.evaluate', { expression: `(${scenarioLien})(${JSON.stringify(d)})`, awaitPromise: true, returnByValue: true }, 60000);
       if (r3.exceptionDetails) assert.fail(r3.exceptionDetails.exception?.description || r3.exceptionDetails.text);
       assert.deepEqual(r3.result.value, []);
