@@ -641,8 +641,9 @@ for(const r of document.querySelectorAll('input[name=var]'))r.addEventListener('
 $('#pt').value=typeof st.pt==='string'?st.pt:'';poemeSets();
 $('#nch').textContent=V.sem.axes;$('#nlex').textContent=V.LEXN.fr;$('#nlexq').textContent=V.LEXN.qc;
 // Mots dérivés : le compte parcourt tout le lexique. Il avance par tranches de 12 ms pour ne pas figer la page et se garde par version.
-{const k='vl2.nd.'+V.VERSION;let n=null;try{n=localStorage.getItem(k)}catch(e){}
- if(n)$('#nder').textContent=n;else{$('#nder').textContent='des dizaines de milliers de';const pas=()=>{const c=V.compte('fr',12);if(!c.fini){setTimeout(pas,30);return}$('#nder').textContent=c.n;try{localStorage.setItem(k,c.n)}catch(e){}};setTimeout(pas,400)}}
+// Un aperçu de QA ne lit ni n'écrit ce compte : son moteur peut changer sans changer de version, et il partage le stockage de la page livrée.
+{const k='vl2.nd2.'+V.VERSION,qa=document.title.startsWith('[QA');let n=null;try{if(!qa)n=localStorage.getItem(k)}catch(e){}
+ if(n)$('#nder').textContent=n;else{$('#nder').textContent='des dizaines de milliers de';const pas=()=>{const c=V.compte('fr',12);if(!c.fini){setTimeout(pas,30);return}$('#nder').textContent=c.n;try{if(!qa)localStorage.setItem(k,c.n)}catch(e){}};setTimeout(pas,400)}}
 paintSets();syncCtl();paintTargets();go(location.hash.slice(1));fresh();word();
 }
 </script>

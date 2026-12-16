@@ -805,7 +805,7 @@ function derive(word, opt = {}) {
   add(cn, 'archi', 'renfort en archi-', 'archi' + w, gn);
   add(cn, 'super', 'renfort en super-', 'super' + w, gn);
   add(cn, 'mini', 'réduction en mini-', 'mini' + w, gn);
-  // Formants savants : rotule, rotulite, rotulectomie, cardiorotule ; piston, pistonomètre, hydropiston.
+  // Formants savants : rotule, rotulite, rotulectomie, cardiorotule ; piston, pistonnomètre, hydropiston.
   if (opt.savant && c === 'n') for (const d of opt.savant === true ? Object.keys(SAVS) : SAVS[opt.savant] ? [opt.savant] : []) {
     for (const [f, sens, gs, li] of SAVS[d]) {
       const r = li === 'e' ? be : bo, fin = f[0] === 'o' && /o$/.test(r) ? f.slice(1) : f;
