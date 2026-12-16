@@ -113,13 +113,13 @@ const scenario = async () => {
   before = text(); $('#go').click();
   if (!await until(() => text() !== before && text().length > 100)) f.push('pas de phrase longue en mode Québec');
   {
-    // Longueur et difficulté séparées : une puce de longueur ne touche ni la densité ni l'articulation, et inversement.
+    // Longueur et difficulté séparées : une puce de longueur ne touche ni la densité, ni l'articulation, ni la rigueur, et inversement.
     const puce = (id, n) => document.querySelectorAll(id + ' button')[n], val = id => $('#' + id).value;
     if (document.querySelectorAll('#lng button').length !== 5 || document.querySelectorAll('#lvl button').length !== 5) f.push('cinq puces de longueur et cinq de difficulté attendues');
     puce('#lng', 2).click();
     if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '8') f.push('puce Moyenne : ' + [val('props'), val('orn'), val('den')].join(' '));
     puce('#lvl', 3).click();
-    if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '9' || val('art') !== '80') f.push('puce Ridicule : ' + [val('props'), val('orn'), val('den'), val('art')].join(' '));
+    if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '9' || val('art') !== '80' || val('rig') !== '80') f.push('puce Ridicule : ' + [val('props'), val('orn'), val('den'), val('art'), val('rig')].join(' '));
     if (puce('#lng', 2).getAttribute('aria-pressed') !== 'true' || puce('#lvl', 3).getAttribute('aria-pressed') !== 'true' || puce('#lvl', 0).getAttribute('aria-pressed') !== 'false') f.push('puces de longueur ou de difficulté non marquées');
     if (!await until(() => /\d+ passages? serrés? sur \d+ syllabes?/.test($('#meta').textContent))) f.push('passages serrés absents : ' + $('#meta').textContent);
     // Articulation bornée de 0 à 100, écarts fins par défaut, sons voisins proposés sous le tableau.
@@ -129,18 +129,22 @@ const scenario = async () => {
     $('#ec-grands').click();
     if (!$('#ec-grands').checked) f.push('grands trajets non cochés');
     $('#ec-fins').click();
-    // Figures de diction : trois puces à bascule, les paronymes cochés au départ, et leurs comptes dans la mesure.
-    const fig = k => $('#fig button[data-k=' + k + ']'), coche = k => fig(k).getAttribute('aria-pressed') === 'true';
-    if (document.querySelectorAll('#fig button').length !== 3) f.push('trois figures de diction attendues');
+    // Rigueur et figures de diction : quatre réglages de 0 à 100 %. La rigueur suit la puce de difficulté ; les paronymes sont à 100 % au départ.
+    const regle = (id, v) => { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+    if (document.querySelectorAll('#fig input[type=number]').length !== 4) f.push('rigueur et trois figures attendues en pourcentages');
     else {
-      if (!coche('par') || coche('ama') || coche('voy')) f.push('figures au départ : les paronymes seuls attendus');
-      fig('ama').click(); fig('voy').click();
-      if (!coche('ama') || !coche('voy')) f.push('figure non cochée');
+      if (val('rig') !== '80') f.push('rigueur après la puce Ridicule : ' + val('rig'));
+      if (val('par') !== '100' || val('ama') !== '0' || val('voy') !== '0') f.push('figures au départ : les paronymes à 100 % seuls attendus');
+      regle('ama', 250); regle('voy', 60);
+      if (val('ama') !== '100' || val('voy') !== '60') f.push('figure non réglée ou non plafonnée : ' + val('ama') + ' ' + val('voy'));
       if (!await until(() => /\d+ paronymes? · \d+ amas, \d+ jonctions? · \d+ voyelles? tournantes?/.test($('#meta').textContent))) f.push('comptes des figures absents : ' + $('#meta').textContent);
-      fig('ama').click(); fig('voy').click(); fig('par').click();
-      if (coche('par') || coche('ama') || coche('voy')) f.push('figure non décochée');
-      if (!await until(() => /\d+ mots/.test($('#meta').textContent) && !/paronyme|amas|tournante/.test($('#meta').textContent))) f.push('figures décochées encore comptées : ' + $('#meta').textContent);
-      fig('par').click();
+      regle('ama', 0); regle('voy', 0); regle('par', 0);
+      if (!await until(() => /\d+ mots/.test($('#meta').textContent) && !/paronyme|amas|tournante/.test($('#meta').textContent))) f.push('figures à 0 % encore comptées : ' + $('#meta').textContent);
+      regle('par', 100); regle('rig', 100);
+      if (puce('#lvl', 3).getAttribute('aria-pressed') !== 'false') f.push('puce Ridicule encore marquée à 100 % de rigueur');
+      if (!await until(() => /\d+ mots? pleins? sur \d+ tien(t|nent) un groupe/.test($('#meta').textContent))) f.push('tenue des groupes absente : ' + $('#meta').textContent);
+      if (!/Tenue garantie à 100 % de rigueur : (\/.+\/|\d+ groupes?) (présent|ensemble|voisins|soudés)/.test($('#exg').textContent)) f.push('niveau garanti absent : ' + $('#exg').textContent);
+      regle('rig', 80);
     }
     $('#none').click();
     if (!$('#voisb').hidden) f.push('sons voisins affichés sans son ciblé');
@@ -150,7 +154,7 @@ const scenario = async () => {
     else { $('#vois button').click(); if (cibles() !== nc + 1) f.push('son voisin non ajouté à la cible : ' + cibles()); }
     $('#none').click(); $('#all').click();
     // La suite du scénario repart des réglages d'avant ce bloc, sur une phrase affichée.
-    for (const [id, v] of [['props', 3], ['orn', 4], ['den', 8], ['art', 30]]) { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }
+    for (const [id, v] of [['props', 3], ['orn', 4], ['den', 8], ['art', 30], ['rig', 30]]) { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }
     if (!await until(() => /\d+ mots/.test($('#meta').textContent))) f.push('pas de phrase après les réglages de difficulté : ' + $('#meta').textContent);
   }
   if (!/\d+ mots/.test($('#meta').textContent)) f.push('compte de mots absent : ' + $('#meta').textContent);

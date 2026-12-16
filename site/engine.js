@@ -3552,7 +3552,7 @@ function articule(A,t){
 function mesure(tokens,{groups=[],v='fr',ecarts='fins'}={}){
   const G=groups.map(g=>g.map(N)).filter(g=>g.length),q=v==='qc'?'qc':'fr',I=new Set([...INV[q].c,...INV[q].v].map(x=>x[0]));
   const A=jeu(G,new Set(G.flat()),I,ecarts==='grands'),m=articule(A,tokens),f=figures(A,tokens);
-  return {art:m.ns?m.a/m.ns:0,syl:m.ns,alt:m.alt,par:f.par,jon:f.jon,ama:f.ama,voy:f.voy}}
+  return {art:m.ns?m.a/m.ns:0,syl:m.ns,alt:m.alt,par:f.par,jon:f.jon,ama:f.ama,voy:f.voy,...tenuePhrase(groupesTenus(G,q),tokens)}}
 // ===== Figures de diction (réglages paronymes, amas, voyelles) =====
 // Paronymes : deux mots à un son près (« souchet » et « sachet », « cru » et « cri »). 0,7 pour un son remplacé, plus
 // selon le risque de confusion entre les deux sons ; 0,6 pour un son ajouté ou retiré. Rien en deçà de trois sons,
@@ -3661,9 +3661,49 @@ function figures(A,t){
       W.unshift(ph);if(W.length>3)W.pop()}
     for(const p of ph)buf.push(p)}
   vide();return {par,jon,ama,voy,vp,vm,vo,ns}}
+// ===== Tenue des groupes choisis (réglage rigueur) =====
+// Chaque jeu de sons choisi est un groupe à tenir. Niveau de tenue d'un mot pour un groupe : 0 aucun de ses sons ;
+// 1 présent (un de ses sons) ; 2 ensemble (deux sons distincts du groupe dans le mot) ; 3 voisins (deux sons distincts
+// séparés d'un son au plus : « sachet » pour s et ʃ) ; 4 soudés (deux sons distincts qui se suivent, dans l'ordre où le
+// groupe les nomme : « tr » pour t et ʁ, pas « rt »). Un groupe d'un seul son ne dépasse pas 1.
+const TENUES=['aucun','présent','ensemble','voisins','soudés'],MINL=6;
+// ix : rang de chaque son dans le groupe.
+function niveau(ix,ph){
+  let nv=0,pi=-9,pr=-1;
+  for(let i=0;i<ph.length;i++){const r=ix.get(ph[i]);if(r===undefined)continue;
+    if(pr>=0&&pr!==r){const d=i-pi;if(d===1&&pr<r)return 4;nv=d<=2?3:nv<2?2:nv}
+    else if(!nv)nv=1;
+    pi=i;pr=r}
+  return nv}
+// Niveau qu'une liste peut tenir : le plus haut que MINL mots au moins atteignent ; à défaut, 1 si un mot porte un son
+// du groupe, sinon 0.
+function tenable(ix,arr,ph){const c=[0,0,0,0,0];for(const e of arr){const n=niveau(ix,ph(e));for(let l=1;l<=n;l++)c[l]++}for(let l=4;l>1;l--)if(c[l]>=MINL)return l;return c[1]?1:0}
+// Plancher d'un groupe dans une variante : le niveau que tiennent à la fois les noms, les verbes et les adjectifs
+// postposés, aux deux genres. C'est ce que la rigueur garantit à 100 % pour chaque nom, adjectif, verbe et adverbe.
+const PLANCHER={};
+function plancher(v,g){
+  const k=v+'|'+g.join(' ');let r=PLANCHER[k];
+  if(r===undefined){const L=LX[v],q=v==='qc',ix=new Map(g.map((p,i)=>[p,i])),ph=e=>q?e.phq:e.ph;
+    r=PLANCHER[k]=Math.min(tenable(ix,L.NM,ph),tenable(ix,L.NF,ph),tenable(ix,L.VT,ph),tenable(ix,L.VI,ph),tenable(ix,L.ADJN,a=>ph(a.m)),tenable(ix,L.ADJN,a=>ph(a.f)))}
+  return r}
+// Groupes à tenir d'une génération : rang des sons et plancher de chacun (30 au plus, pour tenir dans un masque).
+const groupesTenus=(G,v)=>G.slice(0,30).map(g=>({ix:new Map(g.map((p,i)=>[p,i])),fl:plancher(v,g)}));
+// Masque des groupes qu'un mot tient au niveau demandé (rq, un niveau par groupe ; 0 : groupe hors de portée).
+const tenu=(TG,rq,ph)=>{let m=0;for(let i=0;i<TG.length;i++)if(rq[i]&&niveau(TG[i].ix,ph)>=rq[i])m|=1<<i;return m};
+// Tenue d'une phrase : mots pleins (noms, adjectifs, verbes, adverbes), ceux qui tiennent un groupe à son plancher (ten),
+// meilleur niveau de chaque mot plein (niv, de 0 à 4), groupes tenus au moins une fois (grp) sur ceux qui peuvent l'être (grps).
+function tenuePhrase(TG,t){
+  let pl=0,ten=0,cm=0,grp=0,grps=0;const niv=[0,0,0,0,0];
+  for(const k of t){if(!k.plein&&!k.verbe)continue;pl++;let m=0,b=0;
+    for(let i=0;i<TG.length;i++){const n=niveau(TG[i].ix,k.ph);if(n>b)b=n;if(TG[i].fl&&n>=TG[i].fl)m|=1<<i}
+    niv[b]++;if(m){ten++;cm|=m}}
+  for(let i=0;i<TG.length;i++)if(TG[i].fl){grps++;if(cm>>i&1)grp++}
+  return {pl,ten,niv,grp,grps}}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const tk=(x,e,sT=' ',sP=' ')=>{const p=x.q?(e.pq||QC(e.p,e.t)):e.p,ph=toks(p);const k={t:e.t,p,ph,v0:e.v0!==undefined?e.v0:ELI.has(toks(e.p)[0]),sT,sP};if(e.d)k.d=e.d;return k};
 const P=(x,e)=>x.q?e.phq:e.ph;
+// Mot plein (nom, adjectif, adverbe, gérondif) : marqué pour le compte de la tenue. Les verbes portent déjà « verbe ».
+const tkp=(x,e)=>{const k=tk(x,e);k.plein=1;return k};
 // Contexte de sens d'une phrase en cours : x.a additionne les formes creuses du thème et des mots déjà tirés ;
 // x.g en est le vecteur diffusé et normalisé, recalculé seulement quand x.a a changé.
 function cosX(x,sv){
@@ -3682,7 +3722,10 @@ const lph=(x,ph,pf)=>{let c=0;const m=new Set;for(const p of ph)if(x.T.has(p)){c
   // Figures de diction : les amas du mot et ses voyelles tournantes.
   if(A.fig&&(A.fm||A.fo)){if(!pf)pf=profil(A,ph);v+=A.fm*AMAS_MOT*pf.am+A.fo*TOURNE*pf.vo}
   return v};
-const tire=(x,arr,ls,mx)=>{const n=arr.length;let tot=0;for(let i=0;i<n;i++)tot+=ls[i]=Math.exp(ls[i]-mx);let r=x.R()*tot;for(let i=0;i<n;i++){r-=ls[i];if(r<=0)return arr[i]}return arr[n-1]};
+const tireI=(x,n,ls,mx)=>{let tot=0;for(let i=0;i<n;i++)tot+=ls[i]=Math.exp(ls[i]-mx);let r=x.R()*tot;for(let i=0;i<n;i++){r-=ls[i];if(r<=0)return i}return n-1};
+const tire=(x,arr,ls,mx)=>arr[tireI(x,arr.length,ls,mx)];
+// Nouveau tirage sur des poids déjà passés à l'exponentielle (après tireI), les mots écartés ayant un poids nul ; -1 s'il n'en reste pas.
+const retire=(x,n,ls)=>{let tot=0,d=-1;for(let i=0;i<n;i++)tot+=ls[i];if(!(tot>0))return -1;let r=x.R()*tot;for(let i=0;i<n;i++){if(!ls[i])continue;d=i;r-=ls[i];if(r<=0)return i}return d};
 // Petites listes (déterminants, prépositions, mots de liaison) : la clé de répétition est une chaîne.
 // L, R : avec le réglage art, contexte à gauche (par défaut : ce qui est déjà posé) et profil du mot de droite s'il est connu.
 function pick(x,arr,ph,key,L,R){
@@ -3699,25 +3742,63 @@ const FAM=2.5;
 // L, R : comme pour pick. Les profils des mots sont calculés une fois par liste et par génération, comme les poids.
 const REPRISE=2,FAMILLE=.6,TETE=4;
 // m-ième plus grande valeur d'un tableau de poids.
+// Rigueur (x.rg, de 0 à 1) : cette part des mots pleins est tirée parmi les seuls mots qui tiennent un groupe choisi.
+// Le tour strict est réparti régulièrement (x.acc) : à 50 %, un mot plein sur deux ; à 100 %, tous. Le niveau demandé à
+// une liste est le plus haut qu'elle peut tenir (tenable), jamais sous le plancher du groupe ; pour une liste de mots
+// inventés, c'est celui de la liste de racines (base), et on revient aux racines si aucun mot inventé ne tient.
+// tenues : pour chaque mot d'une liste, masque des groupes tenus au niveau de la liste (m, nh mots) et au plancher (f, nf mots).
+// COUV : prime, dans un tour strict, au mot qui tient un groupe que la phrase ne tient pas encore.
+const COUV=2;
+function tenues(x,arr,sel,base){
+  let c=x.pw.get(arr);if(!c)x.pw.set(arr,c={});const k=(sel||'e')+'t';let t=c[k];if(t)return t;
+  const TG=x.TG,ph=sel?a=>P(x,a[sel]):a=>P(x,a);let cb=x.pw.get(base);if(!cb)x.pw.set(base,cb={});
+  const kr=(sel||'e')+'r',rq=cb[kr]||(cb[kr]=TG.map(g=>g.fl?Math.max(g.fl,tenable(g.ix,base,ph)):0));
+  const n=arr.length,m=new Int32Array(n),f=new Int32Array(n);let nh=0,nf=0;
+  for(let i=0;i<n;i++){const p=ph(arr[i]);if(f[i]=tenu(TG,x.FL,p)){nf++;if(m[i]=tenu(TG,rq,p))nh++}}
+  return c[k]={m,nh,f,nf}}
+// Un mot (une forme fléchie) tient-il un groupe à son plancher ?
+const tient=(x,e)=>tenu(x.TG,x.FL,P(x,e))!==0;
+// À 100 % de rigueur, un mot facultatif (adjectif antéposé, adverbe) est laissé de côté si sa liste n'a aucun mot qui tienne.
+const tenant=(x,arr,sel)=>x.rg<1||tenues(x,arr,sel,arr).nf>0;
 const rang=(ls,n,m)=>{const t=new Float64Array(m).fill(-Infinity);for(let i=0;i<n;i++){const v=ls[i];if(v>t[0]){let j=0;while(j+1<m&&t[j+1]<v){t[j]=t[j+1];j++}t[j]=v}}return t[0]};
-function mots(x,arr,sel,L,R){
-  const n=arr.length,ls=new Float64Array(n),s=x.s,ka=x.ka,kc=x.kc,A=x.A,pen=3+x.k*1.5+ka*REPRISE,id=x.id;let mx=-Infinity;
+// base : liste de racines dont arr dérive (mots inventés). ok : dans un tour strict, test de la forme qui sera posée
+// (pluriel, verbe conjugué) ; un mot qui le manque est retiré du tirage, et la réponse est gardée pour la génération
+// (ok.k : clé du test ; 1 tient, 2 non). Si aucun mot ne passe, le tirage se fait sans le test.
+// x.ls : le dernier mot vient-il d'un tour strict ?
+function mots(x,arr,sel,L,R,base,ok){
+  // st : tour strict. lv : 2, les mots au niveau de la liste ; 1, à défaut, ceux au plancher du groupe.
+  let st=0,tn=null,lv=2;
+  if(x.rg){x.ls=0;tn=tenues(x,arr,sel,base||arr);x.acc+=x.rg;
+    if(x.acc>=1){if(!tn.nh&&base&&base!==arr){const tb=tenues(x,base,sel,base);if(tb.nh){arr=base;tn=tb}}
+      if(tn.nf){st=1;x.acc-=1;if(!tn.nh)lv=1}else x.acc=1}}
+  const n=arr.length,ls=new Float64Array(n),s=x.s,ka=x.ka,kc=x.kc,A=x.A,pen=3+x.k*1.5+ka*REPRISE,id=x.id;let mx,ia=0;
   let c=x.pw.get(arr);if(!c)x.pw.set(arr,c={});let b=c[sel||'e'],pf=null;
   if(kc){pf=c[(sel||'e')+'p']||(c[(sel||'e')+'p']=arr.map(a=>profil(A,P(x,sel?a[sel]:a))));if(L===undefined)L=gauche(x)}
   if(!b){b=c[sel||'e']=new Float64Array(n);for(let i=0;i<n;i++)b[i]=lph(x,P(x,sel?arr[i][sel]:arr[i]),pf&&pf[i]);
     if(A.fp){const nv=nbParo(arr,(sel||'e')+(x.q?'q':'f'),pf.map(p=>p.ph));for(let i=0;i<n;i++)if(nv[i])b[i]+=A.fp*VOISIN*Math.min(1,nv[i]/2)*part(A,pf[i])}}
-  if(s&&x.gd)cosX(x,[]);const g=x.g;
-  for(let i=0;i<n;i++){
-    const a=arr[i],e=sel?a[sel]:a,sv=a.sv;let v=b[i];
-    if(kc&&(L||R)){if(ka)v+=ka*lie(A,L,pf[i],R);if(A.fig)v+=figure(A,L,pf[i],R,x.pp)}
-    if(s&&sv){let t=0;for(let j=0;j<sv.length;j+=2)t+=sv[j+1]*g[sv[j]];v+=s*t}
-    if(e.ui===id)v-=e.uc*pen;
-    const o=e.ro||(sel?a.m:e);if(o.ri===id)v-=o.rc*(FAM+ka*FAMILLE);
-    ls[i]=v;if(v>mx)mx=v}
-  // Palier : avec le réglage art ou une figure, les mots de tête sont mis à égalité (jusqu'à 1 + TETE mots à 100 % d'articulation, une figure comptant moitié), pour
-  // que le même mot ne gagne pas à chaque germe (« pickpocket » sur /p t k/).
-  if(kc){const m=1+Math.round(TETE*x.pal);if(m>1&&n>m){const cap=rang(ls,n,m);if(cap>-Infinity){for(let i=0;i<n;i++)if(ls[i]>cap)ls[i]=cap;mx=cap}}}
-  const a=tire(x,arr,ls,mx),e=sel?a[sel]:a,o=e.ro||(sel?a.m:e);
+  if(s&&x.gd)cosX(x,[]);const g=x.g,oc=st&&ok?c[(sel||'e')+ok.k]||(c[(sel||'e')+ok.k]=new Int8Array(n)):null;
+  // Hors tour strict, la boucle ne passe qu'une fois. Dans un tour strict, si aucun mot ne reste (aucun au niveau de
+  // la liste ne passe le test ok), elle repart au plancher, puis sans contrainte.
+  for(;;){
+    mx=-Infinity;const tm=st?(lv===2?tn.m:tn.f):null;
+    for(let i=0;i<n;i++){
+      const a=arr[i],e=sel?a[sel]:a,sv=a.sv;let v=b[i];
+      if(tm){const m=tm[i];if(!m||oc&&oc[i]===2){ls[i]=-Infinity;continue}if(m&~x.cm)v+=COUV}
+      if(kc&&(L||R)){if(ka)v+=ka*lie(A,L,pf[i],R);if(A.fig)v+=figure(A,L,pf[i],R,x.pp)}
+      if(s&&sv){let t=0;for(let j=0;j<sv.length;j+=2)t+=sv[j+1]*g[sv[j]];v+=s*t}
+      if(e.ui===id)v-=e.uc*pen;
+      const o=e.ro||(sel?a.m:e);if(o.ri===id)v-=o.rc*(FAM+ka*FAMILLE);
+      ls[i]=v;if(v>mx)mx=v}
+    if(st&&mx===-Infinity){if(lv===2)lv=1;else st=0;continue}
+    // Palier : avec le réglage art ou une figure, les mots de tête sont mis à égalité (jusqu'à 1 + TETE mots à 100 % d'articulation, une figure comptant moitié), pour
+    // que le même mot ne gagne pas à chaque germe (« pickpocket » sur /p t k/).
+    if(kc){const m=1+Math.round(TETE*x.pal);if(m>1&&n>m){const cap=rang(ls,n,m);if(cap>-Infinity){for(let i=0;i<n;i++)if(ls[i]>cap)ls[i]=cap;mx=cap}}}
+    ia=tireI(x,n,ls,mx);
+    if(st&&oc){let j=ia;for(;;){if(!oc[j])oc[j]=ok(arr[j])?1:2;if(oc[j]===1)break;ls[j]=0;j=retire(x,n,ls);if(j<0)break}
+      if(j<0){if(lv===2)lv=1;else st=0;continue}ia=j}
+    break}
+  if(tn){x.cm|=tn.f[ia];x.ls=st}
+  const a=arr[ia],e=sel?a[sel]:a,o=e.ro||(sel?a.m:e);
   if(A.fp)note(x,P(x,e),L,R);
   if(e.ui===id)e.uc++;else{e.ui=id;e.uc=1}
   if(o.ri===id)o.rc++;else{o.ri=id;o.rc=1}
@@ -3817,8 +3898,13 @@ const forme=(x,e,o,cut)=>{const vx=VX.get(e.inf),ip=N(cut?o.p.replace(/^(?:il|ɛ
 function vform(x,e,pl,g){
   let r=x.R(),tm='présent';for(const[t,w]of TEMPS){if(r<w){tm=t;break}r-=w}
   const c=conj(e,g),form=t=>{const f=c&&c.modes[0].temps.find(r=>r.temps===t),o=f&&f.formes[pl?5:2];return o?forme(x,e,o,1):null};
-  return form(tm)||form('présent')||e;
+  let f=form(tm)||form('présent')||e;
+  // Tour strict : si la forme tirée défait le groupe (« mettre » tient « tr », « met » non), un autre temps qui le tient.
+  if(x.ls&&!tient(x,f))for(const [t] of TEMPS){const h=form(t);if(h&&tient(x,h)){f=h;break}}
+  return f;
 }
+// Dans un tour strict, un verbe n'est gardé que si l'une de ses formes à poser tient un groupe.
+const vtient=(x,pl,g)=>Object.assign(e=>{const c=conj(e,g);let n=0;for(const [t] of TEMPS){const f=c&&c.modes[0].temps.find(r=>r.temps===t),o=f&&f.formes[pl?5:2],k=o?forme(x,e,o,1):null;if(k){n++;if(tient(x,k))return true}}return !n&&tient(x,e)},{k:'v'+(pl?1:0)+g});
 // Participe présent (« chantant »), pour le gérondif.
 function ppres(x,e,g){const c=conj(e,g),m=c&&c.modes.find(m=>m.mode==='Participe'),f=m&&m.temps.find(r=>r.temps==='présent'),o=f&&f.formes[0];return o?forme(x,e,o,0):null}
 // Tirage dans les mots inventés (dérivés) avec la probabilité x.inv, sinon dans les racines. Un échantillon de racines,
@@ -3850,26 +3936,28 @@ const CMP=list('plus=ply,moins=mwɛ̃,aussi=osi'),INT=list('très=tʁɛ,trop=tʁ
 const PINF=[E('pour','puʁ'),Object.assign(E('sans','sɑ̃'),{lz:'z'}),...list('avant de=avɑ̃ də,afin de=afɛ̃ də,à force de=a fɔʁs də').map(e=>Object.assign(e,{de:1}))];
 const SUB=[dt('quand','kɑ̃','quand','kɑ̃t','t'),dt('lorsque','lɔʁskə',"lorsqu'",'lɔʁsk'),dt('dès que','dɛ kə',"dès qu'",'dɛ k'),dt('tandis que','tɑ̃di kə',"tandis qu'",'tɑ̃di k'),dt('pendant que','pɑ̃dɑ̃ kə',"pendant qu'",'pɑ̃dɑ̃ k'),dt('parce que','paʁs kə',"parce qu'",'paʁs k'),dt('puisque','pɥiskə',"puisqu'",'pɥisk')];
 const mot1=(x,L,G,D)=>{const e=pick(x,L,e=>P(x,e),e=>'p'+e.t,G,D);use(x,'p'+e.t);return e};
-const verbe=(x,tr)=>{const K=tr?'VT':'VI';return mots(x,pool(x,K,x.L[K]))};
+const verbe=(x,tr,pl,g)=>{const K=tr?'VT':'VI';return mots(x,pool(x,K,x.L[K]),'',undefined,undefined,x.L[K],x.rg&&g?vtient(x,pl,g):undefined)};
 // Groupe nominal. nu : sans complément (ni « de + nom », ni relative), pour borner la longueur.
 function NP(x,dep=0,nu=0){
   // Avec le réglage art : le nom est tiré d'après ce qui précède le groupe (L0), l'adjectif antéposé et le déterminant
   // d'après ce même contexte et le mot qui les suit, les adjectifs postposés d'après le mot qui les précède (Lp).
   const o=x.o,L=x.L,g=x.R()<.5?'m':'f',K=g==='m'?'NM':'NF',ka=x.kc,A=x.A,L0=ka?gauche(x):null;
-  let n=mots(x,pool(x,K,L[K]),'',L0);
-  const pl=x.R()<.25&&!/[\s'-]/.test(n.t);if(pl)n=plu(n);
+  let n=mots(x,pool(x,K,L[K]),'',L0,undefined,L[K]);const sn=x.ls;
+  // Tour strict : pas de pluriel s'il défait le groupe (« journal », « journaux »).
+  let pl=x.R()<.25&&!/[\s'-]/.test(n.t);if(pl){const f=plu(n);if(sn&&!tient(x,f))pl=false;else n=f}
+  const okp=x.rg&&pl?Object.assign(a=>tient(x,plu(a[g])),{k:'o'}):undefined;
   const pn=ka?profil(A,P(x,n)):null;let pre=null,Lp=ka?apres(L0,pn):null;
-  if(!n.v0&&x.R()<Math.min(.5,.08+.1*o)){pre=mots(x,L.ADJP,g,L0,pn)}
+  if(!n.v0&&x.R()<Math.min(.5,.08+.1*o)&&(!x.rg||tenant(x,L.ADJP,g))){pre=mots(x,L.ADJP,g,L0,pn,undefined,okp)}
   const pa=.15+.2*o,posts=[];let na=Math.floor(pa)+(x.R()<pa%1?1:0),fort=null;
   // hors enfilade : un seul adjectif, parfois renforcé (« très sec »), au lieu de « sec, chaud et gris »
   if(na>1&&x.R()>=x.e){na=1;if(x.R()<.5){fort=mot1(x,INT,Lp);if(ka)Lp=apres(Lp,profil(A,P(x,fort)))}}
-  for(let i=0;i<na;i++){const a=mots(x,pool(x,'ADJ',L.ADJN),g,Lp);posts.push(pl?plu(a[g]):a[g]);if(ka)Lp=apres(Lp,profil(A,P(x,a[g])))}
+  for(let i=0;i<na;i++){const a=mots(x,pool(x,'ADJ',L.ADJN),g,Lp,undefined,L.ADJN,okp);posts.push(pl?plu(a[g]):a[g]);if(ka)Lp=apres(Lp,profil(A,P(x,a[g])))}
   const first=pre?(pl?plu(pre[g]):pre[g]):n;
   const d=pick(x,pl?DET.p:DET[g],dd=>dform(x,dd,first).ph,dd=>'#'+dd.t,L0,ka?(pre?profil(A,P(x,first)):pn):null);use(x,'#'+d.t);
   const out=[dform(x,d,first)];
-  if(pre)out.push(tk(x,first));
-  out.push(tk(x,n));
-  posts.forEach((a,i)=>{if(i>0)out.push(i===posts.length-1?tk(x,CJ.et):COMMA());else if(fort)out.push(tk(x,fort));out.push(tk(x,a))});
+  if(pre)out.push(tkp(x,first));
+  out.push(tkp(x,n));
+  posts.forEach((a,i)=>{if(i>0)out.push(i===posts.length-1?tk(x,CJ.et):COMMA());else if(fort)out.push(tk(x,fort));out.push(tkp(x,a))});
   if(!nu&&o>0&&x.R()<o/(o+2+dep)){
     x.pile.push(out);let ad;
     if(x.R()<x.e){x.pile.push([tk(x,DE)]);ad=joinPrep(x,DE,NP(x,dep+1));x.pile.pop()}else ad=suite(x,g,pl,dep);
@@ -3880,8 +3968,8 @@ function NP(x,dep=0,nu=0){
 function suite(x,g,pl,dep){
   // x.pile : chaque mot posé y entre aussitôt, pour que le mot suivant soit tiré d'après lui (réglage art).
   const r=x.R(),out=[];x.pile.push(out);
-  if(r<.5){out.push(tk(x,QUI));const tr=dep<1&&x.R()<.5,v=verbe(x,tr);out.push({...tk(x,vform(x,v,pl,g)),verbe:1,pl});if(tr)out.push(...NP(x,dep+1,1))}
-  else if(r<.8){const c=mot1(x,CMP);out.push(tk(x,c));const a=mots(x,pool(x,'ADJ',x.L.ADJN),g);out.push(tk(x,pl?plu(a[g]):a[g]),tk(x,QUE));const np=NP(x,dep+1,1);out[2]=dform(x,QUE,np[0]);out.push(...np)}
+  if(r<.5){out.push(tk(x,QUI));const tr=dep<1&&x.R()<.5,v=verbe(x,tr,pl,g);out.push({...tk(x,vform(x,v,pl,g)),verbe:1,pl});if(tr)out.push(...NP(x,dep+1,1))}
+  else if(r<.8){const c=mot1(x,CMP);out.push(tk(x,c));const a=mots(x,pool(x,'ADJ',x.L.ADJN),g,undefined,undefined,x.L.ADJN,x.rg&&pl?Object.assign(a=>tient(x,plu(a[g])),{k:'o'}):undefined);out.push(tkp(x,pl?plu(a[g]):a[g]),tk(x,QUE));const np=NP(x,dep+1,1);out[2]=dform(x,QUE,np[0]);out.push(...np)}
   else{out.push(tk(x,COMME));out.push(...NP(x,dep+1,1))}
   x.pile.pop();return out;
 }
@@ -3895,7 +3983,7 @@ function joinPrep(x,pr,np){
   }else if(pr.lz&&f.v0){t=tk(x,E(pr.t,pr.p+pr.lz),' ','‿')}
   return [t,...np];
 }
-const one=(x,L)=>tk(x,mots(x,L));
+const one=(x,L,base)=>tkp(x,mots(x,L,'',undefined,undefined,base));
 const PP=x=>{const pr=pick(x,PREPS,e=>P(x,e),e=>'p'+e.t);x.pile.push([tk(x,pr)]);const np=NP(x);x.pile.pop();return joinPrep(x,pr,np)};
 // Hors enfilade, après le verbe : une comparaison (« comme un loir »), un but ou une manière à l'infinitif
 // (« pour sécher ses chaussettes », « sans souffler »), un gérondif (« en chantant »), ou le complément habituel.
@@ -3903,15 +3991,15 @@ function compl(x,g){
   const r=x.R();
   if(r<.25){const c=[tk(x,COMME)];x.pile.push(c);c.push(...NP(x,1,1));x.pile.pop();return c}
   if(r<.4)return PP(x);
-  const tr=x.R()<.5,v=verbe(x,tr);let obj=[];if(tr){x.pile.push([tk(x,v)]);obj=NP(x,1,1);x.pile.pop()}
-  if(r>=.75){const p=ppres(x,v,g);if(p)return [...joinPrep(x,EN,[tk(x,p)]),...obj]}
+  const tr=x.R()<.5,v=verbe(x,tr),sv=x.ls;let obj=[];if(tr){x.pile.push([tk(x,v)]);obj=NP(x,1,1);x.pile.pop()}
+  if(r>=.75){const p=ppres(x,v,g);if(p&&(!sv||tient(x,p)))return [...joinPrep(x,EN,[tkp(x,p)]),...obj]}
   return [...joinPrep(x,mot1(x,PINF,undefined,x.kc?profil(x.A,P(x,v)):null),[{...tk(x,v),verbe:1}]),...obj];
 }
 function clause(x){
-  const o=x.o,t=NP(x);x.pile.push(t);const tr=x.R()<.6,v=verbe(x,tr);
+  const o=x.o,t=NP(x);x.pile.push(t);const tr=x.R()<.6,v=verbe(x,tr,t.pl,t.g);
   t.push({...tk(x,vform(x,v,t.pl,t.g)),verbe:1,pl:t.pl});if(tr)t.push(...NP(x));
   const npp=Math.floor(o/2)+(x.R()<(o%2?.55:.3)?1:0);for(let i=0;i<npp;i++)t.push(...(x.R()<x.e?PP(x):compl(x,t.g)));
-  if(x.R()<Math.min(.85,.25+.15*o))t.push(one(x,pool(x,'ADV',x.L.ADV)));
+  if(x.R()<Math.min(.85,.25+.15*o)&&(!x.rg||tenant(x,x.L.ADV)))t.push(one(x,pool(x,'ADV',x.L.ADV),x.L.ADV));
   x.pile.pop();return t;
 }
 // Les propositions s'enchaînent par « et, mais, puis… » (enfilade) ou par une subordination (« quand, dès que, parce que… »).
@@ -3937,7 +4025,7 @@ function score(t,G,T){
 // Champs assez fournis pour servir de thème tiré au hasard, par variante.
 const THEMES={};for(const v of ['fr','qc']){const n=new Array(NCH).fill(0);for(const e of [...LX[v].NM,...LX[v].NF])if(e.sv)n[SEMR.get(e.t).h]++;THEMES[v]=n.map((c,i)=>c>=30?i:-1).filter(i=>i>=0)}
 let NID=0;
-const POIDS_ART=1.5,POIDS_FIG=1.5,POIDS_PARO=3;
+const POIDS_ART=1.5,POIDS_FIG=1.5,POIDS_PARO=3,POIDS_TENUE=3,POIDS_COUV=1;
 const SMAX=9,TH=1.5,pct=(n,d)=>Math.max(0,Math.min(100,n===undefined||n===null||isNaN(+n)?d:+n))/100;
 // sens : poids du sens dans le tirage (0 : aucun). theme : code d'un champ, '' pour un champ au hasard, '-' pour aucun.
 // art : poids de l'articulation, de 0 (le tirage d'avant, à l'identique) à 100. Chaque mot est alors pesé par la part
@@ -3946,27 +4034,34 @@ const SMAX=9,TH=1.5,pct=(n,d)=>Math.max(0,Math.min(100,n===undefined||n===null||
 // 'grands' (grands trajets de la bouche : p puis k, a puis ou). Sans son visé, tous les sons de l'inventaire jouent.
 // enf : part des enfilades (« de… de… », « a, b et c », « et, mais, puis… ») ; le reste va aux relatives,
 // comparaisons, infinitifs, gérondifs et subordonnées.
-function gen({groups=[],props=1,orn=1,den=3,inv=20,seed=1,v='fr',sens=60,theme='',enf=25,art=0,ecarts='fins',paronymes=0,amas=0,voyelles=0}){
+// rigueur : de 0 (rien) à 100 (strict). Cette part des noms, adjectifs, verbes et adverbes est tirée parmi les seuls mots
+// qui tiennent un groupe choisi (voir « Tenue des groupes choisis ») ; à 100, tous, les mots outils restant libres.
+// Entre les phrases candidates, seul le manque compte : une phrase dont la part de mots tenus reste sous la rigueur
+// demandée est pénalisée (POIDS_TENUE), sans prime au-delà ; une prime va aux groupes tenus au moins une fois (POIDS_COUV).
+function gen({groups=[],props=1,orn=1,den=3,inv=20,seed=1,v='fr',sens=60,theme='',enf=25,art=0,ecarts='fins',paronymes=0,amas=0,voyelles=0,rigueur=0}){
   inv=pct(inv,0);props=Math.max(1,Math.floor(props)||1);orn=Math.max(0,Math.floor(orn)||0);den=Math.max(1,+den||1);
   const R=rng(seed),G=groups.map(g=>g.map(N)).filter(g=>g.length),T=new Set(G.flat()),q=v==='qc',vv=q?'qc':'fr',I=new Set([...INV[vv].c,...INV[vv].v].map(x=>x[0]));
   const s=pct(sens,60)*SMAX,e=pct(enf,25),pw=new Map,dp={},lam=pct(art,0),A=jeu(G,T,I,ecarts==='grands'),ka=lam*(2+.35*den);
   // Figures de diction : chacune de 0 à 100, à la même échelle que l'articulation.
   const fp=pct(paronymes,0),fm=pct(amas,0),fo=pct(voyelles,0);{const q=(2+.35*den)/Math.sqrt(((fp>0)+(fm>0)+(fo>0))||1);A.fp=fp*q;A.fm=fm*q;A.fo=fo*q}A.fig=!!(fp||fm||fo);
+  const TG=groupesTenus(G,vv),FL=TG.map(g=>g.fl),rg=FL.some(f=>f)?pct(rigueur,0):0;
   let ti=s?CHAMPS.findIndex(f=>f.c===theme):-1;if(s&&ti<0&&theme!=='-'){const th=THEMES[vv];ti=th[Math.floor(R()*th.length)]}
   const est=props*(4+3*orn)*(1+orn/3),C=Math.max(4,Math.min(80,Math.round(1500/est)));
   let best=null;
   for(let i=0;i<C;i++){
-    const x={R,T,G,q,v:vv,L:LX[vv],inv,I,k:T.size?.6*den**1.3:0,used:new Map,o:orn,s,e,pw,dp,lam,A,ka,kc:ka||A.fig,pal:Math.max(lam,.5*Math.max(fp,fm,fo)),pp:new Set,pile:[],id:++NID,a:new Float32Array(NCH),g:new Float32Array(NCH),gd:0,co:0,cn:0};
+    const x={R,T,G,q,v:vv,L:LX[vv],inv,I,k:T.size?.6*den**1.3:0,used:new Map,o:orn,s,e,pw,dp,lam,A,ka,kc:ka||A.fig,pal:Math.max(lam,.5*Math.max(fp,fm,fo)),pp:new Set,pile:[],id:++NID,rg,TG,FL,acc:rg?R():0,cm:0,ls:0,a:new Float32Array(NCH),g:new Float32Array(NCH),gd:0,co:0,cn:0};
     if(ti>=0){x.a[ti]=TH;x.gd=1}
     let t=sentence(x,props);if(q)t=fixQC(t);
     const sc=score(t,G,T);
     if(x.cn){sc.sem=x.co/x.cn;sc.s+=.3*s/SMAX*sc.sem}
     if(lam){const m=articule(A,t);sc.art=m.ns?m.a/m.ns:0;sc.syl=m.ns;sc.alt=m.alt;sc.s+=lam*POIDS_ART*sc.art}
     if(A.fig){const f=figures(A,t);sc.par=f.par;sc.jon=f.jon;sc.ama=f.ama;sc.voy=f.voy;sc.s+=POIDS_FIG*(fp*POIDS_PARO*f.vp+fm*f.vm+fo*f.vo)/(f.ns||1)}
+    if(rg){const m=tenuePhrase(TG,t);Object.assign(sc,m);sc.s+=POIDS_COUV*rg*(m.grps?m.grp/m.grps:0)-POIDS_TENUE*Math.max(0,rg-(m.pl?m.ten/m.pl:1))}
     if(!best||sc.s>best.sc.s)best={t,sc};
   }
   if(!lam){const m=articule(A,best.t);best.sc.art=m.ns?m.a/m.ns:0;best.sc.syl=m.ns;best.sc.alt=m.alt}
   if(!A.fig){const f=figures(A,best.t);best.sc.par=f.par;best.sc.jon=f.jon;best.sc.ama=f.ama;best.sc.voy=f.voy}
+  if(!rg)Object.assign(best.sc,tenuePhrase(TG,best.t));
   const t=best.t;t[0]={...t[0],t:t[0].t.charAt(0).toUpperCase()+t[0].t.slice(1)};
   return {tokens:t,score:best.sc,theme:ti>=0?{c:CHAMPS[ti].c,nom:CHAMPS[ti].nom}:null,...flat(t)};
 }
@@ -4639,7 +4734,7 @@ function parasynthetique({groups=[],seed=1,v='fr',adj=3,termes}={}){
 }
 const conjugue=(inf,o={})=>qcConj(M.conjugue(inf,o),o.v);
 
-return {VERSION,N,toks,segs,INV,PRESETS,count,gen,art:{trait:p=>{const f=trait(p);return f?{...f}:null},ecart,confusion,trajet,decrit,paronyme:(a,b)=>paro(a.map(N),b.map(N)),syllabes,proches,mesure},LEXN,nDerives,compte,derives,sem,poeme,ALLV,DET,PREPS,mapVar,QC,ipa,mot,parasynthetique,FORMULE:M.FORMULE,conjugue,M,savant,decompose,
+return {VERSION,N,toks,segs,INV,PRESETS,count,gen,art:{trait:p=>{const f=trait(p);return f?{...f}:null},ecart,confusion,trajet,decrit,paronyme:(a,b)=>paro(a.map(N),b.map(N)),syllabes,proches,mesure,TENUES,tenue:(ph,g)=>niveau(new Map(g.map(N).map((p,i)=>[p,i])),ph.map(N)),exige:(g,v)=>plancher(v==='qc'?'qc':'fr',g.map(N))},LEXN,nDerives,compte,derives,sem,poeme,ALLV,DET,PREPS,mapVar,QC,ipa,mot,parasynthetique,FORMULE:M.FORMULE,conjugue,M,savant,decompose,
   PIECES:{renforts:PIECES.renforts.map(x=>({...x})),prefixes:PIECES.prefixes.map(x=>({...x})),racines:PIECES.racines.map(x=>({...x})),suffixes:PIECES.suffixes.map(x=>({...x}))},
   CATALOGUES:D.cats.map(c=>({...c,champs:[...c.champs]})),rapport:D.rapport.map(r=>({...r}))};
 }

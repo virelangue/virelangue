@@ -188,8 +188,14 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
       </div>
     </div>
     <div>
-      <span class="lab" id="figl">Figures de diction</span>
-      <div id="fig" class="chips" role="group" aria-labelledby="figl"></div>
+      <span class="lab" id="figl">Tenue des groupes et figures de diction</span>
+      <div class="nums" id="fig" role="group" aria-labelledby="figl">
+        <div><label class="lab" for="rig">Rigueur (%)</label><div class="num"><button data-f="rig" data-d="-10" aria-label="Moins de rigueur">−</button><input type="number" id="rig" min="0" max="100" step="10" inputmode="numeric" aria-describedby="exg"><button data-f="rig" data-d="10" aria-label="Plus de rigueur">+</button></div></div>
+        <div><label class="lab" for="par">Paronymes (%)</label><div class="num"><button data-f="par" data-d="-10" aria-label="Moins de paronymes">−</button><input type="number" id="par" min="0" max="100" step="10" inputmode="numeric"><button data-f="par" data-d="10" aria-label="Plus de paronymes">+</button></div></div>
+        <div><label class="lab" for="ama">Amas et jonctions (%)</label><div class="num"><button data-f="ama" data-d="-10" aria-label="Moins d'amas et de jonctions">−</button><input type="number" id="ama" min="0" max="100" step="10" inputmode="numeric"><button data-f="ama" data-d="10" aria-label="Plus d'amas et de jonctions">+</button></div></div>
+        <div><label class="lab" for="voy">Voyelles tournantes (%)</label><div class="num"><button data-f="voy" data-d="-10" aria-label="Moins de voyelles tournantes">−</button><input type="number" id="voy" min="0" max="100" step="10" inputmode="numeric"><button data-f="voy" data-d="10" aria-label="Plus de voyelles tournantes">+</button></div></div>
+      </div>
+      <p class="hint" id="exg" style="margin:.4rem 0 0"></p>
     </div>
     <div class="nums">
       <div><label class="lab" for="props">Propositions</label><div class="num"><button data-f="props" data-d="-1" aria-label="Moins de propositions">−</button><input type="number" id="props" min="1" step="1" inputmode="numeric"><button data-f="props" data-d="1" aria-label="Plus de propositions">+</button></div></div>
@@ -201,7 +207,7 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
       <div><label class="lab" for="enf">Enfilades (%)</label><div class="num"><button data-f="enf" data-d="-25" aria-label="Moins d'enfilades">−</button><input type="number" id="enf" min="0" max="100" step="25" inputmode="numeric"><button data-f="enf" data-d="25" aria-label="Plus d'enfilades">+</button></div></div>
       <div><label class="lab" for="theme">Thème</label><select id="theme"></select></div>
     </div>
-    <p class="hint" style="margin:0">Aucun plafond. La longueur règle les propositions et les ornements ; la difficulté règle la densité et l'articulation, à longueur égale. Les ornements ajoutent adjectifs, compléments en chaîne (« du chat de la sorcière de… »), compléments de lieu et adverbes. La densité pousse le tirage vers les mots chargés en sons ciblés. Articulation : poids de la bouche dans le tirage. Chaque mot est pesé par la part de ses sons ciblés et leur place en début de syllabe, puis choisi d'après le dernier son posé : un son voisin dans la syllabe d'à côté (« ch » après « s »), de préférence devant la même voyelle ; à 0 %, le tirage est celui des versions précédentes. Écarts fins : sons à un trait d'écart, que la langue confond (/s/ et /ʃ/, /y/ et /u/). Grands trajets : sons éloignés dans la bouche (/p/ puis /k/, /a/ puis /u/). Sans son ciblé, tous les sons jouent. Un passage serré réunit deux de ces sons à une syllabe d'écart au plus. Figures de diction : trois tours des virelangues classiques, à cumuler. Paronymes : deux mots à un son près côte à côte (« chasse » et « chausse », « cru » et « cri »). Amas et jonctions : des groupes de consonnes qui se suivent sous deux formes (« tr » puis « t », « cr » puis « cui ») et des consonnes proches qui se rencontrent d'un mot à l'autre (« sèche chose », « seize sous »). Voyelles tournantes : la même consonne devant des voyelles qui changent (« ton thé t'a-t-il ôté ta toux »), la figure des jeux à une seule consonne. Chaque figure prend un peu de place aux passages serrés : à trois, chacune pèse moins. Mots inventés : part des mots tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines du lexique, dont près d'un tiers empilent deux procédés (« redédouaner », « enchatement ») ; 0 % n'emploie que des mots courants. Sens : poids du thème et des mots déjà posés dans le choix des suivants, d'après la base vectorielle embarquée ; à 0 %, seuls les sons comptent. Thème : tiré avec le germe, choisi dans la liste, ou aucun (les mots s'attirent alors entre eux). Enfilades : part des chaînes de « de » et de « et », le reste allant aux relatives, comparaisons, infinitives, gérondifs et subordonnées ; 100 % redonne les phrases d'avant. Au-delà de quelques dizaines, la composition peut prendre quelques secondes.</p>
+    <p class="hint" style="margin:0">Aucun plafond. La longueur règle les propositions et les ornements ; la difficulté règle la densité, l'articulation et la rigueur, à longueur égale. Les ornements ajoutent adjectifs, compléments en chaîne (« du chat de la sorcière de… »), compléments de lieu et adverbes. La densité pousse le tirage vers les mots chargés en sons ciblés. Articulation : poids de la bouche dans le tirage. Chaque mot est pesé par la part de ses sons ciblés et leur place en début de syllabe, puis choisi d'après le dernier son posé : un son voisin dans la syllabe d'à côté (« ch » après « s »), de préférence devant la même voyelle ; à 0 %, le tirage est celui des versions précédentes. Écarts fins : sons à un trait d'écart, que la langue confond (/s/ et /ʃ/, /y/ et /u/). Grands trajets : sons éloignés dans la bouche (/p/ puis /k/, /a/ puis /u/). Sans son ciblé, tous les sons jouent. Un passage serré réunit deux de ces sons à une syllabe d'écart au plus. Rigueur : chaque jeu de sons choisi est un groupe à tenir, et cette part des noms, adjectifs, verbes et adverbes est tirée parmi les seuls mots qui le tiennent ; à 100 %, tous, les mots outils (« le », « de », « qui ») restant libres. Tenir, selon ce que le lexique permet : les sons soudés dans l'ordre choisi (« tr » pour /t/ et /ʁ/), voisins à un son d'écart au plus (« sachet » pour /s/ et /ʃ/), ensemble dans le mot, ou au moins l'un d'eux présent ; le niveau garanti pour les groupes choisis est donné sous le réglage, et une liste plus riche vise plus haut. À 0 %, rien ne change. Figures de diction : trois tours des virelangues classiques, chacun de 0 à 100 %, à cumuler. Paronymes : deux mots à un son près côte à côte (« chasse » et « chausse », « cru » et « cri »). Amas et jonctions : des groupes de consonnes qui se suivent sous deux formes (« tr » puis « t », « cr » puis « cui ») et des consonnes proches qui se rencontrent d'un mot à l'autre (« sèche chose », « seize sous »). Voyelles tournantes : la même consonne devant des voyelles qui changent (« ton thé t'a-t-il ôté ta toux »), la figure des jeux à une seule consonne. Chaque figure prend un peu de place aux passages serrés : à trois, chacune pèse moins. À 0 %, la figure ne joue pas et n'est pas comptée. Mots inventés : part des mots tirés des règles de dérivation (« archiglaçon », « chuchoteuse », « enchater ») plutôt que des racines du lexique, dont près d'un tiers empilent deux procédés (« redédouaner », « enchatement ») ; 0 % n'emploie que des mots courants. Sens : poids du thème et des mots déjà posés dans le choix des suivants, d'après la base vectorielle embarquée ; à 0 %, seuls les sons comptent. Thème : tiré avec le germe, choisi dans la liste, ou aucun (les mots s'attirent alors entre eux). Enfilades : part des chaînes de « de » et de « et », le reste allant aux relatives, comparaisons, infinitives, gérondifs et subordonnées ; 100 % redonne les phrases d'avant. Au-delà de quelques dizaines, la composition peut prendre quelques secondes.</p>
     <div>
       <label class="lab" for="seed">Germe</label>
       <div class="row"><input type="number" id="seed" min="1" max="999999" inputmode="numeric"><button id="replay" class="btn">Rejouer ce germe</button></div>
@@ -405,9 +411,13 @@ let V=VL0,CB,capp='null',cerr='';
  CB=cbrouillon(g);const ec=cecarts(CB);
  if(ec)try{V=VL0.creer(cactifs(CB));capp=JSON.stringify(ec)}catch(e){cerr=String(e&&e.message||e);V=VL0}}
 document.getElementById('ver').textContent=V.VERSION;
-const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,art:30,ec:'fins',fig:['par'],inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:'',pf:'libre',pm:0,pc:'',pth:'',pw:[],pin:20,pmo:[],pms:'',pmr:'',pt:''};
+const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,art:30,ec:'fins',rig:30,par:100,ama:0,voy:0,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:'',pf:'libre',pm:0,pc:'',pth:'',pw:[],pin:20,pmo:[],pms:'',pmr:'',pt:''};
 let hist=[],cur=null,busy=0;
-try{Object.assign(st,JSON.parse(localStorage.getItem('vl2.s')||'{}'));hist=JSON.parse(localStorage.getItem('vl2.h')||'[]')||[]}catch(e){}
+// Figures de diction : clé, nom, réglage du moteur. Un réglage gardé d'un aperçu où les figures étaient des puces (fig) passe en pourcentages.
+const FG=[['par','paronymes','paronymes'],['ama','amas et jonctions','amas'],['voy','voyelles tournantes','voyelles']];
+const figNum=o=>{if(o&&Array.isArray(o.fig))for(const [k] of FG)if(!(k in o))o[k]=o.fig.includes(k)?100:0;if(o)delete o.fig;return o};
+const pc=n=>Math.max(0,Math.min(100,Math.floor(+n)||0));
+try{Object.assign(st,figNum(JSON.parse(localStorage.getItem('vl2.s')||'{}')));hist=(JSON.parse(localStorage.getItem('vl2.h')||'[]')||[]).map(figNum)}catch(e){}
 const save=()=>{try{localStorage.setItem('vl2.s',JSON.stringify(st));localStorage.setItem('vl2.h',JSON.stringify(hist.slice(0,15)))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pres=()=>V.PRESETS[st.v];
@@ -416,14 +426,11 @@ let U=[];
 const kOf=p=>U.indexOf(p);
 const sl=a=>a.map(p=>'/'+p+'/').join(' ');
 const plural=(n,w)=>n+' '+w+(n>1?'s':'');
-// Longueur : propositions et ornements. Difficulté : densité et articulation (%), à longueur égale.
-// Figures de diction : clé, nom, exemple, réglage du moteur.
-const FG=[['par','Paronymes','chasse, chausse','paronymes'],['ama','Amas et jonctions','tr puis t, sèche chose','amas'],['voy','Voyelles tournantes','ta, tu, ti, tou','voyelles']];
-const figs=a=>FG.map(f=>f[0]).filter(k=>Array.isArray(a)&&a.includes(k));
-const figOpt=a=>Object.fromEntries(FG.map(f=>[f[3],a.includes(f[0])?100:0]));
-st.fig=figs(st.fig);
+// Longueur : propositions et ornements. Difficulté : densité, articulation (%) et rigueur (%), à longueur égale.
+const figOpt=o=>Object.fromEntries(FG.map(f=>[f[2],pc(o[f[0]])]));
+for(const k of ['rig','par','ama','voy'])st[k]=pc(st[k]);
 const LG=[['Brève',1,0],['Courte',1,1],['Moyenne',2,2],['Longue',4,5],['Interminable',8,10]];
-const LV=[['Facile',2,0],['Moyen',3,30],['Difficile',5,60],['Ridicule',9,80],['Absurde',15,100]];
+const LV=[['Facile',2,0,0],['Moyen',3,30,30],['Difficile',5,60,60],['Ridicule',9,80,80],['Absurde',15,100,100]];
 
 // Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots, #parasynthetiques, #poemes, #catalogues).
 const TABS=['vir','mots','parasynthetiques','poemes','catalogues'];let tab='vir';
@@ -446,6 +453,8 @@ function paintTargets(){
   $('#mctx').textContent=ctx+'Ils colorent les transcriptions.';
   $('#actx').textContent=ctx+'Ils orientent le tirage des mots et des tournures, et colorent les transcriptions.';
   $('#tgt').innerHTML=U.length?U.map((p,i)=>`<b class="k${i%8}">/${esc(p)}/</b>`).join(''):'<span>aucun son ciblé</span>';
+  {const gr=groups(),gt=gr.slice(0,30),nv=gt.map(g=>V.art.exige(g,st.v)),nom=n=>n?V.art.TENUES[n]:'hors de portée';
+   $('#exg').textContent=!gr.length?'Sans son ciblé, la rigueur ne joue pas.':'Tenue garantie à 100 % de rigueur : '+(gt.length<=4?gt.map((g,i)=>sl(g)+' '+nom(nv[i])).join(' · '):[4,3,2,1,0].filter(n=>nv.includes(n)).map(n=>plural(nv.filter(x=>x===n).length,'groupe')+' '+nom(n)).join(', ')+(gr.length>30?' (les 30 premiers des '+gr.length+' choisis)':'')+'. Avec autant de groupes, presque tout mot en tient un')+'.'}
   for(const b of document.querySelectorAll('.ph button')){const i=kOf(b.dataset.p);if(i<0)b.removeAttribute('data-k');else b.dataset.k=i%8;b.setAttribute('aria-pressed',st.cust.includes(b.dataset.p))}
   for(const b of document.querySelectorAll('#pre button'))b.setAttribute('aria-pressed',st.sel.includes(b.dataset.t));
   const vs=U.length?V.art.proches(U,st.v):[];
@@ -481,23 +490,23 @@ function show(r){
   $('#tw').className=sz;$('#ipa').className='ipa '+sz;
   $('#tw').innerHTML=tw+'.';$('#ipa').innerHTML='/'+ip+'/';
   const sc=r.score,gs=groups().filter(g=>g.length>1).length;
-  $('#meta').textContent=(U.length?`Densité ${Math.round(sc.d*100)} % · ${sc.n} sons ciblés sur ${sc.tot}${gs?' · '+plural(sc.sw,'alternance'):''}`:`${sc.tot} sons`)+` · ${sc.alt} passage${sc.alt>1?'s serrés':' serré'} sur ${plural(sc.syl,'syllabe')}${st.fig.includes('par')?' · '+plural(sc.par,'paronyme'):''}${st.fig.includes('ama')?` · ${sc.ama} amas, ${plural(sc.jon,'jonction')}`:''}${st.fig.includes('voy')?` · ${sc.voy} voyelle${sc.voy>1?'s tournantes':' tournante'}`:''} · ${r.text.split(/\s+/).length} mots${r.theme?` · thème${st.theme?'':' tiré'} : ${r.theme.nom}`:''} · germe ${r.seed}`;
+  $('#meta').textContent=(U.length?`Densité ${Math.round(sc.d*100)} % · ${sc.n} sons ciblés sur ${sc.tot}${gs?' · '+plural(sc.sw,'alternance'):''}`:`${sc.tot} sons`)+` · ${sc.alt} passage${sc.alt>1?'s serrés':' serré'} sur ${plural(sc.syl,'syllabe')}${sc.grps?` · ${sc.ten} mot${sc.ten>1?'s pleins':' plein'} sur ${sc.pl} ${sc.ten>1?'tiennent':'tient'} un groupe${sc.niv[4]||sc.niv[3]?` (${[[sc.niv[4],'soudé'],[sc.niv[3],'voisin']].filter(x=>x[0]).map(x=>plural(x[0],x[1])).join(', ')})`:''}`:''}${st.par?' · '+plural(sc.par,'paronyme'):''}${st.ama?` · ${sc.ama} amas, ${plural(sc.jon,'jonction')}`:''}${st.voy?` · ${sc.voy} voyelle${sc.voy>1?'s tournantes':' tournante'}`:''} · ${r.text.split(/\s+/).length} mots${r.theme?` · thème${st.theme?'':' tiré'} : ${r.theme.nom}`:''} · germe ${r.seed}`;
   $('#seed').value=r.seed;
-  const key=[r.seed,st.v,groups().map(g=>g.join(' ')).join('+'),st.props,st.orn,st.den,st.inv,st.sens,st.theme,st.enf,st.art,st.ec,st.fig.join('+')].join('|');
+  const key=[r.seed,st.v,groups().map(g=>g.join(' ')).join('+'),st.props,st.orn,st.den,st.inv,st.sens,st.theme,st.enf,st.art,st.ec,st.rig,st.par,st.ama,st.voy].join('|');
   const old=hist.findIndex(h=>h.key===key);
-  const rec=old>=0?hist.splice(old,1)[0]:{key,seed:r.seed,v:st.v,sel:[...st.sel],cust:[...st.cust],props:st.props,orn:st.orn,den:st.den,art:st.art,ec:st.ec,fig:[...st.fig],inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,text:r.text.length>160?r.text.slice(0,157)+'…':r.text,reps:0};
+  const rec=old>=0?hist.splice(old,1)[0]:{key,seed:r.seed,v:st.v,sel:[...st.sel],cust:[...st.cust],props:st.props,orn:st.orn,den:st.den,art:st.art,ec:st.ec,rig:st.rig,par:st.par,ama:st.ama,voy:st.voy,inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,text:r.text.length>160?r.text.slice(0,157)+'…':r.text,reps:0};
   hist.unshift(rec);hist=hist.slice(0,15);save();paintHist();
 }
 function run(seed){
   seed=Math.max(1,Math.min(999999,Math.floor(+seed)||1));
   const id=++busy;$('#meta').textContent='Composition…';
-  setTimeout(()=>{if(id!==busy)return;const r=V.gen({groups:groups(),props:st.props,orn:st.orn,den:st.den,art:st.art,ecarts:st.ec,...figOpt(st.fig),inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,v:st.v,seed});r.seed=seed;show(r)},16);
+  setTimeout(()=>{if(id!==busy)return;const r=V.gen({groups:groups(),props:st.props,orn:st.orn,den:st.den,art:st.art,ecarts:st.ec,rigueur:st.rig,...figOpt(st),inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,v:st.v,seed});r.seed=seed;show(r)},16);
 }
 const fresh=()=>run(1+Math.floor(Math.random()*999999));
 function paintHist(){
-  $('#hist').innerHTML=hist.length>1?hist.slice(1).map((h,i)=>`<li><button data-i="${i+1}">${esc(h.text)}<span>${h.v==='qc'?'Québec':'France'} · ${esc([...h.sel,...(h.cust.length?[h.cust.join(' ')]:[])].map(k=>sl(k.split(' '))).join(' + ')||'aucun son')} · ${h.props} prop. · ${h.orn} orn. · densité ${h.den}${h.art?' · articulation '+h.art+' %':''}${figs(h.fig).map(k=>' · '+FG.find(f=>f[0]===k)[1].toLowerCase()).join('')} · germe ${h.seed}${h.reps?' · '+plural(h.reps,'répétition'):''}</span></button></li>`).join(''):'<li class="none">Les phrases précédentes apparaîtront ici.</li>';
+  $('#hist').innerHTML=hist.length>1?hist.slice(1).map((h,i)=>`<li><button data-i="${i+1}">${esc(h.text)}<span>${h.v==='qc'?'Québec':'France'} · ${esc([...h.sel,...(h.cust.length?[h.cust.join(' ')]:[])].map(k=>sl(k.split(' '))).join(' + ')||'aucun son')} · ${h.props} prop. · ${h.orn} orn. · densité ${h.den}${h.art?' · articulation '+h.art+' %':''}${h.rig?' · rigueur '+h.rig+' %':''}${FG.map(([k,n])=>h[k]?` · ${n} ${h[k]} %`:'').join('')} · germe ${h.seed}${h.reps?' · '+plural(h.reps,'répétition'):''}</span></button></li>`).join(''):'<li class="none">Les phrases précédentes apparaîtront ici.</li>';
 }
-$('#hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=hist[+b.dataset.i];if(!h)return;Object.assign(st,{v:h.v,sel:[...h.sel],cust:[...h.cust],props:h.props,orn:h.orn,den:h.den,art:h.art??0,ec:h.ec??'fins',fig:figs(h.fig),inv:h.inv??20,sens:h.sens??60,theme:h.theme??'',enf:h.enf??25});paintSets();syncCtl();paintTargets();run(h.seed)});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=hist[+b.dataset.i];if(!h)return;Object.assign(st,{v:h.v,sel:[...h.sel],cust:[...h.cust],props:h.props,orn:h.orn,den:h.den,art:h.art??0,ec:h.ec??'fins',rig:pc(h.rig),par:pc(h.par),ama:pc(h.ama),voy:pc(h.voy),inv:h.inv??20,sens:h.sens??60,theme:h.theme??'',enf:h.enf??25});paintSets();syncCtl();paintTargets();run(h.seed)});
 
 $('#pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t,i=st.sel.indexOf(k);if(i>=0)st.sel.splice(i,1);else st.sel.push(k);paintTargets();fresh()});
 for(const g of ['#cons','#vows'])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p,i=st.cust.indexOf(p);if(i>=0)st.cust.splice(i,1);else st.cust.push(p);paintTargets();fresh()});
@@ -508,19 +517,16 @@ $('#rnd').addEventListener('click',()=>{const o=pres().filter(p=>!(st.sel.length
 
 $('#lng').innerHTML=LG.map(([n,p,o],i)=>`<button data-l="${i}" aria-pressed="false">${n}<span>${p} prop. · ${o} orn.</span></button>`).join('');
 $('#lng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[,p,o]=LG[+b.dataset.l];Object.assign(st,{props:p,orn:o});syncCtl();save();run($('#seed').value)});
-$('#lvl').innerHTML=LV.map(([n,d,a],i)=>`<button data-l="${i}" aria-pressed="false">${n}<span>densité ${d} · articulation ${a} %</span></button>`).join('');
-$('#lvl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[,d,a]=LV[+b.dataset.l];Object.assign(st,{den:d,art:a});syncCtl();save();run($('#seed').value)});
-$('#fig').innerHTML=FG.map(([k,n,x])=>`<button data-k="${k}" aria-pressed="false">${n}<span>${x}</span></button>`).join('');
-$('#fig').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;st.fig=figs(st.fig.includes(k)?st.fig.filter(x=>x!==k):[...st.fig,k]);syncCtl();save();run($('#seed').value)});
-const MIN={props:1,orn:0,den:1,art:0,inv:0,sens:0,enf:0},MAX={art:100,inv:100,sens:100,enf:100};
+$('#lvl').innerHTML=LV.map(([n,d,a,r],i)=>`<button data-l="${i}" aria-pressed="false">${n}<span>densité ${d} · articulation ${a} % · rigueur ${r} %</span></button>`).join('');
+$('#lvl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[,d,a,r]=LV[+b.dataset.l];Object.assign(st,{den:d,art:a,rig:r});syncCtl();save();run($('#seed').value)});
+const MIN={props:1,orn:0,den:1,art:0,rig:0,par:0,ama:0,voy:0,inv:0,sens:0,enf:0},MAX={art:100,rig:100,par:100,ama:100,voy:100,inv:100,sens:100,enf:100};
 function syncCtl(){
   for(const r of document.querySelectorAll('input[name=var]'))r.checked=r.value===st.v;
   for(const f in MIN)$('#'+f).value=st[f];
   $('#theme').value=st.theme;
   for(const r of document.querySelectorAll('input[name=ec]'))r.checked=r.value===st.ec;
   for(const b of document.querySelectorAll('#lng button')){const[,p,o]=LG[+b.dataset.l];b.setAttribute('aria-pressed',p===st.props&&o===st.orn)}
-  for(const b of document.querySelectorAll('#lvl button')){const[,d,a]=LV[+b.dataset.l];b.setAttribute('aria-pressed',d===st.den&&a===st.art)}
-  for(const b of document.querySelectorAll('#fig button'))b.setAttribute('aria-pressed',st.fig.includes(b.dataset.k));
+  for(const b of document.querySelectorAll('#lvl button')){const[,d,a,r]=LV[+b.dataset.l];b.setAttribute('aria-pressed',d===st.den&&a===st.art&&r===st.rig)}
 }
 function setNum(f,v){v=Math.max(MIN[f],Math.floor(+v));if(!isFinite(v))v=MIN[f];if(f in MAX)v=Math.min(MAX[f],v);st[f]=v;syncCtl();save();run($('#seed').value)}
 document.querySelectorAll('.num button[data-f]').forEach(b=>b.addEventListener('click',()=>setNum(b.dataset.f,st[b.dataset.f]+ +b.dataset.d)));
