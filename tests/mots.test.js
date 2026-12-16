@@ -161,8 +161,8 @@ test('formule : les listes offertes à la page', () => {
   assert.deepEqual(F.temps, ['futur', 'présent', 'imparfait', 'passé simple', 'passé composé', 'conditionnel']);
   assert.ok(F.prefixes.includes('dé') && F.prefixes.includes('') && F.liens.includes('de') && F.liens.includes(''));
   // Une liste de tournures par catalogue qui en a.
-  assert.deepEqual(Object.keys(F.tournures), ['med', 'meca', 'techno']);
-  for (const d of ['med', 'meca', 'techno']) {
+  assert.deepEqual(Object.keys(F.tournures), ['med', 'meca', 'techno', 'ornitho', 'ortho']);
+  for (const d of ['med', 'meca', 'techno', 'ornitho', 'ortho']) {
     assert.ok(F.tournures[d].length >= 100, d);
     assert.equal(new Set(F.tournures[d]).size, F.tournures[d].length, 'doublon ' + d);
   }
@@ -294,8 +294,8 @@ test('formule : le tirage dans un champ de sens', () => {
 
 test('formants savants : -ite, -ectomie, cardio-, -omètre, hydro- soudés aux noms', () => {
   const sav = Object.values(V.M.SAVANTS).flat();
-  assert.equal(sav.length, 54);
-  assert.deepEqual(Object.keys(V.M.SAVANTS), ['fr_FR', 'med', 'meca', 'techno']);
+  assert.equal(sav.length, 102);
+  assert.deepEqual(Object.keys(V.M.SAVANTS), ['fr_FR', 'med', 'meca', 'techno', 'ornitho', 'ortho']);
   for (const m of sav) assert.ok(m.id && m.nom && m.sens && /^-|-$/.test(m.nom), JSON.stringify(m));
   const d = (w, o) => V.M.derive(w, o).map(x => x.t);
   const rot = { cat: 'n', genre: 'f' }, pis = { cat: 'n', genre: 'm' };

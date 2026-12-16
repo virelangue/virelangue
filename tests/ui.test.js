@@ -101,6 +101,8 @@ const scenario = async () => {
   if (!await until(() => text().length > 0)) f.push('aucune phrase au chargement');
   if (!$('#ipa').textContent.includes('/')) f.push('ligne API absente');
   if ($('#ver').textContent !== window.VL.VERSION) f.push('version non affichée');
+  // Jeux de sons : tous offerts, groupés sous le nom de leur catalogue.
+  if (document.querySelectorAll('#pre button').length !== window.VL.PRESETS.fr.length || document.querySelectorAll('#pre .pg').length !== 3 || $('#pre .pg').textContent !== window.VL.CATALOGUES.find(c => c.id === 'fr_FR').nom) f.push('jeux de sons non groupés par catalogue : ' + document.querySelectorAll('#pre .pg').length);
   let before = text(); $('#go').click();
   if (!await until(() => text() !== before)) f.push('Générer sans effet');
   $('#var-qc').click(); $('#all').click();
@@ -194,8 +196,8 @@ const scenario = async () => {
   if ($('#paw').textContent !== 'dégrosgrasgrandgraindorger' || dits()[1] !== 'Quand te dégrosgrasgrandgraindorgeras-tu ?' || $('#fg').value !== 'm') f.push('termes écrits à la main sans effet : ' + $('#paw').textContent);
   tape('#fn', 'baleine'); tape('#fa', 'gros'); tape('#fc', '');
   if (dits()[0] !== 'Je suis une grosse baleine.' || $('#fg').value !== 'f' || $('#paw').textContent !== 'dégrossebaleiner') f.push('accord ou genre du nom écrit : ' + dits()[0]);
-  // Tournures : une base par catalogue qui en a (médecine, mécanique, techno), une tournure tirée, puis la sienne.
-  if ([...$('#fb').options].map(o => o.value).join() !== 'mots,med,meca,techno' || !/Médecine/.test($('#fb').options[1].textContent)) f.push('bases de tournures : ' + [...$('#fb').options].map(o => o.textContent).join());
+  // Tournures : une base par catalogue qui en a (médecine, mécanique, techno, ornithologie, diction), une tournure tirée, puis la sienne.
+  if ([...$('#fb').options].map(o => o.value).join() !== 'mots,med,meca,techno,ornitho,ortho' || !/Médecine/.test($('#fb').options[1].textContent)) f.push('bases de tournures : ' + [...$('#fb').options].map(o => o.textContent).join());
   set('#fb', 'med');
   if (shown('#fn') || !shown('#ft') || !$('#ft').value || document.querySelectorAll('#ftl option').length < 100 || !$('#fe').checked || $('#fv').value !== 'avoir') f.push('tournure médicale non tirée : ' + $('#ft').value);
   tape('#ft', 'sclérose en plaques');
@@ -237,7 +239,7 @@ const scenario = async () => {
   if (!/maxi- \+ encéphal- \+ -ite · « grande inflammation du cerveau »/.test($('#wsv')?.textContent || '')) f.push('maxiencéphalite non décomposé : ' + $('#wo').textContent.slice(0, 200));
   $('#w').value = 'baleine'; $('#wgo').click();
   if ($('#wsv')) f.push('baleine prise pour un mot savant');
-  if ($('#sx').options.length < 80 || $('#ss').options.length < 25 || $('#sr').options.length < 10 || $('#sc').options.length !== 5) f.push('listes du mot savant : ' + [$('#sc'), $('#sr'), $('#sx'), $('#ss')].map(e => e.options.length).join());
+  if ($('#sx').options.length < 80 || $('#ss').options.length < 25 || $('#sr').options.length < 10 || $('#sc').options.length !== 7) f.push('listes du mot savant : ' + [$('#sc'), $('#sr'), $('#sx'), $('#ss')].map(e => e.options.length).join());
   set('#sr', 'maxi'); set('#sx', 'céphal'); set('#ss', 'algie'); $('#sgo').click();
   if ($('#w').value !== 'maxicéphalalgie' || !/« grande douleur de la tête »/.test($('#wsv')?.textContent || '') || !/nom féminin/.test($('#wo').textContent)) f.push('mot savant composé : ' + $('#w').value + ' ; ' + $('#wo').textContent.slice(0, 200));
   set('#sr', '?'); set('#sx', ''); set('#ss', ''); set('#sc', 'meca'); const sav1 = $('#w').value; $('#sgo').click();
@@ -296,7 +298,7 @@ const scenario = async () => {
   $('#pmo button[data-m="esque"]').click(); set('#pin', '20');
   if ($('#pmo button[aria-pressed="true"]') || JSON.parse(localStorage.getItem('vl2.s')).pin !== 20) f.push('réglages des mots inventés non gardés');
   // Formants savants : rangés à part ; choisi, -ectomie sert à tous les noms.
-  if (document.querySelectorAll('#pmv button[data-m]').length !== 58 || document.querySelectorAll('#pmv .pg').length !== 4 || !$('#pmv button[data-m="ophilie"]') || $('#pmo button[data-m="ectomie"]') || !shown('#pmv')) f.push('formants savants absents ou mal rangés');
+  if (document.querySelectorAll('#pmv button[data-m]').length !== 97 || document.querySelectorAll('#pmv .pg').length !== 6 || !$('#pmv button[data-m="ophilie"]') || $('#pmo button[data-m="ectomie"]') || !shown('#pmv')) f.push('formants savants absents ou mal rangés');
   $('#pmv button[data-m="ectomie"]').click(); set('#pin', '100'); ecris('les marins voient une ');
   const ectomies = () => [...document.querySelectorAll('#pss button')].filter(b => /ectomie\*$/.test(b.textContent));
   if ($('#pmv button[data-m="ectomie"]').getAttribute('aria-pressed') !== 'true' || !await until(() => ectomies().length > 4)) f.push('aucun mot en -ectomie proposé : ' + $('#pss').textContent.slice(0, 200));
@@ -345,14 +347,14 @@ const scenario = async () => {
   for (let i = 0; i < 20; i++) plus.click();
   if (+$('#props').value < 23) f.push('plafond sur les propositions : ' + $('#props').value);
   for (let i = 0; i < 20; i++) document.querySelector('.num button[data-f="props"][data-d="-1"]').click();
-  // Catalogues : cinq livrés ; une racine ajoutée, une ligne fausse signalée, un catalogue désactivé, un autre créé,
+  // Catalogues : sept livrés ; une racine ajoutée, une ligne fausse signalée, un catalogue désactivé, un autre créé,
   // un jeu trop pauvre refusé, puis le retour aux catalogues livrés.
   $('#t-catalogues').click();
   const cat = () => { try { return JSON.parse(localStorage.getItem('vl2.cat')); } catch { return undefined; } };
   const rap = () => $('#crp').textContent, puce = id => [...document.querySelectorAll('#cl button')].find(b => b.textContent.includes(id + ' ·'));
   const applique = async quoi => { $('#crp').textContent = ''; $('#cok').click(); if (!await until(() => /Appliqué|Non appliqué/.test(rap()))) f.push('vérification sans réponse : ' + quoi); };
   if (!shown('#p-catalogues') || shown('#p-vir') || location.hash !== '#catalogues') f.push('onglet Catalogues non affiché : ' + location.hash);
-  if (document.querySelectorAll('#cl button').length !== 5 || !/catalogues livrés, sans modification/.test($('#cst').textContent) || cat() !== null) f.push('catalogues de départ : ' + $('#cst').textContent);
+  if (document.querySelectorAll('#cl button').length !== 7 || !/catalogues livrés, sans modification/.test($('#cst').textContent) || cat() !== null) f.push('catalogues de départ : ' + $('#cst').textContent);
   if ($('#cid').value !== 'fr_FR' || !$('#cid').disabled || $('#csec').options.length !== 7 || $('#ce').value.length < 50000 || !$('#cab').disabled || !$('#cex').disabled) f.push('catalogue fr_FR mal affiché');
   puce('techno').click(); set('#csec', 'racines');
   if ($('#cid').value !== 'techno' || !/crypt = /.test($('#ce').value) || !/céphal = la tête/.test($('#csh').textContent) || !$('#csz').disabled) f.push('racines de techno : ' + $('#ce').value.slice(0, 80));
@@ -369,7 +371,7 @@ const scenario = async () => {
   set('#csec', 'tournures'); tape('#ce', 'f tarte aux pommes\nm pot au feu');
   await applique('catalogue ajouté');
   if (!/Appliqué/.test(rap()) || cat().off.join() !== 'med' || cat().plus.length !== 1 || cat().plus[0].id !== 'cuisine') f.push('catalogue ajouté ou désactivé : ' + rap().slice(0, 200));
-  if ([...$('#fb').options].map(o => o.value).join() !== 'mots,meca,techno,cuisine' || $('#pmv button[data-m="ite"]') || !$('#pmv button[data-m="ophage"]') || !/inactif/.test(puce('med').textContent) || !/ajouté/.test(puce('cuisine').textContent)) f.push('listes après les catalogues : ' + [...$('#fb').options].map(o => o.value).join());
+  if ([...$('#fb').options].map(o => o.value).join() !== 'mots,meca,techno,ornitho,ortho,cuisine' || $('#pmv button[data-m="ite"]') || !$('#pmv button[data-m="ophage"]') || !/inactif/.test(puce('med').textContent) || !/ajouté/.test(puce('cuisine').textContent)) f.push('listes après les catalogues : ' + [...$('#fb').options].map(o => o.value).join());
   $('#t-parasynthetiques').click(); set('#fb', 'cuisine'); tape('#ft', 'tarte aux pommes');
   if ($('#paw').textContent !== 'déentartauxpommer' || !/^Je suis une tarte aux pommes\.$/.test(dits()[0])) f.push('tournure du catalogue ajouté : ' + $('#paw').textContent + ' ; ' + dits()[0]);
   $('#fz').click(); $('#t-catalogues').click();
@@ -383,7 +385,7 @@ const scenario = async () => {
   $('#call').click();
   if (!/Confirmer/.test($('#call').textContent) || localStorage.getItem('vl2.cat') !== garde2) f.push('retour au livré sans confirmation');
   $('#call').click();
-  if (cat() !== null || document.querySelectorAll('#cl button').length !== 5 || !/sans modification/.test($('#cst').textContent) || [...$('#fb').options].map(o => o.value).join() !== 'mots,med,meca,techno' || !$('#pmv button[data-m="ite"]') || $('#pmv button[data-m="ophage"]') || [...$('#sx').options].some(o => o.value === 'glouton')) f.push('retour aux catalogues livrés : ' + $('#cst').textContent);
+  if (cat() !== null || document.querySelectorAll('#cl button').length !== 7 || !/sans modification/.test($('#cst').textContent) || [...$('#fb').options].map(o => o.value).join() !== 'mots,med,meca,techno,ornitho,ortho' || !$('#pmv button[data-m="ite"]') || $('#pmv button[data-m="ophage"]') || [...$('#sx').options].some(o => o.value === 'glouton')) f.push('retour aux catalogues livrés : ' + $('#cst').textContent);
   if (/undefined|NaN|\bnull\b/.test($('#catalogues').textContent)) f.push('valeur vide dans Catalogues');
   if ($('#catalogues').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Catalogues plus large que la page');
   if (!await until(() => text().length > 0)) f.push('aucune phrase après le retour aux catalogues livrés');
@@ -398,8 +400,8 @@ const scenarioGarde = async () => {
   const bases = [...$('#fb').options].map(o => o.value).join(), casse = JSON.parse(localStorage.getItem('vl2.cat')).off.includes('fr_FR');
   $('#t-catalogues').click();
   if (casse) {
-    if (bases !== 'mots,med,meca,techno' || !/ne se construisent plus/.test($('#cst').textContent) || !/trop pauvres/.test($('#cst').textContent) || !/inactif/.test($('#cl button').textContent)) f.push('jeu gardé cassé : ' + bases + ' ; ' + $('#cst').textContent);
-  } else if (bases !== 'mots,meca,techno' || ![...$('#sx').options].some(o => o.value === 'glouton') || !/1 modifié\(s\), 0 ajouté\(s\), 1 désactivé\(s\)/.test($('#cst').textContent) || $('#nlex').textContent === String(window.VL.LEXN.fr)) f.push('écarts gardés non repris : ' + bases + ' ; ' + $('#cst').textContent);
+    if (bases !== 'mots,med,meca,techno,ornitho,ortho' || !/ne se construisent plus/.test($('#cst').textContent) || !/trop pauvres/.test($('#cst').textContent) || !/inactif/.test($('#cl button').textContent)) f.push('jeu gardé cassé : ' + bases + ' ; ' + $('#cst').textContent);
+  } else if (bases !== 'mots,meca,techno,ornitho,ortho' || ![...$('#sx').options].some(o => o.value === 'glouton') || !/1 modifié\(s\), 0 ajouté\(s\), 1 désactivé\(s\)/.test($('#cst').textContent) || $('#nlex').textContent === String(window.VL.LEXN.fr)) f.push('écarts gardés non repris : ' + bases + ' ; ' + $('#cst').textContent);
   return f;
 };
 
