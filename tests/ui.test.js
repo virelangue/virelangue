@@ -112,6 +112,31 @@ const scenario = async () => {
   }
   before = text(); $('#go').click();
   if (!await until(() => text() !== before && text().length > 100)) f.push('pas de phrase longue en mode Québec');
+  {
+    // Longueur et difficulté séparées : une puce de longueur ne touche ni la densité ni l'articulation, et inversement.
+    const puce = (id, n) => document.querySelectorAll(id + ' button')[n], val = id => $('#' + id).value;
+    if (document.querySelectorAll('#lng button').length !== 5 || document.querySelectorAll('#lvl button').length !== 5) f.push('cinq puces de longueur et cinq de difficulté attendues');
+    puce('#lng', 2).click();
+    if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '8') f.push('puce Moyenne : ' + [val('props'), val('orn'), val('den')].join(' '));
+    puce('#lvl', 3).click();
+    if (val('props') !== '2' || val('orn') !== '2' || val('den') !== '9' || val('art') !== '80') f.push('puce Ridicule : ' + [val('props'), val('orn'), val('den'), val('art')].join(' '));
+    if (puce('#lng', 2).getAttribute('aria-pressed') !== 'true' || puce('#lvl', 3).getAttribute('aria-pressed') !== 'true' || puce('#lvl', 0).getAttribute('aria-pressed') !== 'false') f.push('puces de longueur ou de difficulté non marquées');
+    if (!await until(() => /\d+ passages? serrés? sur \d+ syllabes?/.test($('#meta').textContent))) f.push('passages serrés absents : ' + $('#meta').textContent);
+    // Articulation bornée de 0 à 100, écarts fins par défaut, sons voisins proposés sous le tableau.
+    { const e = $('#art'); e.value = 250; e.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (val('art') !== '100') f.push('articulation non plafonnée à 100 : ' + val('art'));
+    if (!$('#ec-fins').checked || $('#ec-grands').checked) f.push('écarts fins non cochés au départ');
+    $('#ec-grands').click();
+    if (!$('#ec-grands').checked) f.push('grands trajets non cochés');
+    $('#ec-fins').click();
+    $('#none').click();
+    if (!$('#voisb').hidden) f.push('sons voisins affichés sans son ciblé');
+    $('#pre button').click();
+    const cibles = () => document.querySelectorAll('#tgt b').length, nc = cibles();
+    if ($('#voisb').hidden || !$('#vois button')) f.push('sons voisins absents');
+    else { $('#vois button').click(); if (cibles() !== nc + 1) f.push('son voisin non ajouté à la cible : ' + cibles()); }
+    $('#none').click(); $('#all').click();
+  }
   if (!/\d+ mots/.test($('#meta').textContent)) f.push('compte de mots absent : ' + $('#meta').textContent);
   if (!/germe \d+/.test($('#meta').textContent)) f.push('germe absent : ' + $('#meta').textContent);
   if ($('label[for=seed]').textContent !== 'Germe') f.push('étiquette Germe absente');
