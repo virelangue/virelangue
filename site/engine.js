@@ -2806,8 +2806,8 @@ function decompose(word,{connu=false}={}){
   const corps=(i,n)=>{
     for(const r of racs){
       if(!colle(w,i,r.id))continue;const j=i+r.id.length,reste=w.length-j;
-      for(const f of sufs)if((reste===f.id.length&&colle(w,j,f.id))||(/i$/.test(r.id)&&f.id[0]==='i'&&reste===f.id.length-1&&colle(w,j,f.id.slice(1))))return [r,f];
-      if(n<3){const k=/o$/.test(r.id)?j:w[j]==='o'?j+1:-1,c=k>0?corps(k,n+1):null;if(c)return [r,...c]}
+      for(const f of sufs){if(reste===f.id.length&&colle(w,j,f.id))return [{...r,s:r.id},{...f,s:f.id}];if(/i$/.test(r.id)&&f.id[0]==='i'&&reste===f.id.length-1&&colle(w,j,f.id.slice(1)))return [{...r,s:r.id},{...f,s:f.id.slice(1)}]}
+      if(n<3){const k=/o$/.test(r.id)?j:w[j]==='o'?j+1:-1,c=k>0?corps(k,n+1):null;if(c)return [{...r,s:r.id+(k>j?'o':'')},...c]}
     }
     return null;
   };
@@ -2818,7 +2818,7 @@ function decompose(word,{connu=false}={}){
       const s=w.slice(i,n),vus=new Set;
       for(const c of [s,s+'e',s.replace(/(.)\1$/,'$1'),s.replace(/qu$/,'c'),s.replace(/gu$/,'g'),s.replace(/el$/,'eau'),s.slice(0,-1),s+'o'])for(const b of SANS.get(sansAccent(c))||[]){
         if(vus.has(b.id)||b.id.length<4)continue;vus.add(b.id);
-        if(M.derive(b.id,{cat:'n',genre:b.g,savant:true}).some(d=>d.f===f.id&&pareil(w.slice(i),d.t)))return [{...b,k:'mot',sens:b.id},f];
+        const d=M.derive(b.id,{cat:'n',genre:b.g,savant:true}).find(d=>d.f===f.id&&pareil(w.slice(i),d.t));if(d)return [{...b,k:'mot',sens:b.id,s:d.t},{...f,s:''}];
       }
     }
     return null;
@@ -2826,17 +2826,19 @@ function decompose(word,{connu=false}={}){
   const voisin=b=>{const a=champsDe(w,'fr').map(x=>x.c);return champsDe(b,'fr').some(x=>a.includes(x.c))};
   const essai=(i,heads)=>{
     const c=corps(i,1)||(!connu&&sousSuffixe(i));if(c)return [...heads,...c];
-    if(heads.length){const s=w.slice(i),b=lex(s);if(b&&(!connu||(s.length>3&&voisin(b.id))))return [...heads,{...b,k:'mot',sens:b.id}]}
+    if(heads.length){const s=w.slice(i),b=lex(s);if(b&&(!connu||(s.length>3&&voisin(b.id))))return [...heads,{...b,k:'mot',sens:b.id,s:b.id}]}
     if(heads.length<3)for(const h of tetes){
       if(heads.some(x=>x.id===h.id))continue;
       // Un préfixe en -o perd son o devant une voyelle (hydravion).
-      for(const s of h.k==='préfixe'&&/o$/.test(h.id)&&/[aeiouyàâéèêîôûœ]/.test(w[i+h.id.length-1]||'')?[h.id,h.id.slice(0,-1)]:[h.id]){if(!colle(w,i,s)||w.length-i-s.length<3)continue;const r=essai(i+s.length,[...heads,h]);if(r)return r}
+      for(const s of h.k==='préfixe'&&/o$/.test(h.id)&&/[aeiouyàâéèêîôûœ]/.test(w[i+h.id.length-1]||'')?[h.id,h.id.slice(0,-1)]:[h.id]){if(!colle(w,i,s)||w.length-i-s.length<3)continue;const r=essai(i+s.length,[...heads,{...h,s}]);if(r)return r}
     }
     return null;
   };
   const P=essai(0,[]);if(!P)return null;
   const de=k=>P.filter(x=>x.k===k),suf=de('suffixe')[0]||null,base=de('mot')[0];
-  return {parts:P.map(x=>piece(x,x.k)),sens:glose(de('renfort'),de('préfixe'),de('racine'),suf,base?base.id:'')};
+  // t : le mot avec les accents de ses pièces (maxiencephalite, maxiencéphalite), ou tel qu'écrit si les pièces ne le recouvrent pas.
+  const vrai=P.map(x=>x.s).join('');
+  return {t:pareil(w,vrai)?vrai:w,parts:P.map(x=>piece(x,x.k)),sens:glose(de('renfort'),de('préfixe'),de('racine'),suf,base?base.id:'')};
 }
 // Mot savant composé, reproductible par germe : un renfort ou non, une ou deux racines, un suffixe, sur le modèle de
 // maxi + encéphal + ite. Parmi 48 tirages, celui qui porte le plus de sons visés. termes fixe les pièces une à une :
@@ -2870,8 +2872,12 @@ function mot(word,{v='fr',cat,genre,sujet}={}){
   const k=LEXI[v].get(t);cat=cat||(k?k.cat:null);genre=genre||(k?k.g:null);
   const verb=!cat&&/^(?:se\s+|s')?[a-zàâäéèêëîïôöûüùçœæ]+(?:er|ir|ïr|re|oir)$/.test(t)&&!(k&&k.cat)&&M.simple(t.replace(/^(?:se\s+|s')/,''));
   if(verb){const c=M.conjugue(t,{genre:sujet}),b=t.replace(/^(?:se\s+|s')/,'');return {t,p:ipa(b,v),cat:'verbe',connu:table(v).ix.has(b),sens:sensDe(b,v),conj:qcConj(c,v),derives:M.derive(t.replace(/^(?:se\s+|s')/,''),{cat:'v'}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t.replace(/^(?:se\s+|s')/,''),{cat:'v'},v)}}
-  cat=cat||'n';genre=genre||M.genreDe(t);
-  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,sens:sensDe(t,v),savant:cat==='n'?decompose(t,{connu:!!k}):null,derives:M.derive(t,{cat,genre,savant:true}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t,{cat,genre,savant:true},v)};
+  cat=cat||'n';
+  // Un mot savant écrit sans ses accents est lu, décliné et prononcé avec (maxiencephalite, maxiencéphalite) ; ecrit garde la saisie.
+  const sv=cat==='n'?decompose(t,{connu:!!k}):null;
+  if(sv&&!k&&sv.t!==t)return {...mot(sv.t,{v,cat,genre,sujet}),ecrit:t};
+  genre=genre||M.genreDe(t);
+  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,sens:sensDe(t,v),savant:sv,derives:M.derive(t,{cat,genre,savant:true}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t,{cat,genre,savant:true},v)};
 }
 // ===== Micro base vectorielle : l'interface =====
 // Une table par variante : une ligne par mot du lexique (noms, adjectifs, verbes), les vecteurs denses rangés bout à

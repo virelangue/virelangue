@@ -562,7 +562,7 @@ function word(keep){
   wr=r;if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
   let o=trail.length>1?`<p class="crumbs">${trail.map((c,i)=>i<trail.length-1?`<button class="lk" data-i="${i}">${esc(c.t)}</button>`:`<b>${esc(c.t)}</b>`).join(' › ')}</p>`:'';
   o+=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p><p><button class="btn" id="wp">Placer dans un poème</button></p>`;
-  if(r.savant)o+=`<p id="wsv">Mot savant : ${esc(r.savant.parts.map(x=>x.t).join(' + '))} · « ${esc(r.savant.sens)} »</p>`;
+  if(r.savant)o+=`<p id="wsv">Mot savant : ${esc(r.savant.parts.map(x=>x.t).join(' + '))} · « ${esc(r.savant.sens)} »${r.ecrit?' · accents rétablis':''}</p>`;
   if(r.conj)o+=conjHTML(r.conj);
   else o+=`<p class="hint">${r.cat}${r.cat==='nom'?(r.genre==='f'?' féminin':' masculin'):''}${r.connu?', au lexique':', genre et sens devinés'}</p>`;
   if(r.derives.length)o+=`<h3>${r.conj?'Mots tirés du verbe':'Mots tirés de ce mot'}</h3><ul class="der">${r.derives.map(d=>`<li>${lk(d)?`<button class="lk" ${lk(d)}>${esc(d.t)}</button>`:`<b>${esc(d.t)}</b>`} <span class="ipa" style="display:inline">/${marks(d.p)}/</span><span>${esc(d.cat)}, ${esc(d.proc)}</span></li>`).join('')}</ul>`;

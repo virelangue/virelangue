@@ -84,6 +84,18 @@ test('mot savant décomposé : avec ou sans accents, sur racines ou sur un mot d
     'génome', 'petite', 'baleine', 'chat', 'tête', 'santé', 'biplan', 'téléphone', 'maison', '', 'a', 'xx yy']) assert.equal(V.decompose(w), null, w);
   assert.equal(pieces(V.mot('maxiencephalite').savant), 'maxi- + encéphal- + -ite');
   assert.equal(pieces(V.mot('otite').savant), 'ot- + -ite');
+  // Écrit sans accents, le mot savant retrouve ceux de ses pièces : il est lu, prononcé et décliné avec.
+  const sansAcc = { maxiencephalite: 'maxiencéphalite', cephalalgie: 'céphalalgie', gastroenterite: 'gastroentérite', electrocardiographie: 'électrocardiographie' };
+  for (const [w, t] of Object.entries(sansAcc)) {
+    assert.equal(V.decompose(w).t, t, w);
+    const m = V.mot(w);
+    assert.equal(m.t, t, w); assert.equal(m.ecrit, w); assert.equal(m.p, V.mot(t).p, w);
+    assert.equal(m.derives[0].t, V.mot(t).derives[0].t, w);
+  }
+  assert.equal(V.mot('maxiencéphalite').ecrit, undefined);
+  assert.equal(V.decompose('hydravion').t, 'hydravion');
+  assert.equal(V.decompose('rotulite').t, 'rotulite');
+  assert.equal(V.mot('verite').t, 'verite');
   assert.equal(V.mot('visite').savant, null);
   assert.equal(V.mot('chat').savant, null);
 });
