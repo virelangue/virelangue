@@ -2,7 +2,7 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.10.0';
+const VERSION='1.11.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
 // Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
@@ -2368,6 +2368,214 @@ function lire(CATS){
   return D;
 }
 // fabrique : un moteur complet sur un jeu de catalogues. Le moteur livré est fabrique(LIVRES) ; VL.creer en bâtit un autre.
+// ---------- permaliens ----------
+// Un permalien est le fragment de l'adresse : #<onglet>?pl=1&app=<version>&cat=<empreinte>&<clé>=<valeur>&…&sig=<empreinte>.
+// Rien n'en part vers un serveur. MANIFESTE déclare chaque réglage de la page, une ligne par réglage ; il sert à écrire le
+// lien, à le relire et à juger la compatibilité dans les deux sens, clé par clé et non d'après l'ordre des versions :
+//   le lien avec l'App : toute clé du lien doit être au manifeste (sinon inconnue, ou retirée si RETIRES la nomme), et sa
+//     valeur dans le domaine que le moteur en place lui donne (variante, catalogues actifs) ;
+//   l'App avec le lien : toute clé du manifeste doit être dans le lien ; une clé absente prend sa valeur neutre (abs, sinon d).
+// Ce qui est compatible s'applique, le reste donne un avis. Règles pour faire évoluer le manifeste (voir AGENTS.md) :
+//   nouveau réglage : une ligne de plus, avec depuis et, s'il change le tirage, abs = la valeur qui rend l'ancien tirage ;
+//   réglage renommé : la ligne garde l'ancienne clé dans ex ; valeur renommée : vx {ancienne: nouvelle} ;
+//   réglage retiré : sa ligne passe dans RETIRES ; une clé ne resert jamais pour un autre sens.
+// Champs d'une ligne : k clé du lien ; o onglet ; nom affiché dans les avis ; t type (ent, choix, texte, sons, jeux, liste,
+// mots) ; d valeur de départ ; e chemin dans l'état gardé par la page (absent : la page lie la clé elle-même) ;
+// c:1 composition de l'onglet (écrite pour l'onglet ouvert seulement) ; dom domaine (liste fixe ou nom d'un domaine du
+// moteur) ; min, max ; lmax longueur d'un texte ; nmax taille d'une liste.
+let SIGL=null;
+const PL_FORMAT=1,PL_ONGLETS=['vir','mots','parasynthetiques','poemes','catalogues'];
+const MANIFESTE=[
+  {k:'var',o:'vir',nom:'Variante',t:'choix',dom:['fr','qc'],d:'fr',e:'v'},
+  {k:'jeux',o:'vir',nom:'Jeux de sons',t:'jeux',d:['s ʃ'],e:'sel'},
+  {k:'sons',o:'vir',nom:'Sons du tableau',t:'sons',d:[],e:'cust'},
+  {k:'props',o:'vir',nom:'Propositions',t:'ent',min:1,d:1,e:'props'},
+  {k:'orn',o:'vir',nom:'Ornements',t:'ent',min:0,d:1,e:'orn'},
+  {k:'den',o:'vir',nom:'Densité',t:'ent',min:1,d:3,e:'den'},
+  {k:'inv',o:'vir',nom:'Mots inventés',t:'ent',min:0,max:100,d:20,e:'inv'},
+  {k:'sens',o:'vir',nom:'Sens',t:'ent',min:0,max:100,d:60,e:'sens'},
+  {k:'enf',o:'vir',nom:'Enfilades',t:'ent',min:0,max:100,d:25,e:'enf'},
+  {k:'theme',o:'vir',nom:'Thème',t:'choix',dom:'themes',d:'',e:'theme'},
+  {k:'voix',o:'vir',nom:'Voix',t:'texte',lmax:120,d:'',e:'voice'},
+  {k:'debit',o:'vir',nom:'Vitesse de lecture',t:'choix',dom:['0.7','0.95','1.3'],d:'0.95',e:'rate'},
+  {k:'germe',o:'vir',nom:'Germe',t:'ent',min:1,max:999999,c:1},
+  {k:'sujet',o:'mots',nom:'Genre du sujet',t:'choix',dom:['m','f'],d:'m'},
+  {k:'scat',o:'mots',nom:'Catalogue du mot savant',t:'choix',dom:'scat',d:''},
+  {k:'sren',o:'mots',nom:'Renfort du mot savant',t:'choix',dom:'sren',d:'?'},
+  {k:'srac',o:'mots',nom:'Racine du mot savant',t:'choix',dom:'srac',d:''},
+  {k:'ssuf',o:'mots',nom:'Suffixe du mot savant',t:'choix',dom:'ssuf',d:''},
+  {k:'mot',o:'mots',nom:'Mot',t:'texte',lmax:80,c:1},
+  {k:'mcat',o:'mots',nom:'Nature du mot',t:'choix',dom:['','n','adj'],c:1},
+  {k:'mgenre',o:'mots',nom:'Genre du mot',t:'choix',dom:['','m','f'],c:1},
+  {k:'pbase',o:'parasynthetiques',nom:'Base',t:'choix',dom:'pbases',vx:{tech:'meca'},d:'mots',e:'pa.base'},
+  {k:'pchamp',o:'parasynthetiques',nom:'Champ de sens',t:'choix',dom:'champs',d:'',e:'pa.champ'},
+  {k:'ppre',o:'parasynthetiques',nom:'Préfixe',t:'choix',dom:'prefixes',d:'auto',e:'pa.pre'},
+  {k:'pen',o:'parasynthetiques',nom:'en-…-er',t:'choix',dom:['auto','1','0'],d:'auto',e:'pa.en'},
+  {k:'plien',o:'parasynthetiques',nom:'Lien',t:'choix',dom:'liens',d:'auto',e:'pa.lien'},
+  {k:'ppron',o:'parasynthetiques',nom:'Pronom',t:'choix',dom:'pronoms',d:'auto',e:'pa.pronom'},
+  {k:'pverbe',o:'parasynthetiques',nom:'Verbe de la première phrase',t:'choix',dom:'verbes',d:'auto',e:'pa.verbe'},
+  {k:'pquest',o:'parasynthetiques',nom:'Question',t:'choix',dom:'questions',d:'auto',e:'pa.question'},
+  {k:'ptemps',o:'parasynthetiques',nom:'Temps',t:'choix',dom:'temps',d:'auto',e:'pa.temps'},
+  {k:'pgerme',o:'parasynthetiques',nom:'Germe du parasynthétique',t:'ent',min:1,max:999999,c:1},
+  {k:'tadjs',o:'parasynthetiques',nom:'Adjectifs',t:'liste',nmax:6,lmax:40,c:1},
+  {k:'tnom',o:'parasynthetiques',nom:'Nom',t:'texte',lmax:80,c:1},
+  {k:'tcomp',o:'parasynthetiques',nom:'Complément',t:'texte',lmax:80,c:1},
+  {k:'ttour',o:'parasynthetiques',nom:'Tournure',t:'texte',lmax:120,c:1},
+  {k:'tgenre',o:'parasynthetiques',nom:'Genre de la base',t:'choix',dom:['m','f'],c:1},
+  {k:'forme',o:'poemes',nom:'Forme',t:'choix',dom:'formes',d:'libre',e:'pf'},
+  {k:'metre',o:'poemes',nom:'Mètre',t:'ent',dom:'metres',d:0,e:'pm'},
+  {k:'compte',o:'poemes',nom:'Compte des syllabes',t:'choix',dom:['','classique','oral'],d:'',e:'pc'},
+  {k:'ptheme',o:'poemes',nom:'Thème du poème',t:'choix',dom:'pthemes',d:'',e:'pth'},
+  {k:'places',o:'poemes',nom:'Mots à placer',t:'mots',nmax:12,lmax:80,d:[],e:'pw'},
+  {k:'pinv',o:'poemes',nom:'Mots inventés du poème',t:'ent',min:0,max:100,d:20,e:'pin'},
+  {k:'morph',o:'poemes',nom:'Morphèmes et formants',t:'liste',dom:'morphemes',nmax:400,d:[],e:'pmo'},
+  {k:'syll',o:'poemes',nom:'Syllabes de chaque vers',t:'texte',lmax:80,d:'',e:'pms'},
+  {k:'rimes',o:'poemes',nom:'Rimes',t:'texte',lmax:80,d:'',e:'pmr'},
+  {k:'texte',o:'poemes',nom:'Poème',t:'texte',lmax:6000,c:1,e:'pt'},
+];
+// Réglages retirés : {k, en: version du retrait, nom}. Le lien qui en porte un reçoit un avis qui le dit, au lieu de « inconnu ».
+const RETIRES=[];
+const PLE={
+  // Empreinte courte d'un texte (FNV-1a sur 32 bits, en base 36) : elle dit si deux tirages sont le même, rien de plus.
+  empreinte(s){let h=0x811c9dc5;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36).padStart(7,'0')},
+  // Dans une valeur, seuls les lettres et chiffres ASCII, - et _ restent tels quels ; l'espace devient +. Le point, la
+  // virgule et le tilde sont donc libres pour séparer les sons d'un jeu, les éléments d'une liste et les champs d'un mot.
+  // encp laisse le point, pour une version ou une valeur d'une liste fixe (1.11.0, 0.95) : rien n'y sépare par un point.
+  enc:s=>encodeURIComponent(String(s)).replace(/[!'()*~.]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g,'+'),
+  encp:s=>PLE.enc(s).replace(/%2E/g,'.'),
+  dec(s){try{return decodeURIComponent(String(s).replace(/\+/g,' '))}catch(e){return null}},
+  cmpv(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0},
+};
+// Fabrique un lecteur-écrivain sur un manifeste et des domaines. domaines(nom, variante) rend la liste des valeurs admises.
+function plCodec(manifeste,retires,domaines,version,catSig){
+  const {empreinte,enc,encp,dec,cmpv}=PLE,parK=new Map,parEx=new Map;
+  for(const m of manifeste){if(parK.has(m.k)||parEx.has(m.k))throw new Error('permalien : clé en double, '+m.k);parK.set(m.k,m);for(const x of m.ex||[]){if(parK.has(x)||parEx.has(x))throw new Error('permalien : clé en double, '+x);parEx.set(x,m)}}
+  for(const r of retires)if(parK.has(r.k)||parEx.has(r.k))throw new Error('permalien : clé retirée encore au manifeste, '+r.k);
+  const dom=(m,v)=>Array.isArray(m.dom)?m.dom:m.dom?domaines(m.dom,v):null;
+  const propre=(s,lmax)=>{s=String(s).replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g,' ');return s.length>lmax?[s.slice(0,lmax),true]:[s,false]};
+  const son=(x,v)=>{const n=N(x);return domaines('sons',v).find(p=>N(p)===n)};
+  const neutre=m=>{const x='abs' in m?m.abs:m.d;return Array.isArray(x)?x.map(y=>y&&typeof y==='object'?{...y}:y):x};
+  // Écriture d'une valeur selon son type.
+  function ecr(m,x){
+    switch(m.t){
+      case 'ent':return String(Math.floor(+x)||0);
+      case 'choix':return encp(x==null?'':x);
+      case 'texte':return enc(x==null?'':x);
+      case 'sons':return (x||[]).map(enc).join('.');
+      case 'jeux':return (x||[]).map(k=>String(k).split(' ').filter(Boolean).map(enc).join('.')).join(',');
+      case 'liste':return (x||[]).map(enc).join(',');
+      case 'mots':return (x||[]).map(w=>typeof w==='string'?enc(w):w&&w.pre?[w.t,'p',w.pre.t,w.pre.p,w.base].map(y=>enc(y==null?'':y)).join('~'):[w.t,w.cat||'',w.genre||''].map(enc).join('~')).join(',');
+    }
+    return '';
+  }
+  // Lecture d'une valeur : {v} si elle s'applique, {ko:raison} sinon ; note dit ce qui a été écarté ou ajusté.
+  function lit(m,brut,v){
+    const D=dom(m,v),un=s=>{const x=dec(s);return x===null?null:x.normalize('NFC')},du=x=>D.find(d=>String(d).normalize('NFC')===x);
+    switch(m.t){
+      case 'ent':{
+        if(!/^-?\d{1,9}$/.test(brut))return {ko:'ce n\'est pas un nombre entier'};
+        let n=+brut;if(D)return D.includes(n)?{v:n}:{ko:'valeur inconnue ici'};
+        if(m.min!==undefined&&n<m.min)return {v:m.min,note:`ramené à ${m.min}`};
+        if(m.max!==undefined&&n>m.max)return {v:m.max,note:`ramené à ${m.max}`};
+        return {v:n}}
+      case 'choix':{
+        let x=un(brut);if(x===null)return {ko:'valeur illisible'};
+        if(m.vx&&Object.prototype.hasOwnProperty.call(m.vx,x))x=m.vx[x];
+        const h=du(x);return h!==undefined?{v:h}:{ko:'valeur inconnue ici'}}
+      case 'texte':{
+        const x=dec(brut);if(x===null)return {ko:'texte illisible'};
+        const[t,coupe]=propre(x,m.lmax||200);return coupe?{v:t,note:`coupé à ${m.lmax||200} caractères`}:{v:t}}
+      case 'sons':{
+        const ok=[],ko=[];for(const b of brut.split('.').filter(Boolean)){const x=un(b),p=x===null?undefined:son(x,v);if(p===undefined)ko.push(x===null?b:x);else if(!ok.includes(p))ok.push(p)}
+        return ko.length?{v:ok,note:`${ko.length>1?'sons absents':'son absent'} de cette variante : ${ko.join(' ')}`}:{v:ok}}
+      case 'jeux':{
+        const P=domaines('jeux',v),ok=[],ko=[];
+        for(const g of brut.split(',').filter(Boolean)){const ps=g.split('.').filter(Boolean).map(un),k=ps.some(x=>x===null)?null:ps.map(N).join(' '),hit=k===null?undefined:P.find(x=>N(x)===k);
+          if(hit===undefined)ko.push(ps.map(x=>x===null?'?':x).join(' '));else if(!ok.includes(hit))ok.push(hit)}
+        return ko.length?{v:ok,note:`${ko.length>1?'jeux de sons absents':'jeu de sons absent'} des catalogues actifs : ${ko.map(x=>'/'+x+'/').join(', ')}`}:{v:ok}}
+      case 'liste':{
+        const ok=[],ko=[];let trop=false;
+        for(const b of brut.split(',').filter(Boolean)){let x=un(b);const h=x!==null&&D?du(x):x;if(x===null||h===undefined||(!D&&x.length>(m.lmax||80))){ko.push(x===null?b:x);continue}x=D?h:propre(x,m.lmax||80)[0];if(ok.includes(x))continue;if(ok.length>=(m.nmax||50)){trop=true;continue}ok.push(x)}
+        const n=[];if(ko.length)n.push(`${ko.length>1?'éléments inconnus':'élément inconnu'} ici : ${ko.slice(0,8).join(', ')}${ko.length>8?'…':''}`);if(trop)n.push(`liste coupée à ${m.nmax||50}`);
+        return n.length?{v:ok,note:n.join(' ; ')}:{v:ok}}
+      case 'mots':{
+        const ok=[],lm=m.lmax||80;let ko=0,trop=false;const CAT=['','n','adj','v','adv'],G=['','m','f'],court=x=>typeof x==='string'&&x.length>0&&x.length<=lm&&!/[\u0000-\u001f]/.test(x);
+        for(const b of brut.split(',').filter(Boolean)){
+          const f=b.split('~').map(un);let w=null;
+          if(f.length===1&&court(f[0]))w=f[0];
+          else if(f.length===3&&court(f[0])&&CAT.includes(f[1])&&G.includes(f[2]))w={t:f[0],cat:f[1],genre:f[2]};
+          else if(f.length===5&&f[1]==='p'&&court(f[0])&&court(f[2])&&court(f[3])&&court(f[4]))w={t:f[0],pre:{t:f[2],p:f[3]},base:f[4]};
+          if(!w){ko++;continue}
+          const t=typeof w==='string'?w:w.t;if(ok.some(y=>(typeof y==='string'?y:y.t)===t))continue;
+          if(ok.length>=(m.nmax||12)){trop=true;continue}ok.push(w)}
+        const n=[];if(ko)n.push(`${ko} ${ko>1?'mots illisibles écartés':'mot illisible écarté'}`);if(trop)n.push(`liste coupée à ${m.nmax||12}`);
+        return n.length?{v:ok,note:n.join(' ; ')}:{v:ok}}
+    }
+    return {ko:'type inconnu'};
+  }
+  // Fragment de l'adresse pour un état {clé: valeur}. Les réglages y sont tous, dans l'ordre du manifeste ; la composition
+  // (c:1) seulement si l'état la donne. sig, l'empreinte de la composition (0 s'il n'y en a pas), ferme toujours le lien :
+  // il finit ainsi sur une lettre ou un chiffre, qu'aucune messagerie ne détache de l'adresse.
+  function ecrire(etat,o={}){
+    const tab=PL_ONGLETS.includes(o.onglet)?o.onglet:'vir',q=['pl='+PL_FORMAT,'app='+encp(version),'cat='+enc(catSig)];
+    for(const m of manifeste){const x=etat?etat[m.k]:undefined;if(m.c){if(x===undefined||x===null||m.o!==tab)continue;q.push(m.k+'='+ecr(m,x))}else q.push(m.k+'='+ecr(m,x===undefined?m.d:x))}
+    q.push('sig='+enc(o.sig||'0'));
+    return '#'+tab+'?'+q.join('&');
+  }
+  const liste=a=>a.length>1?a.slice(0,-1).join(', ')+' et '+a[a.length-1]:a[0]||'';
+  // Lecture d'un fragment. Sans « ? », c'est un simple nom d'onglet (lien:false). Sinon : etat a une valeur pour chaque
+  // réglage du manifeste (celle du lien si elle est compatible, la valeur neutre sinon), compo la composition lue, avis
+  // la liste des réserves, {code, cles, msg}, dans les deux sens de la compatibilité.
+  function lire(frag){
+    let s=String(frag||'');if(s[0]==='#')s=s.slice(1);
+    const i=s.indexOf('?'),nomT=dec(i<0?s:s.slice(0,i))||'',R={lien:i>=0,onglet:PL_ONGLETS.includes(nomT)?nomT:'vir',etat:{},compo:{},avis:[],format:null,app:null,cat:null,sig:null};
+    if(i<0)return R;
+    const A=(code,cles,msg)=>R.avis.push({code,cles,msg});
+    if(nomT&&!PL_ONGLETS.includes(nomT))A('onglet',[],`Onglet « ${nomT} » inconnu de cette version : le lien s'ouvre sur Virelangues.`);
+    const brut=new Map,doubles=[],illis=[];
+    for(const part of s.slice(i+1).split('&')){if(!part)continue;const j=part.indexOf('='),k=dec(j<0?part:part.slice(0,j));if(k===null||!k){illis.push(part.slice(0,24));continue}if(brut.has(k)){doubles.push(k);continue}brut.set(k,j<0?'':part.slice(j+1))}
+    if(illis.length)A('illisible',[],`${illis.length>1?'Morceaux illisibles ignorés':'Morceau illisible ignoré'} : ${illis.join(', ')}.`);
+    if(doubles.length)A('double',doubles,`${doubles.length>1?'Clés répétées':'Clé répétée'} dans le lien (${liste(doubles)}) : la première valeur compte.`);
+    const meta=k=>{const x=brut.has(k)?dec(brut.get(k)):null;brut.delete(k);return x===null?null:x.slice(0,40)};
+    const pl=meta('pl');R.app=meta('app');R.cat=meta('cat');R.sig=meta('sig');if(R.sig==='0')R.sig=null;R.format=pl===null?null:/^\d{1,4}$/.test(pl)?+pl:NaN;
+    if(R.app!==null&&!/^\d+\.\d+\.\d+$/.test(R.app))R.app=null;
+    const de=R.app?`, écrit par la version ${R.app},`:'';
+    if(R.format!==null&&R.format!==PL_FORMAT)A('format',[],`Ce lien${de} suit le format de permalien ${pl}, cette page lit le format ${PL_FORMAT} : il est relu au mieux.`);
+    // Le lien avec l'App : chaque clé du lien est cherchée au manifeste, sous son nom, un ancien nom, ou parmi les réglages retirés.
+    const vu=new Map,inconnues=[],retirees=[];
+    for(const [k,b] of brut){
+      const m=parK.get(k)||parEx.get(k);
+      if(m){if(vu.has(m)){doubles.push(k);continue}vu.set(m,b);continue}
+      const r=retires.find(x=>x.k===k);if(r)retirees.push(r);else inconnues.push(k);
+    }
+    if(inconnues.length){const n=inconnues.length>1,plus=R.app&&cmpv(R.app,version)>0;
+      A('inconnu',inconnues,`${n?'Réglages inconnus':'Réglage inconnu'} de cette version (${version}) : ${liste(inconnues)}. ${plus?`Le lien vient d'une version plus récente (${R.app}) ; `:''}${n?(plus?'ils sont ignorés':'Ils sont ignorés'):(plus?'il est ignoré':'Il est ignoré')}.`)}
+    for(const r of retirees)A('retire',[r.k],`Le réglage « ${r.nom||r.k} » a été retiré${r.en?' à la version '+r.en:''} : il est ignoré.`);
+    // La variante d'abord : les sons, les jeux de sons et les thèmes en dépendent.
+    const mv=parK.get('var');let v='fr';
+    const absents=[],ajoutes=[];
+    const passe=m=>{
+      if(!vu.has(m)){if(m.c)return;R.etat[m.k]=neutre(m);(R.app&&m.depuis&&cmpv(m.depuis,R.app)>0?ajoutes:absents).push(m);return}
+      if(m.c&&m.o!==R.onglet){A('valeur',[m.k],`« ${m.nom} » ne va pas avec l'onglet du lien : ignoré.`);return}
+      const r=lit(m,vu.get(m),v);
+      if(r.ko!==undefined){let b=dec(vu.get(m));b=b===null?vu.get(m):b;A('valeur',[m.k],`« ${m.nom} » : « ${b.length>40?b.slice(0,40)+'…':b} » ne s'applique pas (${r.ko})${m.c?'':' ; valeur de départ gardée'}.`);if(!m.c)R.etat[m.k]=neutre(m);return}
+      if(r.note)A('partiel',[m.k],`« ${m.nom} » : ${r.note}.`);
+      if(m.c)R.compo[m.k]=r.v;else R.etat[m.k]=r.v;
+    };
+    if(mv){passe(mv);v=R.etat[mv.k]==='qc'?'qc':'fr'}
+    for(const m of manifeste)if(m!==mv)passe(m);
+    // L'App avec le lien : ce que la page règle et que le lien ne dit pas.
+    if(ajoutes.length)A('absent',ajoutes.map(m=>m.k),`Le lien${de} ne connaît pas ${ajoutes.length>1?'les réglages ajoutés':'le réglage ajouté'} depuis (${liste(ajoutes.map(m=>m.nom))}) : valeur neutre.`);
+    if(absents.length)A('absent',absents.map(m=>m.k),`Le lien${de} ne dit rien ${absents.length>1?'de '+absents.length+' réglages':'d\'un réglage'} de cette page (${liste(absents.slice(0,6).map(m=>m.nom))}${absents.length>6?'…':''}) : valeur de départ.`);
+    if(R.cat!==null&&R.cat!==catSig)A('catalogues',[],R.cat==='0'?'Le lien a été écrit avec les catalogues livrés, et cette page tourne sur tes catalogues modifiés : le tirage peut différer.':catSig==='0'?'Le lien a été écrit avec des catalogues modifiés, que le lien ne transporte pas : cette page tourne sur les catalogues livrés, et le tirage peut différer.':'Le lien a été écrit avec d\'autres catalogues modifiés que les tiens : le tirage peut différer.');
+    return R;
+  }
+  const defauts=()=>Object.fromEntries(manifeste.filter(m=>!m.c).map(m=>[m.k,neutre({d:m.d})]));
+  return {FORMAT:PL_FORMAT,ONGLETS:[...PL_ONGLETS],MANIFESTE:manifeste.map(m=>({...m})),RETIRES:retires.map(r=>({...r})),version,cat:catSig,ecrire,lire,defauts,empreinte,domaine:(k,v)=>{const m=parK.get(k),D=m?dom(m,v==='qc'?'qc':'fr'):null;return D?[...D]:null},
+    // Le même lecteur-écrivain sur un autre manifeste : sert aux tests à jouer une version d'avant ou d'après.
+    avec:(o={})=>plCodec(o.manifeste||manifeste,o.retires||retires,o.domaines||domaines,o.version||version,o.cat||catSig)};
+}
+
 function fabrique(CATS){
 const D=lire(CATS);
 
@@ -4328,7 +4536,22 @@ function parasynthetique({groups=[],seed=1,v='fr',adj=3,termes}={}){
 }
 const conjugue=(inf,o={})=>qcConj(M.conjugue(inf,o),o.v);
 
-return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,compte,derives,sem,poeme,ALLV,DET,PREPS,mapVar,QC,ipa,mot,parasynthetique,FORMULE:M.FORMULE,conjugue,M,savant,decompose,
+// Permaliens : les domaines viennent du moteur en place, donc des catalogues actifs. cat vaut '0' pour les catalogues
+// livrés, sinon l'empreinte du jeu actif : le lien ne transporte pas les catalogues, il dit seulement s'ils ont changé.
+const permalien=(()=>{
+  const F=M.FORMULE,u=a=>[...new Set(a)],pc=()=>u([...PIECES.racines,...PIECES.suffixes].map(x=>x.cat));
+  const DOM={
+    sons:v=>[...INV[v].c,...INV[v].v].map(x=>x[0]),jeux:v=>PRESETS[v].map(p=>p.k),
+    themes:v=>['','-',...sem.themes(v)],pthemes:v=>['',...sem.themes(v)],champs:()=>['',...sem.champs.map(f=>f.c)],
+    pbases:()=>['mots',...Object.keys(F.tournures).filter(d=>F.tournures[d].length)],
+    prefixes:()=>['auto',...F.prefixes],liens:()=>['auto',...F.liens],pronoms:()=>['auto',...F.pronoms],verbes:()=>['auto',...F.verbes],questions:()=>['auto',...F.questions],temps:()=>['auto',...F.temps],
+    formes:()=>poeme.FORMES.map(f=>f.id),metres:()=>poeme.METRES.map(x=>x[0]),morphemes:()=>poeme.MORPHEMES.map(m=>m.id),
+    scat:()=>['',...pc()],sren:()=>['?','',...PIECES.renforts.map(r=>r.id)],srac:()=>['',...PIECES.racines.map(r=>r.id)],ssuf:()=>['',...PIECES.suffixes.map(x=>x.id)],
+  };
+  const sig=PLE.empreinte(JSON.stringify(CATS.map(copie)));if(SIGL===null)SIGL=PLE.empreinte(JSON.stringify(LIVRES.map(copie)));
+  return plCodec(MANIFESTE,RETIRES,(nom,v)=>DOM[nom](v==='qc'?'qc':'fr'),VERSION,sig===SIGL?'0':sig);
+})();
+return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,compte,derives,sem,poeme,ALLV,DET,PREPS,mapVar,QC,ipa,mot,parasynthetique,FORMULE:M.FORMULE,conjugue,M,savant,decompose,permalien,
   PIECES:{renforts:PIECES.renforts.map(x=>({...x})),prefixes:PIECES.prefixes.map(x=>({...x})),racines:PIECES.racines.map(x=>({...x})),suffixes:PIECES.suffixes.map(x=>({...x}))},
   CATALOGUES:D.cats.map(c=>({...c,champs:[...c.champs]})),rapport:D.rapport.map(r=>({...r}))};
 }
