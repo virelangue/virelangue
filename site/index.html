@@ -216,10 +216,12 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <div class="set">
     <div>
       <h2>Formule</h2>
-      <p class="hint" style="margin:0">« Composer » tire de nouveaux mots. Chaque terme s'ajuste ensuite, et les trois phrases suivent. La base choisie, le pronom, la question, le préfixe et le lien restent d'un tirage à l'autre.</p>
+      <p class="hint" style="margin:0">« Composer » tire de nouveaux mots. Chaque terme s'ajuste ensuite, et les trois phrases suivent. La base choisie, le champ de sens, le pronom, la question, le temps, le préfixe et le lien restent d'un tirage à l'autre.</p>
     </div>
     <div><label class="lab" for="fb">Base</label><select id="fb"><option value="mots">Mots du lexique</option><option value="med">Tournure médicale</option><option value="tech">Tournure technique</option></select></div>
     <div id="fbm" class="set">
+      <div><label class="lab" for="fx">Champ de sens</label><select id="fx" aria-describedby="fxh"></select>
+        <p class="hint" id="fxh" style="margin-top:6px">Le tirage prend ses adjectifs, son nom et son complément dans ce champ. Changer de champ tire d'autres mots avec le même germe.</p></div>
       <div><label class="lab" for="fa">Adjectifs</label><input type="text" id="fa" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="fah">
         <p class="hint" id="fah" style="margin-top:6px">Une espace entre deux adjectifs, six au plus. Ceux du lexique s'accordent avec le nom.</p></div>
       <div><label class="lab" for="fn">Nom</label><input type="text" id="fn" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -235,6 +237,7 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
       <p class="hint" style="margin-top:6px">« dé- » devient « dés- » devant une voyelle, mais reste « dé- » devant « en- ». Choisis « dés- » pour obtenir « désen… ».</p></div>
     <div><label class="lab" for="fs">Pronom et verbe de la première phrase</label><div class="row"><select id="fs"></select><select id="fv" aria-label="Verbe de la première phrase"></select></div></div>
     <div><label class="lab" for="fq">Question</label><select id="fq"></select></div>
+    <div><label class="lab" for="ftm">Temps de la question et de la réponse</label><select id="ftm"></select></div>
     <div><label class="lab" for="pas">Germe</label>
       <div class="row"><input type="number" id="pas" min="1" max="999999" inputmode="numeric"><button id="par" class="btn">Rejouer ce germe</button></div></div>
     <div><button id="fz" class="btn">Revenir à la formule de départ</button></div>
@@ -280,6 +283,8 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
       <p class="hint" id="pinh" style="margin-top:6px">Part des racines du contexte qui proposent aussi un mot tiré d'elles par les morphèmes (pieuvre, pieuvresque). Un mot inventé est marqué d'un astérisque.</p></div>
     <div><span class="lab" id="pmol">Morphèmes</span><div id="pmo" class="chips sm" role="group" aria-labelledby="pmol" aria-describedby="pmoh"></div>
       <p class="hint" id="pmoh" style="margin-top:6px">Sans choix, tous servent, sauf archi-, super- et mini-. Avec un choix, seuls les morphèmes choisis servent ; deux d'entre eux peuvent s'empiler (re- sur dé-).</p></div>
+    <div><span class="lab" id="pmvl">Formants savants</span><div id="pmv" class="chips sm" role="group" aria-labelledby="pmvl" aria-describedby="pmvh"></div>
+      <p class="hint" id="pmvh" style="margin-top:6px">Médecine (-ite, -ectomie, cardio-) et technique (-omètre, hydro-, électro-). Sans choix, ils ne servent qu'aux noms du corps, de la médecine, des soins, de la mécanique et des outils (rotulite, hydropiston). Choisis, ils servent à tous les noms (baleinectomie).</p></div>
   </div>
   </div>
 </div></section>
@@ -290,8 +295,8 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
   <p>Allongement et diphtongaison, dans la dernière syllabe fermée de chaque mot, au registre familier courant : la voyelle s'allonge devant /ʁ v z ʒ/ et, par nature, pour /ɑ o ø/, les nasales et le /ɛ/ écrit ê, ai, ei ; puis elle se diphtongue : père [paɛ̯ʁ], fête [faɛ̯t], neige [naɛ̯ʒ], pâte [pɑʊ̯t], bord [bɑɔ̯ʁ], cœur [kaœ̯ʁ], rose [ʁoʊ̯z], creuse [kʁøʏ̯z], ronde [ʁõʊ̯̃d]. Restent longues sans diphtongue : /iː yː uː aː ãː/ (cuir, mur, ours, plage, ange), /ɑː/ après /w/ (trottoir) et /ɛː ɔː/ devant /v/ ou /ʒ/ (chèvre, loge). Chaque mot est transcrit comme en fin de groupe ; dans la phrase réelle, la diphtongue varie selon la place, le débit et la personne. Pas de réductions familières (moé, toé).</p>
   <p>Mots : transcription graphie → API par règles, conjugaison par temps primitifs (modèles du 3e groupe et irréguliers), règles de pluriel, de féminin et de dérivation ; aucune liste de formes. Un mot inventé se lit comme un mot français de même orthographe.</p>
-  <p>Parasynthétiques : la base est un groupe de mots du lexique (adjectifs, nom, lien, complément) ou une tournure, médicale ou technique, prise dans les listes embarquées ou écrite à la main. Le dernier mot de la base donne le verbe ; le préfixe et « en- » se soudent devant, avec élision du e muet devant une voyelle. Trois phrases suivent la formule : la première pose le sujet, la deuxième interroge en inversant le sujet (je et tu, nous et vous s'échangent), la troisième répond au futur. Les mots écrits à la main sont lus par les règles ; le genre deviné se corrige dans la formule.</p>
-  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement. Morphèmes, mots et parasynthétiques s'emploient en complément du lexique : un mot tiré d'une racine garde son sens, s'accorde, se conjugue, se compte et rime par les règles ; un mot inventé que tu écris toi-même est reconnu s'il se ramène à une racine du lexique, sinon il est lu comme il s'écrit.</p>
+  <p>Parasynthétiques : la base est un groupe de mots du lexique (adjectifs, nom, lien, complément) ou une tournure, médicale ou technique, prise dans les listes embarquées ou écrite à la main. Le dernier mot de la base donne le verbe ; le préfixe et « en- » se soudent devant, avec élision du e muet devant une voyelle. Trois phrases suivent la formule : la première pose le sujet, la deuxième interroge en inversant le sujet (je et tu, nous et vous s'échangent), la troisième répond ; toutes deux suivent le temps choisi, futur au départ (« te déensclérosenplaqueras-tu », « t'es-tu déensclérosenplaqué »). Avec un champ de sens, les mots du tirage viennent de ce champ, complété par ses voisins les plus proches quand il est mince. Les mots écrits à la main sont lus par les règles ; le genre deviné se corrige dans la formule.</p>
+  <p>Poèmes : chaque mot est lu par le lexique ou par les règles, puis ses syllabes sont comptées. Compte classique : un e muet compte devant une consonne, s'élide devant une voyelle et tombe en fin de vers ; compte oral : les voyelles prononcées. La synérèse est appliquée partout (« lion » vaut une syllabe) et l'hiatus n'est pas signalé. La rime se juge sur la prononciation de France, de la dernière voyelle à la fin du mot ; deux formes d'un même mot ne riment pas. Les vers proposés suivent des gabarits de grammaire : la mesure et la rime sont justes, le sens reste à ton jugement. Morphèmes, mots et parasynthétiques s'emploient en complément du lexique : un mot tiré d'une racine garde son sens, s'accorde, se conjugue, se compte et rime par les règles ; un mot inventé que tu écris toi-même est reconnu s'il se ramène à une racine du lexique, sinon il est lu comme il s'écrit. Les formants savants (-ite, -ose, -ectomie, -algie, -ologie, cardio-, neuro-, -omètre, électro-, hydro-…) se soudent aux noms : l'onglet Mots les montre pour tout nom, le générateur et les poèmes les réservent aux noms de médecine et de technique, sauf choix contraire dans Poèmes.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; verbes à la 3e personne, au présent, à l'imparfait, au futur ou au passé composé ; un mot dérivé peut tomber sur un mot rare qui existe ; le sens est souvent absurde, c'est le but.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis, dans l'onglet Virelangues : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
@@ -503,7 +508,7 @@ $('#wo').addEventListener('click',e=>{
   $('#w').value=trail[trail.length-1].t;word(true);$('#w').scrollIntoView({block:'nearest'});
 });
 // Parasynthétiques : le germe tire les mots, puis chaque terme de la formule s'ajuste. Les termes tirés (adjectifs, nom,
-// complément, tournure, genre) repartent à chaque tirage ; la base, le pronom, la question, le préfixe et le lien restent,
+// complément, tournure, genre) repartent à chaque tirage ; la base, le champ, le pronom, la question, le temps, le préfixe et le lien restent,
 // gardés avec les réglages. « en- » et le verbe de la première phrase suivent la base tant qu'on n'y touche pas.
 const F=V.FORMULE;
 if(!st.pa||typeof st.pa!=='object'||Array.isArray(st.pa))st.pa={};
@@ -511,7 +516,7 @@ let par=null,pat={},pacj=false,pasd=0,pald='';
 const paBase=()=>['mots','med','tech'].includes(st.pa.base)?st.pa.base:'mots';
 function paTermes(){
   const b=paBase(),t=b==='mots'?{base:'mots'}:{base:'tournure',domaine:b};
-  for(const k of ['pronom','question','pre','verbe','lien'])if(typeof st.pa[k]==='string')t[k]=st.pa[k];
+  for(const k of ['pronom','question','temps','pre','verbe','lien','champ'])if(typeof st.pa[k]==='string')t[k]=st.pa[k];
   if(typeof st.pa.en==='boolean')t.en=st.pa.en;
   return Object.assign(t,pat);
 }
@@ -521,6 +526,9 @@ $('#fp').innerHTML=opt(F.prefixes,x=>x?x+'-':'sans préfixe');
 $('#fs').innerHTML=opt(F.pronoms,x=>x);
 $('#fv').innerHTML=opt(F.verbes,x=>x);
 $('#fq').innerHTML=opt(F.questions,x=>x?x[0].toUpperCase()+x.slice(1)+' … ?':'Sans mot interrogatif');
+const maj=x=>x[0].toUpperCase()+x.slice(1);
+$('#ftm').innerHTML=opt(F.temps,maj);
+$('#fx').innerHTML='<option value="">Tous les champs</option>'+V.sem.champs.map(f=>[f.c,maj(f.nom)]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([c,n])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('');
 function paShow(all){
   const r=par=V.parasynthetique({groups:groups(),seed:pasd,v:st.v,termes:paTermes()}),b=paBase();
   $('#fb').value=b;$('#fbm').hidden=b!=='mots';$('#fbt').hidden=b==='mots';$('#pas').value=pasd;
@@ -532,7 +540,7 @@ function paShow(all){
   $('#pac').textContent=pacj?'Masquer la conjugaison':'Conjuguer';
   const t=r.termes,txt=(k,v)=>{const e=$(k);if(all||e!==document.activeElement)e.value=v};
   txt('#fa',t.adjs.join(' '));txt('#fn',t.nom);txt('#fc',t.comp);txt('#ft',t.tournure);
-  $('#fg').value=t.genre;$('#fl').value=t.lien;$('#fp').value=t.pre;$('#fe').checked=!!t.en;$('#fs').value=t.pronom;$('#fv').value=t.verbe;$('#fq').value=t.question;
+  $('#fg').value=t.genre;$('#fl').value=t.lien;$('#fp').value=t.pre;$('#fe').checked=!!t.en;$('#fs').value=t.pronom;$('#fv').value=t.verbe;$('#fq').value=t.question;$('#ftm').value=t.temps;$('#fx').value=t.champ;
 }
 function paNew(seed){pasd=seed||1+Math.floor(Math.random()*999999);pat={};paShow(true)}
 $('#pa').addEventListener('click',()=>paNew());
@@ -547,8 +555,9 @@ $('#fc').addEventListener('input',()=>{pat.comp=$('#fc').value;paShow()});
 $('#ft').addEventListener('input',()=>{pat.tournure=$('#ft').value;delete pat.genre;paShow()});
 for(const k of ['#fa','#fn','#fc','#ft'])$(k).addEventListener('change',()=>paShow(true));
 $('#fg').addEventListener('change',()=>{pat.genre=$('#fg').value;paShow()});
-for(const [k,c] of [['#fl','lien'],['#fp','pre'],['#fs','pronom'],['#fv','verbe'],['#fq','question']])$(k).addEventListener('change',()=>{st.pa[c]=$(k).value;save();paShow()});
+for(const [k,c] of [['#fl','lien'],['#fp','pre'],['#fs','pronom'],['#fv','verbe'],['#fq','question'],['#ftm','temps']])$(k).addEventListener('change',()=>{st.pa[c]=$(k).value;save();paShow()});
 $('#fe').addEventListener('change',()=>{st.pa.en=$('#fe').checked;save();paShow()});
+$('#fx').addEventListener('change',()=>{st.pa.champ=$('#fx').value;pat={};save();paShow(true)});
 $('#fz').addEventListener('click',()=>{st.pa={};pat={};save();paShow(true)});
 $('#wgo').addEventListener('click',()=>word());
 $('#w').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();word()}});
@@ -573,7 +582,8 @@ function poemeSets(){
   $('#pctx').textContent=`Variante ${st.v==='qc'?'du Québec':'de France'} : elle fixe le lexique des suggestions.`;
   $('#pwc').innerHTML=st.pw.map((w,i)=>{const n=PO.nature(w,st.v),tag=!n||n.lexique?'':n.para?'parasynthétique':(n.cat?n.cat+' ':'')+'hors lexique';return `<button data-i="${i}" aria-label="Enlever ${esc(pwt(w))}">${esc(pwt(w))}${tag?`<span>${tag}</span>`:''}</button>`}).join('');
   $('#pin').value=st.pin;
-  $('#pmo').innerHTML=PO.MORPHEMES.map(m=>`<button data-m="${esc(m.id)}" aria-pressed="${st.pmo.includes(m.id)}" aria-label="${esc(m.nom)} : ${esc(m.sens)}">${esc(m.nom)}</button>`).join('');
+  const pmb=sv=>PO.MORPHEMES.filter(m=>!m.savant===!sv).map(m=>`<button data-m="${esc(m.id)}" aria-pressed="${st.pmo.includes(m.id)}" aria-label="${esc(m.nom)} : ${esc(m.sens)}">${esc(m.nom)}</button>`).join('');
+  $('#pmo').innerHTML=pmb(false);$('#pmv').innerHTML=pmb(true);
 }
 const pchips=(el,L)=>{el.innerHTML=L.map(x=>`<button data-t="${esc(x.t)}">${esc(x.t)}${x.neo?'*':''}</button>`).join('')};
 function poeme(){
@@ -620,7 +630,7 @@ $('#ppa').addEventListener('click',()=>{const m=PO.parasynthetique(popts({seed:1
 const setPin=v=>{v=Math.floor(+v);st.pin=isFinite(v)?Math.max(0,Math.min(100,v)):0;$('#pin').value=st.pin;save();poeme()};
 document.querySelectorAll('button[data-pd]').forEach(b=>b.addEventListener('click',()=>setPin(st.pin+ +b.dataset.pd)));
 $('#pin').addEventListener('change',()=>setPin($('#pin').value));
-$('#pmo').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const i=st.pmo.indexOf(b.dataset.m);if(i<0)st.pmo.push(b.dataset.m);else st.pmo.splice(i,1);b.setAttribute('aria-pressed',i<0);save();poeme()});
+for(const k of ['#pmo','#pmv'])$(k).addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const i=st.pmo.indexOf(b.dataset.m);if(i<0)st.pmo.push(b.dataset.m);else st.pmo.splice(i,1);b.setAttribute('aria-pressed',i<0);save();poeme()});
 $('#pset').addEventListener('click',()=>{go('vir');$('#sons').scrollIntoView({block:'start'})});
 $('#pcp').addEventListener('click',()=>{const s=$('#pt').value,b=$('#pcp');if(!s.trim())return;
   const fb=()=>{const a=$('#pt');a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}flash(b,ok?'Copié':'Copie refusée')};

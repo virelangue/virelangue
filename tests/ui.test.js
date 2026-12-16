@@ -172,6 +172,7 @@ const scenario = async () => {
   if (dits().length !== 3 || !/-tu \?$/.test(dits()[1]) || !/^dé/.test($('#paw').textContent) || !$('#fn').value || !$('#fa').value || !$('#fc').value) f.push('parasynthétique absent à l’ouverture : ' + $('#pao').textContent.slice(0, 200));
   if ($('#fb').value !== 'mots' || !shown('#fn') || shown('#ft') || $('#fs').value !== 'je' || $('#fq').value !== 'quand' || $('#fp').value !== 'dé' || $('#fe').checked || $('#fv').value !== 'être') f.push('formule de départ inattendue');
   if ($('#fs').options.length !== 9 || $('#fq').options.length < 12 || $('#fp').options.length < 6 || $('#fl').options.length < 8) f.push('listes de la formule incomplètes');
+  if ($('#ftm').options.length !== 6 || $('#ftm').value !== 'futur' || $('#fx').options.length < 40 || $('#fx').value !== '' || !shown('#fx') || !shown('#ftm')) f.push('temps ou champ de sens absents de la formule : ' + $('#ftm').value + ' / ' + $('#fx').value);
   // Même germe, même mot ; « Composer » garde le pronom et la question choisis.
   set('#pas', '5'); $('#par').click(); const pa5 = $('#paw').textContent;
   $('#pa').click(); set('#pas', '5'); $('#par').click();
@@ -180,8 +181,15 @@ const scenario = async () => {
   if (!/^Nous sommes d(?:es? |')/.test(dits()[0]) || !/^Pourquoi vous .*-vous \?$/.test(dits()[1]) || !/^Nous nous .* parce que /.test(dits()[2]) || $('#paw').textContent !== pa5) f.push('pronom ou question sans effet : ' + dits().join(' | '));
   $('#pa').click();
   if (!/^Pourquoi vous .*-vous \?$/.test(dits()[1]) || $('#fs').value !== 'nous') f.push('pronom et question perdus au tirage suivant : ' + dits()[1]);
-  // Les mots s'écrivent à la main : adjectifs accordés, nom, lien, complément.
+  // Le champ de sens : le tirage y prend ses mots, et le champ reste au tirage suivant.
   set('#fs', 'je'); set('#fq', 'quand');
+  const medical = w => ['fr', 'qc'].some(v => (window.VL.sem.champsDe(w, v) || []).some(x => x.c === 'p'));
+  set('#fx', 'p');
+  if (!medical($('#fn').value) || !medical($('#fc').value) || !/-tu \?$/.test(dits()[1])) f.push('tirage hors du champ choisi : ' + $('#fa').value + ' ' + $('#fn').value + ' ' + $('#fc').value);
+  $('#pa').click();
+  if ($('#fx').value !== 'p' || !medical($('#fn').value) || JSON.parse(localStorage.getItem('vl2.s')).pa.champ !== 'p') f.push('champ de sens perdu au tirage suivant : ' + $('#fx').value + ' ' + $('#fn').value);
+  set('#fx', '');
+  // Les mots s'écrivent à la main : adjectifs accordés, nom, lien, complément.
   tape('#fa', 'gros gras grand'); tape('#fn', 'grain'); tape('#fc', 'orge');
   if ($('#paw').textContent !== 'dégrosgrasgrandgraindorger' || dits()[1] !== 'Quand te dégrosgrasgrandgraindorgeras-tu ?' || $('#fg').value !== 'm') f.push('termes écrits à la main sans effet : ' + $('#paw').textContent);
   tape('#fn', 'baleine'); tape('#fa', 'gros'); tape('#fc', '');
@@ -191,6 +199,13 @@ const scenario = async () => {
   if (shown('#fn') || !shown('#ft') || !$('#ft').value || document.querySelectorAll('#ftl option').length < 100 || !$('#fe').checked || $('#fv').value !== 'avoir') f.push('tournure médicale non tirée : ' + $('#ft').value);
   tape('#ft', 'sclérose en plaques');
   if ($('#paw').textContent !== 'déensclérosenplaquer' || dits()[0] !== "J'ai une sclérose en plaques." || dits()[1] !== 'Quand te déensclérosenplaqueras-tu ?') f.push('sclérose en plaques : ' + dits().join(' | '));
+  // Le temps de la question et de la réponse.
+  set('#ftm', 'passé composé');
+  if (dits()[1] !== "Quand t'es-tu déensclérosenplaqué ?" || !/^Je me suis déensclérosenplaqué quand /.test(dits()[2]) || $('#paw').textContent !== 'déensclérosenplaquer') f.push('passé composé : ' + dits().join(' | '));
+  set('#ftm', 'passé simple');
+  if (dits()[1] !== 'Quand te déensclérosenplaquas-tu ?' || shown('#fx') || JSON.parse(localStorage.getItem('vl2.s')).pa.temps !== 'passé simple') f.push('passé simple : ' + dits().join(' | '));
+  set('#ftm', 'futur');
+  if (dits()[1] !== 'Quand te déensclérosenplaqueras-tu ?') f.push('retour au futur : ' + dits()[1]);
   set('#fp', 'dés');
   if ($('#paw').textContent !== 'désensclérosenplaquer') f.push('préfixe dés- sans effet : ' + $('#paw').textContent);
   $('#fe').checked = false; $('#fe').dispatchEvent(new Event('change', { bubbles: true })); set('#fp', 're');
@@ -205,7 +220,7 @@ const scenario = async () => {
   if (/undefined|NaN|\bnull\b/.test($('#parasynthetiques').textContent)) f.push('valeur vide dans Parasynthétiques');
   if ($('#parasynthetiques').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Parasynthétiques plus large que la page');
   $('#fz').click();
-  if ($('#fb').value !== 'mots' || !shown('#fn') || $('#fp').value !== 'dé' || !/^dé/.test($('#paw').textContent) || Object.keys(JSON.parse(localStorage.getItem('vl2.s')).pa).length) f.push('retour à la formule de départ : ' + $('#paw').textContent);
+  if ($('#fb').value !== 'mots' || !shown('#fn') || $('#fp').value !== 'dé' || !/^dé/.test($('#paw').textContent) || $('#ftm').value !== 'futur' || $('#fx').value !== '' || Object.keys(JSON.parse(localStorage.getItem('vl2.s')).pa).length) f.push('retour à la formule de départ : ' + $('#paw').textContent);
   $('#t-mots').click();
   // Combinaisons de combinaisons : re- sur dé-, et un mot tiré se décline à son tour, avec son fil.
   $('#w').value = 'douaner'; $('#wgo').click();
@@ -268,6 +283,13 @@ const scenario = async () => {
   else { esques()[0].click(); if (!/esque$/.test($('#pt').value) || !/syllabes/.test(etat())) f.push('mot inventé non ajouté : ' + $('#pt').value + ' ; ' + etat()); }
   $('#pmo button[data-m="esque"]').click(); set('#pin', '20');
   if ($('#pmo button[aria-pressed="true"]') || JSON.parse(localStorage.getItem('vl2.s')).pin !== 20) f.push('réglages des mots inventés non gardés');
+  // Formants savants : rangés à part ; choisi, -ectomie sert à tous les noms.
+  if (document.querySelectorAll('#pmv button[data-m]').length !== 19 || $('#pmo button[data-m="ectomie"]') || !shown('#pmv')) f.push('formants savants absents ou mal rangés');
+  $('#pmv button[data-m="ectomie"]').click(); set('#pin', '100'); ecris('les marins voient une ');
+  const ectomies = () => [...document.querySelectorAll('#pss button')].filter(b => /ectomie\*$/.test(b.textContent));
+  if ($('#pmv button[data-m="ectomie"]').getAttribute('aria-pressed') !== 'true' || !await until(() => ectomies().length > 4)) f.push('aucun mot en -ectomie proposé : ' + $('#pss').textContent.slice(0, 200));
+  $('#pmv button[data-m="ectomie"]').click(); set('#pin', '20');
+  if ($('#pmv button[aria-pressed="true"]') || JSON.parse(localStorage.getItem('vl2.s')).pmo.length) f.push('formant savant non retiré');
   // Un parasynthétique composé sur place, puis un mot inventé et un parasynthétique placés depuis leurs onglets.
   $('#ppa').click();
   if (document.querySelectorAll('#pwc button').length !== 2 || !/parasynthétique/.test($('#pwc').textContent)) f.push('parasynthétique non composé : ' + $('#pwc').textContent);

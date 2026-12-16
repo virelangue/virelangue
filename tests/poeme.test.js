@@ -190,6 +190,10 @@ test('morphèmes : catalogue, part de mots inventés, familles choisies', () => 
   assert.ok(P.MORPHEMES.length >= 25);
   for (const m of P.MORPHEMES) assert.ok(m.id && m.nom && m.sens, JSON.stringify(m));
   for (const id of ['re', 'dé', 'esque', 'eur', 'age', 'ité', 'dim']) assert.ok(P.MORPHEMES.some(m => m.id === id), id);
+  assert.equal(new Set(P.MORPHEMES.map(m => m.id)).size, P.MORPHEMES.length);
+  assert.equal(P.MORPHEMES.filter(m => m.savant === 'med').length, 11);
+  assert.equal(P.MORPHEMES.filter(m => m.savant === 'tech').length, 8);
+  assert.ok(P.MORPHEMES.filter(m => !m.savant).length >= 25);
   for (const v of ['fr', 'qc']) {
     const o = { ...large, forme: 'libre', theme: 'M', v, seed: 1 };
     // Sans part demandée ni mot choisi, rien d'inventé : le vocabulaire actuel reste seul.
@@ -249,6 +253,28 @@ test('mots inventés : compte et rime justes, même lecture dans une page neuve'
   assert.equal(P.suggere({ forme: 'libre', texte: 'un dédouanage ' }).etat, 'nom');
   assert.equal(P.suggere({ forme: 'libre', texte: 'le marin redédouane ' }).etat, 'verbe');
   assert.equal(P.suggere({ forme: 'libre', texte: 'le schtroumpf ' }).etat, 'nom');
+});
+
+test('formants savants dans les poèmes : par défaut pour la médecine et la technique, choisis pour tous les noms', () => {
+  const SAV = /(?:ite|ose|ectomie|algie|ologie|ologue|oscopie|othérapie|ophobie|omètre|ographe)$|^(?:cardio?|neuro?|électro?|hydro?|thermo?|turbo?|micro?|télé)/;
+  for (const v of ['fr', 'qc']) {
+    const o = { ...large, forme: 'libre', v, seed: 1, inventes: 100 }, n = x => neufs(P.suggere({ ...o, ...x }).suite);
+    // Choisi, un formant sert à tous les noms, et sert seul.
+    const ect = n({ theme: 'M', texte: 'les marins voient une ', morphemes: ['ectomie'] });
+    assert.ok(ect.length >= 8 && ect.every(t => /ectomie$/.test(t)), `${v} : ${ect.join(' ')}`);
+    const hyd = n({ theme: 'X', texte: 'le piston ', morphemes: ['hydro'] });
+    assert.ok(hyd.length >= 5 && hyd.every(t => /hydr/.test(t)), `${v} : ${hyd.join(' ')}`);
+    // Sans choix : la mer n'en reçoit pas, la médecine oui.
+    assert.deepEqual(n({ theme: 'M', texte: 'la baleine ' }).filter(t => SAV.test(t) && /ectomie|oscopie|ophobie|othérapie|omètre|^hydro|^cardio|^électro/.test(t)), []);
+    assert.ok(n({ theme: 'p', texte: 'la rotule ' }).some(t => /ectomie|oscopie|ophobie|othérapie|algie|ite$|^cardio|neuro/.test(t)), `${v} : ${n({ theme: 'p', texte: 'la rotule ' }).join(' ')}`);
+  }
+  // Écrit à la main, le mot se ramène à sa racine : il se compte, rime et garde son sens.
+  const l = t => P.analyse({ texte: t, forme: 'libre' }).lignes[0];
+  assert.equal(l('les marins voient une baleinectomie').fin, 'baleine');
+  assert.equal(l('les marins voient une baleinectomie').n, 11);
+  assert.equal(l('les marins voient une baleinectomie').cle, 'i');
+  assert.equal(P.suggere({ forme: 'libre', texte: 'une baleinectomie ' }).etat, 'nom');
+  assert.equal(P.suggere({ forme: 'libre', texte: 'un hydropiston ' }).etat, 'nom');
 });
 
 test('mots choisis hors lexique : placés tels quels, accordés et conjugués', () => {
