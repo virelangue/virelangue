@@ -2,7 +2,7 @@
 // Ce fichier est la seule copie du moteur : la page le charge par <script src>, les tests par require.
 // Aucune dépendance. Version semver des livraisons : voir AGENTS.md.
 (function(root,factory){const VL=factory();if(typeof module==='object'&&module.exports)module.exports=VL;if(root)root.VL=VL})(typeof window!=='undefined'?window:null,()=>{
-const VERSION='1.7.0';
+const VERSION='1.8.0';
 const N=s=>s.normalize('NFD').replace(/ɡ/g,'g');
 const isM=c=>/[\u0300-\u036f]/.test(c);
 // Un segment garde ses diacritiques, sa longueur (ː) et, pour une diphtongue, sa seconde voyelle non syllabique (◌̯) : aɛ̯ est un seul son.
@@ -54,7 +54,7 @@ function E(t,p,ov){const ph=toks(p),pq=QC(p,t,ov);return {t,p:N(p),ph,pq,phq:tok
 const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');const[p,ov]=x.slice(i+1).split('|');return E(x.slice(0,i),p,ov)});
 const adj=s=>s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const pre=x[0]==='+';if(pre)x=x.slice(1);const[m,f]=x.split('/');const[mt,mp]=m.split('=');let ft=mt,fp=mp;if(f){const[a,b]=f.split('=');ft=a;fp=b||mp}return {pre,m:E(mt,mp),f:E(ft,fp)}});
 
-// ===== Morphologie : graphie → API, conjugaison, flexion, dérivation, métamots =====
+// ===== Morphologie : graphie → API, conjugaison, flexion, dérivation, parasynthétiques =====
 // Aucune liste de formes : des racines (modèles du 3e groupe, exceptions) et des règles. Couverture mesurée par tools/couverture.js.
 const M=(()=>{
 // ---------- graphie → API ----------
@@ -63,7 +63,7 @@ const isVL = c => !!c && VL.includes(c);
 const FRONT = 'eiyéèêëîï';
 const inF = ch => !!ch && FRONT.includes(ch);
 // Mots dont la prononciation échappe aux règles (racines, pas formes fléchies) : graphie=API.
-const EXC = Object.fromEntries(`monsieur=məsjø,messieurs=mesjø,femme=fam,femmes=fam,oignon=ɔɲɔ̃,second=səgɔ̃,seconde=səgɔ̃d,secondes=səgɔ̃d,est=ɛ,et=e,fils=fis,œil=œj,yeux=jø,pays=pei,paysan=peizɑ̃,paysanne=peizan,abbaye=abei,août=ut,automne=otɔn,examen=ɛgzamɛ̃,solennel=sɔlanɛl,ennemi=ɛnmi,ennemie=ɛnmi,hier=ijɛʁ,clef=kle,cerf=sɛʁ,nerf=nɛʁ,gentil=ʒɑ̃ti,outil=uti,fusil=fyzi,sourcil=suʁsi,persil=pɛʁsi,nombril=nɔ̃bʁi,chenil=ʃəni,fournil=fuʁni,ville=vil,mille=mil,tranquille=tʁɑ̃kil,village=vilaʒ,million=miljɔ̃,milliard=miljaʁ,oui=wi,ouest=wɛst,un=œ̃,eu=y,eue=y,eus=y,eues=y,tous=tus,plus=ply,os=ɔs,ours=uʁs,bus=bys,as=ɑs,sens=sɑ̃s,six=sis,dix=dis,huit=ɥit,sept=sɛt,vingt=vɛ̃,cinq=sɛ̃k,but=byt,net=nɛt,chut=ʃyt,zut=zyt,brut=bʁyt,fat=fat,mat=mat,dot=dɔt,est=ɛ,œufs=ø,bœufs=bø,aquarium=akwaʁjɔm,album=albɔm,maximum=maksimɔm,minimum=minimɔm,forum=fɔʁɔm,club=klœb,sandwich=sɑ̃dwitʃ,parking=paʁkiŋ,cactus=kaktys,virus=viʁys,bonus=bɔnys,campus=kɑ̃pys,atlas=atlas,hélas=elas,tennis=tenis,maïs=mais,oasis=ɔazis,iris=iʁis,lys=lis,vis=vis,jadis=ʒadis,mars=maʁs,mœurs=mœʁ,gars=ga,fusils=fyzi,outils=uti,cap=kap,slip=slip,stop=stɔp,grog=gʁɔg,gang=gɑ̃g,zigzag=zigzag,donc=dɔ̃k,blanc=blɑ̃,banc=bɑ̃,franc=fʁɑ̃,flanc=flɑ̃,tabac=taba,estomac=ɛstɔma,porc=pɔʁ,caoutchouc=kautʃu,croc=kʁo,escroc=ɛskʁo,accroc=akʁo,broc=bʁo,clerc=klɛʁ,respect=ʁɛspɛ,aspect=aspɛ,suspect=syspɛ,instinct=ɛ̃stɛ̃,distinct=distɛ̃,exact=ɛgzakt,tact=takt,contact=kɔ̃takt,intact=ɛ̃takt,abject=abʒɛkt,direct=diʁɛkt,correct=kɔʁɛkt,strict=stʁikt,district=distʁikt,verdict=vɛʁdikt,rapt=ʁapt,concept=kɔ̃sɛpt,sept=sɛt,compte=kɔ̃t,comptes=kɔ̃t,dompter=dɔ̃te,sculpter=skylte,baptême=batɛm,condamner=kɔ̃dane,automnal=otɔnal,amen=amɛn,pollen=pɔlɛn,abdomen=abdɔmɛn,spécimen=spesimɛn,lichen=likɛn,gluten=glytɛn,hymen=imɛn,dolmen=dɔlmɛn,orchestre=ɔʁkɛstʁ,chorale=kɔʁal,chœur=kœʁ,écho=eko,chaos=kao,psychologie=psikɔlɔʒi,technique=tɛknik,yacht=jɔt,jazz=dʒaz,week-end=wikɛnd,whisky=wiski,wagon=vagɔ̃,taon=tɑ̃,paon=pɑ̃,faon=fɑ̃,poêle=pwal,moelle=mwal,moelleux=mwalø,fœtus=fetys,œsophage=ezɔfaʒ,femmelette=famlɛt,solennité=sɔlanite,hennir=aniʁ,dessus=dəsy,dessous=dəsu,ressembler=ʁəsɑ̃ble,ressentir=ʁəsɑ̃tiʁ,resserrer=ʁəseʁe,ressource=ʁəsuʁs,ressort=ʁəsɔʁ,ressortir=ʁəsɔʁtiʁ,ressusciter=ʁesysite,cueillir=kœjiʁ,orgueil=ɔʁgœj,accueil=akœj,recueil=ʁəkœj,cercueil=sɛʁkœj,écueil=ekœj,aiguille=egɥij,aiguiser=egize,linguiste=lɛ̃gɥist,ambiguïté=ɑ̃bigɥite,aiguë=egy,ambiguë=ɑ̃bigy,arguer=aʁgɥe,équateur=ekwatœʁ,quatuor=kwatɥɔʁ,square=skwaʁ,aquatique=akwatik,juin=ʒɥɛ̃,huile=ɥil,quiche=kiʃ,shampooing=ʃɑ̃pwɛ̃,zoo=zo,alcool=alkɔl,coopérer=kɔɔpeʁe,cool=kul,football=futbol,baby=bebi,hobby=ɔbi,rugby=ʁygbi,city=siti,curry=kyʁi,jury=ʒyʁi,poney=pɔnɛ,hockey=ɔkɛ,jockey=ʒɔkɛ,volley=vɔlɛ,golf=gɔlf,sport=spɔʁ,short=ʃɔʁt,boxer=bɔkse,gens=ʒɑ̃,ail=aj,ex=ɛks,deuxième=døzjɛm,sixième=sizjɛm,dixième=dizjɛm,soixante=swasɑ̃t,bruxelles=bʁysɛl,auxerre=osɛʁ,exprès=ɛkspʁɛ,express=ɛkspʁɛs,ananas=anana,cassis=kasis,mas=ma,lis=lis,tamis=tami,gratis=gʁatis,laps=laps,biceps=bisɛps,mœurs=mœʁ,ours=uʁs,fœhn=føn,asthme=asm,isthme=ism,schéma=ʃema,schizophrène=skizɔfʁɛn,orchidée=ɔʁkide,archéologie=aʁkeɔlɔʒi,chlore=klɔʁ,chrétien=kʁetjɛ̃,christ=kʁist`.split(',').map(x => x.split('=')));
+const EXC = Object.fromEntries(`monsieur=məsjø,messieurs=mesjø,femme=fam,femmes=fam,oignon=ɔɲɔ̃,second=səgɔ̃,seconde=səgɔ̃d,secondes=səgɔ̃d,est=ɛ,et=e,fils=fis,œil=œj,yeux=jø,pays=pei,paysan=peizɑ̃,paysanne=peizan,abbaye=abei,août=ut,automne=otɔn,examen=ɛgzamɛ̃,solennel=sɔlanɛl,ennemi=ɛnmi,ennemie=ɛnmi,hier=ijɛʁ,clef=kle,cerf=sɛʁ,nerf=nɛʁ,gentil=ʒɑ̃ti,outil=uti,fusil=fyzi,sourcil=suʁsi,persil=pɛʁsi,nombril=nɔ̃bʁi,chenil=ʃəni,fournil=fuʁni,ville=vil,mille=mil,tranquille=tʁɑ̃kil,village=vilaʒ,million=miljɔ̃,milliard=miljaʁ,oui=wi,ouest=wɛst,un=œ̃,eu=y,eue=y,eus=y,eues=y,tous=tus,plus=ply,os=ɔs,ours=uʁs,bus=bys,as=ɑs,sens=sɑ̃s,six=sis,dix=dis,huit=ɥit,sept=sɛt,vingt=vɛ̃,cinq=sɛ̃k,but=byt,net=nɛt,chut=ʃyt,zut=zyt,brut=bʁyt,fat=fat,mat=mat,dot=dɔt,est=ɛ,œufs=ø,bœufs=bø,aquarium=akwaʁjɔm,album=albɔm,maximum=maksimɔm,minimum=minimɔm,forum=fɔʁɔm,club=klœb,sandwich=sɑ̃dwitʃ,parking=paʁkiŋ,cactus=kaktys,virus=viʁys,bonus=bɔnys,campus=kɑ̃pys,atlas=atlas,hélas=elas,tennis=tenis,maïs=mais,oasis=ɔazis,iris=iʁis,lys=lis,vis=vis,jadis=ʒadis,mars=maʁs,mœurs=mœʁ,gars=ga,fusils=fyzi,outils=uti,cap=kap,slip=slip,stop=stɔp,grog=gʁɔg,gang=gɑ̃g,zigzag=zigzag,donc=dɔ̃k,blanc=blɑ̃,banc=bɑ̃,franc=fʁɑ̃,flanc=flɑ̃,tabac=taba,estomac=ɛstɔma,porc=pɔʁ,caoutchouc=kautʃu,croc=kʁo,escroc=ɛskʁo,accroc=akʁo,broc=bʁo,clerc=klɛʁ,respect=ʁɛspɛ,aspect=aspɛ,suspect=syspɛ,instinct=ɛ̃stɛ̃,distinct=distɛ̃,exact=ɛgzakt,tact=takt,contact=kɔ̃takt,intact=ɛ̃takt,abject=abʒɛkt,direct=diʁɛkt,correct=kɔʁɛkt,strict=stʁikt,district=distʁikt,verdict=vɛʁdikt,rapt=ʁapt,concept=kɔ̃sɛpt,sept=sɛt,compte=kɔ̃t,comptes=kɔ̃t,dompter=dɔ̃te,sculpter=skylte,baptême=batɛm,condamner=kɔ̃dane,automnal=otɔnal,amen=amɛn,pollen=pɔlɛn,abdomen=abdɔmɛn,spécimen=spesimɛn,lichen=likɛn,gluten=glytɛn,hymen=imɛn,dolmen=dɔlmɛn,orchestre=ɔʁkɛstʁ,chorale=kɔʁal,chœur=kœʁ,écho=eko,chaos=kao,psychologie=psikɔlɔʒi,technique=tɛknik,yacht=jɔt,jazz=dʒaz,gaz=gaz,fez=fɛz,merguez=mɛʁgɛz,quiz=kwiz,week-end=wikɛnd,whisky=wiski,wagon=vagɔ̃,taon=tɑ̃,paon=pɑ̃,faon=fɑ̃,poêle=pwal,moelle=mwal,moelleux=mwalø,fœtus=fetys,œsophage=ezɔfaʒ,femmelette=famlɛt,solennité=sɔlanite,hennir=aniʁ,dessus=dəsy,dessous=dəsu,ressembler=ʁəsɑ̃ble,ressentir=ʁəsɑ̃tiʁ,resserrer=ʁəseʁe,ressource=ʁəsuʁs,ressort=ʁəsɔʁ,ressortir=ʁəsɔʁtiʁ,ressusciter=ʁesysite,cueillir=kœjiʁ,orgueil=ɔʁgœj,accueil=akœj,recueil=ʁəkœj,cercueil=sɛʁkœj,écueil=ekœj,aiguille=egɥij,aiguiser=egize,linguiste=lɛ̃gɥist,ambiguïté=ɑ̃bigɥite,aiguë=egy,ambiguë=ɑ̃bigy,arguer=aʁgɥe,équateur=ekwatœʁ,quatuor=kwatɥɔʁ,square=skwaʁ,aquatique=akwatik,juin=ʒɥɛ̃,huile=ɥil,quiche=kiʃ,shampooing=ʃɑ̃pwɛ̃,zoo=zo,alcool=alkɔl,coopérer=kɔɔpeʁe,cool=kul,football=futbol,baby=bebi,hobby=ɔbi,rugby=ʁygbi,city=siti,curry=kyʁi,jury=ʒyʁi,poney=pɔnɛ,hockey=ɔkɛ,jockey=ʒɔkɛ,volley=vɔlɛ,golf=gɔlf,sport=spɔʁ,short=ʃɔʁt,boxer=bɔkse,gens=ʒɑ̃,ail=aj,ex=ɛks,deuxième=døzjɛm,sixième=sizjɛm,dixième=dizjɛm,soixante=swasɑ̃t,bruxelles=bʁysɛl,auxerre=osɛʁ,exprès=ɛkspʁɛ,express=ɛkspʁɛs,ananas=anana,cassis=kasis,mas=ma,lis=lis,tamis=tami,gratis=gʁatis,laps=laps,biceps=bisɛps,mœurs=mœʁ,ours=uʁs,fœhn=føn,asthme=asm,isthme=ism,schéma=ʃema,schizophrène=skizɔfʁɛn,orchidée=ɔʁkide,archéologie=aʁkeɔlɔʒi,chlore=klɔʁ,chrétien=kʁetjɛ̃,christ=kʁist`.split(',').map(x => x.split('=')));
 // Fins muettes de mot : s pluriel, x, t, d, p, g (après voyelle ou consonne), e, es, ent (verbe à la 3e du pluriel).
 const SIL_CONS = 'sxtdpgz';
 // Consonnes finales prononcées par défaut : c, f, l, r, q, k, b.
@@ -570,7 +570,7 @@ const IMPERS = { falloir: [2], pleuvoir: [2, 5] };
 const AV = simple('avoir'), ET = simple('être');
 const cache = new Map();
 const ipaForm = (T, form, tense, i, pre) => (pre ? pre.p : '') + NFD(api(form, tense, i, T));
-// Un mot conjugué : graphie et API, avec préfixe figé (métamots).
+// Un mot conjugué : graphie et API, avec préfixe figé (parasynthétiques).
 function W(T, tense, i, pre) { const f = T[tense] && T[tense][i]; if (!f) return null; return { t: (pre ? pre.t : '') + f, p: ipaForm(T, f, tense, i, pre) }; }
 // Participe passé accordé : i = 0 ms, 1 mp, 2 fs, 3 fp.
 function PP(T, k, pre) { const a = T.pp; if (!a || !a.length) return null; const f = a[Math.min(k, a.length - 1)]; return { t: (pre ? pre.t : '') + f, p: (pre ? pre.p : '') + NFD(g2p(f, { verb: 1 })) }; }
@@ -582,7 +582,7 @@ function phrase(parts) {
     const nx = parts.slice(i + 1).find(Boolean), v = nx && vInit(nx.t);
     if (w.el && v) { t += w.el; p += w.pe; return; }
     if (w.lz && v) { t += w.t + ' '; p += w.lz; return; }
-    t += w.t + (nx ? ' ' : ''); p += w.p + (nx ? ' ' : '');
+    t += w.t + (nx ? w.j || ' ' : ''); p += w.p + (nx ? ' ' : '');
   });
   return { t, p: NFD(p) };
 }
@@ -751,12 +751,20 @@ const genreDe = w => /(?:e|tion|sion|té|ude)$/.test(w) && !/(?:age|isme|ème|è
 // un nom à suffixe (douanage, chaterie) ne prend plus que archi-, super-, mini- ; un diminutif (chaton) se verbalise
 // encore (chatonner) ; un adjectif à suffixe (chateux, lavable) donne son adverbe, et -able donne in-…-able et -abilité.
 const RENFORT = ['archi', 'super', 'mini'];
+// Formants savants, médicaux et techniques. Un nom ne les prend qu'à la demande : opt.savant vaut true (tous), 'med' ou 'tech'.
+// Suffixe : famille, sens, genre, puis la lettre qui décide du radical ('e' devant e ou i, 'o' devant a ou o : c et g gardent leur son).
+// Préfixe : famille, sens. Un préfixe en -o perd son o devant une voyelle (hydravion).
+const SAVS = { med: [['ite', 'inflammation', 'f', 'e'], ['ose', 'affection', 'f', 'o'], ['ectomie', 'ablation', 'f', 'e'], ['algie', 'douleur', 'f', 'o'], ['ologie', 'science', 'f', 'o'], ['ologue', 'spécialiste', 'm', 'o'], ['oscopie', 'examen', 'f', 'o'], ['othérapie', 'soin', 'f', 'o'], ['ophobie', 'peur', 'f', 'o']],
+  tech: [['omètre', 'mesure', 'm', 'o'], ['ographe', 'tracé', 'm', 'o']] };
+const SAVP = { med: [['cardio', 'cœur'], ['neuro', 'nerf']], tech: [['électro', 'électricité'], ['hydro', 'eau'], ['thermo', 'chaleur'], ['turbo', 'turbine'], ['micro', 'petitesse'], ['télé', 'distance']] };
+const SAVSF = Object.values(SAVS).flat().map(x => x[0]), SAVPF = Object.values(SAVP).flat().map(x => x[0]);
+const SAVANTS = {}; for (const d in SAVS) SAVANTS[d] = [...SAVS[d].map(([id, sens]) => ({ id, nom: '-' + id, sens })), ...SAVP[d].map(([id, sens]) => ({ id, nom: id + '-', sens }))];
 const SUITE = { dim: ['verbe', 'en', 'eux', ...RENFORT], adj: ['ment', ...RENFORT], able: ['ment', 'in', 'ité', ...RENFORT] };
 function derive(word, opt = {}) {
   const w = String(word).toLowerCase().trim(), out = [], chain = opt.chaine || [], last = chain[chain.length - 1];
   const isV = /(?:er|ir|re|oir)$/.test(w) && simple(w) && (opt.cat === 'v' || !opt.cat && /(?:er|ir|oir|dre|tre|ire|uire|aire|oire)$/.test(w));
   const c = isV ? 'v' : opt.cat === 'adj' ? 'adj' : 'n';
-  const suite = !last || c === 'v' ? null : RENFORT.includes(last) ? (c === 'adj' ? ['ment', ...RENFORT] : RENFORT) : last === 'dim' ? SUITE.dim : c === 'n' ? RENFORT : last === 'able' ? SUITE.able : SUITE.adj;
+  const suite = !last || c === 'v' ? null : SAVPF.includes(last) ? [...SAVSF, ...RENFORT] : SAVSF.includes(last) ? [...SAVPF, ...RENFORT] : RENFORT.includes(last) ? (c === 'adj' ? ['ment', ...RENFORT] : RENFORT) : last === 'dim' ? SUITE.dim : c === 'n' ? RENFORT : last === 'able' ? SUITE.able : SUITE.adj;
   const add = (cat, f, proc, t, g) => { if (t && t !== w && !chain.includes(f) && (!suite || suite.includes(f) || f === 'pluriel' || f === 'féminin') && !out.some(o => o.t === t)) out.push(g ? { cat, proc, t, f, g } : { cat, proc, t, f }); };
   if (isV) {
     const ra = radical(w, 'a'), re = radical(w, 'e'), g1v = simple(w).group === 1, vo = /^[aeiouyéèêh]/.test(w);
@@ -797,6 +805,14 @@ function derive(word, opt = {}) {
   add(cn, 'archi', 'renfort en archi-', 'archi' + w, gn);
   add(cn, 'super', 'renfort en super-', 'super' + w, gn);
   add(cn, 'mini', 'réduction en mini-', 'mini' + w, gn);
+  // Formants savants : rotule, rotulite, rotulectomie, cardiorotule ; piston, pistonnomètre, hydropiston.
+  if (opt.savant && c === 'n') for (const d of opt.savant === true ? Object.keys(SAVS) : SAVS[opt.savant] ? [opt.savant] : []) {
+    for (const [f, sens, gs, li] of SAVS[d]) {
+      const r = li === 'e' ? be : bo, fin = f[0] === 'o' && /o$/.test(r) ? f.slice(1) : f;
+      add('nom', f, sens + ' en -' + f, w.endsWith(f.replace(/^o/, '')) || (f === 'ite' && /i$/.test(r)) ? null : r + fin, gs);
+    }
+    for (const [f, sens] of SAVP[d]) add('nom', f, sens + ' en ' + f + '-', w.startsWith(f) ? null : (/o$/.test(f) && /^[aeiouyàâéèêîôûœ]/.test(w) ? f.slice(0, -1) : f) + w, g);
+  }
   return out;
 }
 // Combinaisons de combinaisons : les dérivés des dérivés, sur le modèle de redédouaner (re- sur dé- sur douaner).
@@ -807,51 +823,173 @@ function combine(word, opt = {}) {
   const w = String(word).toLowerCase().trim(), chain = opt.chaine || [], first = derive(w, opt), seen = new Set([w, ...first.map(d => d.t)]), out = [];
   for (const d of first) {
     if (d.f === 'pluriel' || d.f === 'féminin' || d.cat === 'adverbe') continue;
-    for (const e of derive(d.t, { cat: catOf(d), genre: d.g, chaine: [...chain, d.f] })) {
+    for (const e of derive(d.t, { cat: catOf(d), genre: d.g, chaine: [...chain, d.f], savant: opt.savant })) {
       if (e.f === 'pluriel' || e.f === 'féminin' || seen.has(e.t)) continue;
       seen.add(e.t); out.push({ ...e, proc: d.proc + ', puis ' + e.proc, via: d.t, fs: [d.f, e.f] });
     }
   }
   return out;
 }
-// ---------- métamots ----------
-// Agglutine des adjectifs, un nom et un complément du nom, verbalise le tout en dé…er et le conjugue,
-// sur le modèle de « Quand te dégrosgrasgrandgraindorgeras-tu ? ».
+// ---------- parasynthétiques ----------
+// Un parasynthétique naît d'un préfixe et d'un suffixe ajoutés d'un coup à une base : dératiser, embarquer.
+// Ici la base est un groupe nominal entier, agglutiné : des adjectifs, un nom et son complément, ou une tournure
+// toute faite (« sclérose en plaques »). Le dernier mot prend la terminaison -er, ce qui précède se fige en préfixe,
+// et le tout se conjugue, sur le modèle de « Quand te dégrosgrasgrandgraindorgeras-tu ? ».
 // L : lexique {NM, NF, ADJ:[{m,f}]} aux entrées {t, p, ph} ; T : sons visés ; R : tirage pseudo-aléatoire.
+// opt.termes ajuste un à un les termes de la formule, après le tirage : base ('mots' ou 'tournure'), domaine
+// ('med' ou 'tech'), adjs, nom, genre, lien, comp, tournure, pre, en, pronom, verbe, question, temps. Le résultat rend
+// les termes retenus (termes), pour qu'une page les montre et les laisse changer.
+// opt.tirage : les listes {NM, NF, ADJ} où le germe tire ses mots (un champ de sens, par exemple) ; L sert toujours à lire.
 const VOWI = /^[aeiouyàâéèêëîïôûœh]/;
-function metamot(L, T, R, opt = {}) {
+// Mots-outils d'un groupe nominal : prononciation, élision, liaison.
+const OUTILS = { de: { p: 'də', el: "d'", pe: 'd' }, du: { p: 'dy' }, des: { p: 'de', lz: 'dez‿' }, 'à': { p: 'a' }, au: { p: 'o' }, aux: { p: 'o', lz: 'oz‿' },
+  en: { p: 'ɑ̃', lz: 'ɑ̃n‿' }, le: { p: 'lə', el: "l'", pe: 'l' }, la: { p: 'la', el: "l'", pe: 'l' }, les: { p: 'le', lz: 'lez‿' }, sans: { p: 'sɑ̃', lz: 'sɑ̃z‿' },
+  sur: { p: 'syʁ' }, sous: { p: 'su', lz: 'suz‿' }, par: { p: 'paʁ' }, pour: { p: 'puʁ' }, avec: { p: 'avɛk' }, contre: { p: 'kɔ̃tʁ' }, entre: { p: 'ɑ̃tʁ' },
+  chez: { p: 'ʃe', lz: 'ʃez‿' }, dans: { p: 'dɑ̃', lz: 'dɑ̃z‿' }, et: { p: 'e' } };
+// Le pluriel d'une tournure s'arrête au premier de ces mots : des scléroses en plaques.
+const ARRET = new Set('de du des à au aux en sans sur sous par pour avec contre entre chez dans'.split(' '));
+const LIENS = ['de', 'à', 'en', 'sans', 'sur', 'pour', 'contre', ''];
+// Sujet : personne, puis sujet de la question qui lui répond (je, tu ; nous, vous).
+const SUJETS = { je: [0, 'tu'], tu: [1, 'je'], il: [2, 'il'], elle: [2, 'elle'], on: [2, 'on'], nous: [3, 'vous'], vous: [4, 'nous'], ils: [5, 'ils'], elles: [5, 'elles'] };
+const SUJP = { je: ['ʒə', 'ʒ'], tu: ['ty'], il: ['il'], elle: ['ɛl'], on: ['ɔ̃', 'ɔ̃n‿'], nous: ['nu', 'nuz‿'], vous: ['vu', 'vuz‿'], ils: ['il', 'ilz‿'], elles: ['ɛl', 'ɛlz‿'] };
+const SUJI = { je: 'ʒə', tu: 'ty', il: 'til', elle: 'tɛl', on: 'tɔ̃', nous: 'nu', vous: 'vu', ils: 'til', elles: 'tɛl' };
+// Préfixe : forme et son devant consonne, puis devant voyelle.
+const PREFIXES = { 'dé': ['dé', 'de', 'dés', 'dez'], 'dés': ['dés', 'dez', 'dés', 'dez'], re: ['re', 'ʁə', 'ré', 'ʁe'], sur: ['sur', 'syʁ', 'sur', 'syʁ'], 'pré': ['pré', 'pʁe', 'pré', 'pʁe'], '': ['', '', '', ''] };
+// Question, sa prononciation, puis le lien de la réponse : « Quand… ? — … quand tous les … se seront … ».
+// Dernier champ : 'subj' (se soient), 'rel' (avec tous les … qui se seront …), 'si' (question sans mot, se sont).
+const QUESTIONS = [['quand', 'kɑ̃', 'quand', 'kɑ̃'], ['comment', 'kɔmɑ̃', 'comme', 'kɔm'], ['pourquoi', 'puʁkwa', 'parce que', 'paʁs kə'], ['où', 'u', 'là où', 'la u'],
+  ['combien de fois', 'kɔ̃bjɛ̃ də fwa', 'autant de fois que', 'otɑ̃ də fwa kə'], ['à quelle heure', 'a kɛl œʁ', "à l'heure où", 'a lœʁ u'], ['quel jour', 'kɛl ʒuʁ', 'le jour où', 'lə ʒuʁ u'],
+  ["jusqu'à quand", 'ʒyska kɑ̃', "jusqu'à ce que", 'ʒyska sə kə', 'subj'], ['dans combien de temps', 'dɑ̃ kɔ̃bjɛ̃ də tɑ̃', 'dès que', 'dɛ kə'],
+  ['avec qui', 'avɛk ki', 'avec', 'avɛk', 'rel'], ['pour qui', 'puʁ ki', 'pour', 'puʁ', 'rel'], ['', '', 'si', 'si', 'si']];
+// Temps de la question et de la réponse : formes simples (pc : passé composé), puis l'auxiliaire qui marque
+// l'antériorité dans la réponse (« quand tous les … se seront … »), après « si », et après « jusqu'à ce que ».
+const AUXQ = { sont: ['sɔ̃', 'sɔ̃t‿'], seront: ['səʁɔ̃', 'səʁɔ̃t‿'], 'étaient': ['etɛ', 'etɛt‿'], furent: ['fyʁ', 'fyʁt‿'], seraient: ['səʁɛ', 'səʁɛt‿'], soient: ['swa', 'swat‿'], fussent: ['fys', 'fyst‿'] };
+const TEMPSQ = { futur: ['fut', 'seront', 'sont', 'soient'], 'présent': ['pres', 'sont', 'sont', 'soient'], imparfait: ['impf', 'étaient', 'étaient', 'soient'], 'passé simple': ['ps', 'furent', 'étaient', 'fussent'],
+  'passé composé': ['pc', 'sont', 'sont', 'soient'], conditionnel: ['cond', 'seraient', 'étaient', 'soient'] };
+// Accord du participe avec le sujet, au passé composé : masculin singulier, masculin pluriel, féminin singulier, féminin pluriel.
+const ACCORD = { je: 0, tu: 0, il: 0, elle: 2, on: 0, nous: 1, vous: 1, ils: 1, elles: 3 };
+// Tournures toutes faites, médicales et techniques : genre puis groupe nominal.
+const TOURNURES = {
+  med: `f sclérose en plaques,m infarctus du myocarde,m arrêt cardiaque,f crise cardiaque,f rupture d'anévrisme,m accident vasculaire cérébral,f tension artérielle,f hypertension artérielle,f insuffisance rénale,f insuffisance cardiaque,f embolie pulmonaire,f fracture du fémur,f fracture du crâne,f entorse de la cheville,f luxation de l'épaule,f hernie discale,m tour de rein,f tendinite du coude,m syndrome du canal carpien,f rage de dents,f carie dentaire,m abcès dentaire,f angine de poitrine,f crise de foie,f crise d'épilepsie,m coup de chaleur,m coup de soleil,m coup de froid,m rhume des foins,m rhume de cerveau,f grippe intestinale,f intoxication alimentaire,f occlusion intestinale,m calcul rénal,f colique néphrétique,f infection urinaire,f cirrhose du foie,m ulcère à l'estomac,m cancer du poumon,f tumeur au cerveau,f commotion cérébrale,m traumatisme crânien,f paralysie faciale,f fièvre jaune,f fièvre typhoïde,f maladie du sommeil,f piqûre de moustique,f morsure de vipère,m point de suture,m point de côté,f prise de sang,m groupe sanguin,m globule rouge,m globule blanc,f moelle épinière,f moelle osseuse,f colonne vertébrale,f cage thoracique,f boîte crânienne,m nerf sciatique,m nerf optique,f glande thyroïde,f vésicule biliaire,f corde vocale,f rotule du genou,f voûte plantaire,m œil au beurre noir,f jambe de bois,f perte de connaissance,m mal de tête,m mal de dos,m mal de gorge,m mal de ventre,m lavage d'estomac,m massage cardiaque,f salle d'attente,f salle d'opération,m bloc opératoire,f table d'opération,m lit d'hôpital,f trousse de secours,f boîte à pharmacie,f feuille de soins,m carnet de santé,m certificat médical,f visite médicale,m arrêt de travail,f ordonnance du médecin,f piqûre de rappel,m rappel de vaccin,f chair de poule,f greffe du cœur,m pontage coronarien,f anesthésie locale,f anesthésie générale,f chirurgie esthétique,f poussée de fièvre,f poussée dentaire,f dent de sagesse,f dent de lait,f allergie au pollen,f crise d'urticaire,m bouton de fièvre,f verrue plantaire,m ongle incarné,f cheville foulée,m bras cassé,f jambe cassée,f minerve cervicale,f prothèse de hanche,m stimulateur cardiaque,m respirateur artificiel,f poche de glace,f pastille pour la gorge,m cachet d'aspirine,f pince à épiler,m thermomètre médical,f tisane de tilleul,m claquage musculaire,f déchirure musculaire,m souffle au cœur,f tache de naissance,m rhumatisme articulaire,f crampe d'estomac,f fracture du tibia,f rupture du ménisque,f infection du larynx,m kyste de l'ovaire`,
+  tech: `m joint de culasse,f turbine à gaz,m bec de gaz,m gaz d'échappement,m masque à gaz,m arbre à cames,f courroie de distribution,f boîte de vitesses,m pot d'échappement,m tuyau d'échappement,m frein à main,m frein à disque,m levier de vitesse,f pédale d'embrayage,f pompe à essence,f pompe à chaleur,f pompe à vélo,f chambre à air,f roue de secours,f clé à molette,f clé à pipe,f clé anglaise,m tournevis cruciforme,f scie sauteuse,f scie circulaire,f perceuse à percussion,f meuleuse d'angle,m fer à souder,m poste à souder,m marteau piqueur,m pied de biche,m pied à coulisse,m niveau à bulle,m fil à plomb,m mètre ruban,m étau d'établi,f pince à dénuder,f pince coupante,f boîte à outils,f caisse à outils,f vis sans fin,f vis à bois,m écrou papillon,m boulon de roue,m roulement à billes,m ressort à lames,m moteur à explosion,m moteur à réaction,m moteur électrique,f machine à vapeur,f machine à coudre,f machine à laver,f centrale nucléaire,f centrale électrique,m réacteur nucléaire,m panneau solaire,f ligne à haute tension,m câble électrique,m fil électrique,f prise de terre,f prise de courant,m court-circuit,f panne de courant,f panne sèche,f boîte à fusibles,m tableau électrique,m disjoncteur différentiel,m compteur électrique,m groupe électrogène,f batterie de secours,f pile électrique,f lampe à souder,f lampe de poche,m circuit imprimé,f carte mère,f carte graphique,m disque dur,f clé de contact,f mémoire vive,f souris sans fil,m clavier sans fil,m écran tactile,f fibre optique,f bande passante,m mot de passe,f base de données,m code source,m système d'exploitation,m logiciel libre,f mise à jour,f mise en veille,f mise à niveau,m bogue d'affichage,m réseau sans fil,f antenne parabolique,m poste de radio,f chaîne de montage,m tapis roulant,m pont roulant,m chariot élévateur,m bras articulé,f imprimante à jet d'encre,f tête de lecture,f onde de choc,m champ magnétique,m courant alternatif,m courant continu,f haute tension,m train d'atterrissage,f boîte noire,f hélice de bateau,f fusée à étages,f navette spatiale,m bouclier thermique,f soudure à l'arc,m fer à repasser,m tube à essai,f pompe hydraulique,m vérin hydraulique,f presse hydraulique,m marteau pneumatique,m filtre à huile,m filtre à air,f vidange d'huile,f bougie d'allumage,m liquide de frein,f plaquette de frein,f ceinture de sécurité,f roue dentée,m cran d'arrêt,f goupille de sécurité,f soupape de sûreté,m robinet d'arrêt,m tuyau d'arrosage,m plan de travail,m banc d'essai,m cahier des charges,m mode d'emploi,f notice de montage,m bureau d'études,m brevet d'invention,f pièce de rechange,f pièce détachée,f clé à cliquet,f clé plate,m câble de frein,f chaîne de vélo,f boîte de dérivation,m pignon de chaîne,m carter d'huile` };
+const LISTES = {}; for (const d in TOURNURES) LISTES[d] = TOURNURES[d].split(',').map(x => ({ g: x[0], t: x.slice(2) }));
+const FORMULE = { pronoms: Object.keys(SUJETS), questions: QUESTIONS.map(q => q[0]), prefixes: Object.keys(PREFIXES), liens: LIENS, verbes: ['être', 'avoir'], temps: Object.keys(TEMPSQ), tournures: { med: LISTES.med.map(x => x.t), tech: LISTES.tech.map(x => x.t) } };
+const nettoie = s => String(s == null ? '' : s).toLowerCase().replace(/[’`]/g, "'").replace(/[^a-zàâäéèêëîïôöûüùçœæ' -]/g, ' ').replace(/\s+/g, ' ').trim();
+function parasynthetique(L, T, R, opt = {}) {
+  const U = opt.termes || {};
   const sc = e => { let n = 0; for (const x of e.ph) if (T.has(x)) n++; return n + (T.has(e.ph[0]) ? 2 : 0) + R() * 0.9; };
   const best = (arr, k, ok = () => true) => arr.filter(ok).map(e => [sc(e.m || e), e]).sort((a, b) => b[0] - a[0]).slice(0, k).map(x => x[1]);
-  const g = R() < .5 ? 'm' : 'f';
-  const nouns = g === 'm' ? L.NM : L.NF, oneWord = e => !/[\s'-]/.test(e.t);
-  const head = best(nouns, 1, oneWord)[0];
-  const tail = best([...L.NM, ...L.NF], 1, e => oneWord(e) && e !== head && !/(?:er|ir)$/.test(e.t))[0];
+  // Tirage : toujours le même pour un germe, que des termes soient ajustés ou non.
+  const g0 = R() < .5 ? 'm' : 'f', TL = opt.tirage || L;
+  const nouns = g0 === 'm' ? TL.NM : TL.NF, oneWord = e => !/[\s'-]/.test(e.t);
+  const head0 = best(nouns, 1, oneWord)[0];
+  const tail0 = best([...TL.NM, ...TL.NF], 1, e => oneWord(e) && e !== head0 && !/(?:er|ir)$/.test(e.t))[0];
   const na = opt.adj || 3;
-  const pool = best(L.ADJ, 8, a => oneWord(a.m) && oneWord(a.f));
+  const pool = best(TL.ADJ, 8, a => oneWord(a.m) && oneWord(a.f));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const adjs = pool.slice(0, na).map(a => a[g] || a.m);
-  const de = VOWI.test(tail.t) && !HASPI.test(tail.t) ? { t: 'd', p: 'd' } : { t: 'de', p: 'də' };
-  const core = [...adjs, head];
-  const dé = VOWI.test(core[0].t) ? { t: 'dés', p: 'dez' } : { t: 'dé', p: 'de' };
-  const pre = { t: dé.t + core.map(e => e.t).join('') + de.t, p: NFD(dé.p + core.map(e => e.p).join('') + de.p) };
-  const inf = verbe(tail.t, 'n');
+  const adjs0 = pool.slice(0, na);
+  // Mots du lexique ou mots libres : prononciation, genre, singulier.
+  const adjDe = t => L.ADJ.find(a => a.m.t === t || a.f.t === t);
+  const genreNom = t => L.NF.some(e => e.t === t) ? 'f' : L.NM.some(e => e.t === t) ? 'm' : null;
+  const lex = t => { const e = L.NF.find(x => x.t === t) || L.NM.find(x => x.t === t); if (e) return e.p; const a = adjDe(t); return a ? (a.m.t === t ? a.m : a.f).p : null; };
+  const sing = t => lex(t) !== null ? t : /[sx]$/.test(t) && lex(t.slice(0, -1)) !== null ? t.slice(0, -1) : /aux$/.test(t) && lex(t.slice(0, -3) + 'al') !== null ? t.slice(0, -3) + 'al' : /(?:[^aeiouys]|e)s$/.test(t) && t.length > 3 ? t.slice(0, -1) : t;
+  const apiDe = t => { let p = lex(t); if (p === null && /[sx]$/.test(t)) p = lex(t.slice(0, -1)); return p === null ? g2p(t) : p; };
+  const mot = e => ({ t: e.t, p: e.p, j: ' ' });
+  const lire = s => {
+    const out = [];
+    for (const bloc of nettoie(s).replace(/(^|[\s-])([dl])'/g, "$1$2' ").split(' ')) {
+      const parts = bloc.split('-').filter(Boolean);
+      parts.forEach((x, k) => {
+        const j = k < parts.length - 1 ? '-' : ' ', o = x === "d'" ? 'de' : x === "l'" ? 'le' : OUTILS[x] ? x : null, t = x.replace(/'/g, '');
+        if (o) out.push({ t: o, ...OUTILS[o], outil: 1, j }); else if (t) out.push({ t, p: apiDe(t), j });
+      });
+    }
+    return out;
+  };
+  const tour = U.base === 'tournure', MF = x => x === 'm' || x === 'f';
+  let ws, np, g, adjs = [], head, tail, lien = '', domaine = U.domaine === 'tech' ? 'tech' : 'med', tournure = '', nom = '', comp = '';
+  if (tour) {
+    let txt = nettoie(U.tournure), ge = null;
+    if (!txt) {
+      const ph = opt.ph || (p => [...p]), note = x => { const s = ph(lire(x.t).map(w => w.p).join('')); return s.filter(y => T.has(y)).length + (T.has(s[0]) ? 2 : 0) + R() * 0.9; };
+      const x = LISTES[domaine].map(x => [note(x), x]).sort((a, b) => b[0] - a[0])[0][1]; txt = x.t; ge = x.g;
+    } else for (const d in LISTES) { const x = LISTES[d].find(x => x.t === txt); if (x) { ge = x.g; domaine = d; } }
+    ws = lire(txt); if (!ws.length) return null;
+    np = ws.findIndex(w => w.outil && ARRET.has(w.t)); if (np < 0) np = ws.length;
+    g = MF(U.genre) ? U.genre : ge || genreNom(ws[0].t) || genreDe(ws[0].t);
+    tournure = txt; head = ws[0]; tail = ws[ws.length - 1];
+  } else {
+    const hs = U.nom !== undefined && lire(U.nom).length ? lire(U.nom) : [mot(head0)], libre = hs[0].t !== head0.t;
+    g = MF(U.genre) ? U.genre : libre ? genreNom(hs[0].t) || genreDe(hs[0].t) : g0;
+    adjs = Array.isArray(U.adjs) ? U.adjs.flatMap(a => lire(a)).slice(0, 6).map(w => { const a = adjDe(w.t); return a ? mot(a[g] || a.m) : w; }) : adjs0.map(a => mot(a[g] || a.m));
+    const cs = U.comp !== undefined ? lire(U.comp) : [mot(tail0)];
+    lien = U.lien === undefined ? 'de' : LIENS.includes(U.lien) ? U.lien : '';
+    ws = [...adjs, ...hs, ...(cs.length && lien ? [{ t: lien, ...OUTILS[lien], outil: 1, j: ' ' }] : []), ...cs];
+    np = adjs.length + hs.length; const k = ws.findIndex(w => w.outil && ARRET.has(w.t)); if (k >= 0 && k < np) np = k;
+    head = hs[0]; tail = cs.length ? cs[cs.length - 1] : hs[hs.length - 1];
+    nom = hs.map((w, i) => w.t + (i < hs.length - 1 ? w.j : '')).join(''); comp = U.comp !== undefined ? nettoie(U.comp) : tail0.t;
+  }
+  // Agglutination : le dernier mot, au singulier, donne le verbe ; les autres se soudent devant lui.
+  // Un participe épithète rend son verbe (bras cassé, se casser), un infinitif reste tel quel (fer à souder).
+  const der = ws[ws.length - 1], avant = ws[ws.length - 2];
+  let racine = sing(der.t), inf;
+  if (/ée?$/.test(racine) && avant && !avant.outil && (tour || !genreNom(racine)) && simple(racine.replace(/ée?$/, 'er'))) inf = racine.replace(/ée?$/, 'er');
+  else {
+    const cat = genreNom(racine) ? 'n' : adjDe(racine) ? 'adj' : 'n';
+    // Un nom en -ée garde un seul e devant -er (bouée, bouéer, comme créer).
+    inf = /ée$/.test(racine) ? racine.slice(0, -1) + 'er' : cat === 'n' && /iel$/.test(racine) ? racine + 'ler' : verbe(racine, cat);
+    if (!inf) inf = racine;
+  }
+  if (!simple(inf)) inf = simple(racine + 'er') ? racine + 'er' : null;
+  if (!inf) return null;
+  const colle = (w, nx) => {
+    const v = vInit(nx.t);
+    if (w.el && v) return { t: w.el.slice(0, -1), p: w.pe };
+    if (w.lz && v) return { t: w.t, p: w.lz.replace('‿', '') };
+    return { t: v && /(?:[bdfhj-np-tv-xz]|[gq]u)e$/.test(w.t) ? w.t.slice(0, -1) : w.t, p: w.p };
+  };
+  const corps = ws.slice(0, -1).map((w, i) => colle(w, ws[i + 1])), prem = ws.length > 1 ? ws[0].t : inf;
+  const en = (U.en === undefined ? tour : U.en) ? (/^[bmp]/.test(prem) ? { t: 'em', p: 'ɑ̃' } : vInit(prem) ? { t: 'en', p: 'ɑ̃n' } : { t: 'en', p: 'ɑ̃' }) : null;
+  // dé- devient dés- devant une voyelle, sauf devant en- (déen…) ; re- devient ré- devant toute voyelle.
+  const pk = Object.prototype.hasOwnProperty.call(PREFIXES, U.pre) ? U.pre : 'dé', px = PREFIXES[pk];
+  const voy = en ? pk === 're' : pk === 're' ? vInit(prem) : VOWI.test(prem);
+  const pre = { t: px[voy ? 2 : 0] + (en ? en.t : '') + corps.map(c => c.t).join(''), p: NFD(px[voy ? 3 : 1] + (en ? en.p : '') + corps.map(c => c.p).join('')) };
   const C = conjugue(inf, { pre, genre: g });
-  const form = (tense, i) => W(simple(inf), tense, i, pre);
-  const ppl = PP(simple(inf), g === 'f' ? 3 : 1, pre);
-  const pl = e => { const t = pluriel(e.t); return { t, p: t === e.t || t === e.t + 's' || t === e.t + 'x' ? e.p : NFD(g2p(t)) }; };
-  const un = g === 'f' ? { t: 'une', p: 'yn' } : { t: 'un', p: 'œ̃', lz: 'œ̃n‿' };
+  if (!C) return null;
+  const Tv = simple(inf), form = (tense, i) => W(Tv, tense, i, pre);
+  // Les trois phrases : le sujet affirme, la question lui répond à l'autre personne, puis il promet.
+  const sk = SUJETS[U.pronom] ? U.pronom : 'je', [si, miroir] = SUJETS[sk], sj = SUJETS[miroir][0];
+  const vb = U.verbe === 'avoir' || U.verbe === 'être' ? U.verbe : tour && domaine === 'med' ? 'avoir' : 'être';
+  const Q = QUESTIONS.find(q => q[0] === U.question) || QUESTIONS[0];
+  const sujet = k => { const [a, b] = SUJP[k]; return k === 'je' ? { t: 'je', p: a, el: "j'", pe: b } : { t: k, p: a, lz: b || null }; };
+  const pl = (e, k) => { if (k >= np) return e; const t = pluriel(e.t); return { ...e, t, p: t === e.t || t === e.t + 's' || t === e.t + 'x' ? e.p : NFD(g2p(t)) }; };
+  const plw = ws.map(pl), plur = vb === 'être' && si >= 3;
+  const cop = W(vb === 'avoir' ? AV : ET, 'pres', si), lzc = { suis: 'z', est: 't', sont: 't', ont: 't' }[cop.t]; if (lzc) cop.lz = cop.p + lzc + '‿';
+  const det = plur ? (adjs.length ? { t: 'de', p: 'də', el: "d'", pe: 'd' } : { t: 'des', p: 'de', lz: 'dez‿' }) : g === 'f' ? { t: 'une', p: 'yn' } : { t: 'un', p: 'œ̃', lz: 'œ̃n‿' };
   const les = { t: 'les', p: 'le', lz: 'lez‿' }, tous = g === 'f' ? { t: 'toutes', p: 'tut', lz: 'tutz‿' } : { t: 'tous', p: 'tu' };
-  const dew = de.t === 'd' ? { t: 'de', p: 'də', el: "d'", pe: 'd' } : { t: 'de', p: 'də' };
-  const f2 = form('fut', 1), f1 = form('fut', 0);
-  const s1 = phrase([{ t: 'Je', p: 'ʒə' }, { t: 'suis', p: 'sɥi', lz: 'sɥiz‿' }, un, ...core, dew, tail]);
-  const s2 = phrase([{ t: 'Quand', p: 'kɑ̃', lz: 'kɑ̃t‿' }, { t: 'te', p: 'tə', el: "t'", pe: 't' }, { t: f2.t + '-tu', p: f2.p + ' ty' }]);
-  const s3 = phrase([{ t: 'Je', p: 'ʒə', el: "J'", pe: 'ʒ' }, { t: 'me', p: 'mə', el: "m'", pe: 'm' }, f1, { t: 'quand', p: 'kɑ̃', lz: 'kɑ̃t‿' }, tous, les, ...core.map(pl), dew, tail, { t: 'se', p: 'sə' }, { t: 'seront', p: 'səʁɔ̃', lz: 'səʁɔ̃t‿' }, ppl]);
-  return { mot: { t: C.inf, p: C.modes[4].temps[0].formes[0].p }, inf: C.inf, pre, verbe: inf, base: { adjs, head, tail, genre: g }, conj: C,
-    phrases: [{ t: s1.t + '.', p: s1.p }, { t: s2.t + ' ?', p: s2.p }, { t: s3.t + '.', p: s3.p }] };
+  // Temps : la question et la réponse au temps choisi ; l'auxiliaire de la fin marque ce qui a dû se passer avant.
+  let tk = Object.prototype.hasOwnProperty.call(TEMPSQ, U.temps) ? U.temps : 'futur';
+  if (tk !== 'passé composé' && !(form(TEMPSQ[tk][0], sj) && form(TEMPSQ[tk][0], si))) tk = 'futur';
+  const [tf, a1, a2, a3] = TEMPSQ[tk], an = Q[4] === 'subj' ? a3 : Q[4] === 'si' ? a2 : a1, aux = { t: an, p: AUXQ[an][0], lz: AUXQ[an][1] };
+  const ppl = PP(Tv, g === 'f' ? 3 : 1, pre), fin = [{ t: 'se', p: 'sə', el: "s'", pe: 's' }, aux, ppl];
+  const cap = (f, s) => ({ t: f.t.charAt(0).toUpperCase() + f.t.slice(1) + s, p: f.p });
+  const etre = i => { const e = W(ET, 'pres', i), l = { suis: 'z', est: 't', sont: 't' }[e.t]; if (l) e.lz = e.p + l + '‿'; return e; };
+  // Inversion du sujet : -t- après a ou e à la 3e personne, é devant « je » au présent (déplaqué-je).
+  const inverse = f => {
+    const je = miroir === 'je' && /e$/.test(f.t), t = je ? f.t.slice(0, -1) + 'é' : f.t;
+    return { t: t + (/[ae]$/.test(t) && /^(?:il|elle|on)$/.test(miroir) ? '-t-' : '-') + miroir, p: f.p + (je ? 'ɛ' : '') + ' ' + SUJI[miroir] };
+  };
+  const pc = tk === 'passé composé';
+  const s1 = phrase([sujet(sk), cop, det, ...(plur ? plw : ws)]);
+  const s2 = phrase([Q[0] ? { t: Q[0], p: Q[1] } : null, refl(sj), inverse(pc ? W(ET, 'pres', sj) : form(tf, sj)), pc ? PP(Tv, ACCORD[miroir], pre) : null]);
+  const s3 = phrase([sujet(sk), refl(si), ...(pc ? [etre(si), PP(Tv, ACCORD[sk], pre)] : [form(tf, si)]), { t: Q[2], p: Q[3] }, tous, les, ...plw, ...(Q[4] === 'rel' ? [{ t: 'qui', p: 'ki' }] : []), ...fin]);
+  return { mot: { t: C.inf, p: C.modes[4].temps[0].formes[0].p }, inf: C.inf, pre, verbe: inf, base: { adjs, head, tail, genre: g, mots: ws.map(w => w.t) }, conj: C,
+    phrases: [cap(s1, '.'), cap(s2, ' ?'), cap(s3, '.')],
+    termes: { base: tour ? 'tournure' : 'mots', domaine, adjs: adjs.map(e => e.t), nom, genre: g, lien, comp, tournure, pre: pk, en: !!en, pronom: sk, verbe: vb, question: Q[0], temps: tk } };
 }
 const HASPI = /^h(?:a(?:[iïcgnspuv]|r(?!mo)|l(?!lu|tèr|ein)|m(?!eç))|â|eurt|i(?:bou|ss|c$|d|ér)|on[tg]|ur|ou|ér(?:os$|on|i[sc])|u[eé]|oq|upp|utt|ulo|ubl|umer|ord|ott|eau|enn|och|ock|omar|éler|ê)/;
 
-return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,verbe,metamot,genreDe,hasp:t=>HASPI.test(t)};
+return {g2p,api,simple,conjugue,derive,combine,catOf,pluriel,feminin,adverbe,verbe,parasynthetique,FORMULE,SAVANTS,genreDe,hasp:t=>HASPI.test(t)};
 })();
 // ===== Lexique : des racines, pas des formes =====
 // Chaque entrée est une graphie de base : nom au singulier, adjectif au masculin, verbe à l'infinitif.
@@ -1191,6 +1329,18 @@ f angine,rougeole,varicelle,coqueluche,colique,nausée,migraine,coupure,écorchu
 a malade,souffrant,grippé,blessé,éclopé,estropié,contagieux,guéri,rétabli,~sain,dispos,convalescent,patraque,barbouillé,nauséeux,douloureux,endolori,courbaturé,~médical,pansé,plâtré,vacciné,allergique,souffreteux,~maladif
 t guérir,panser,bander,opérer,ausculter,examiner,vacciner,ranimer,réanimer,prescrire,traiter,contaminer,infecter,empoisonner,affaiblir
 i dépérir,récupérer,cicatriser,enfler,gonfler,vomir:K,hoqueter,renifler,flancher
+p|médecine et anatomie|D4k3B1m1L1
+m anesthésiste,cardiologue,neurologue,radiologue,urologue,pneumologue,dermatologue,pédiatre,psychiatre=psikjatʁ,ostéopathe,urgentiste,cathéter=katetɛʁ,garrot,drain,stimulateur,défibrillateur,respirateur,tensiomètre,otoscope,endoscope,forceps=fɔʁsɛps,anticorps,antigène,antibiotique,anesthésique,analgésique,antiseptique=ɑ̃tisɛptik,anticoagulant,placebo=plasebo,suppositoire,collyre,plasma,globule,neurone,ligament,cartilage,ménisque,tibia,péroné,fémur,humérus=ymeʁys,radius=ʁadjys,cubitus=kybitys,sternum,sacrum,coccyx=kɔksis,thorax,abdomen,œsophage,pharynx=faʁɛ̃ks,larynx=laʁɛ̃ks,pancréas=pɑ̃kʁeas,intestin,côlon,rectum,duodénum,utérus=yteʁys,ovaire,testicule,ganglion,kyste,polype,nodule,ulcère,œdème,hématome,eczéma=ɛgzema,psoriasis=psɔʁjazis,zona,herpès=ɛʁpɛs,tétanos=tetanɔs,choléra=kɔleʁa,typhus=tifys,scorbut=skɔʁbyt,diabète,cancer=kɑ̃sɛʁ,infarctus=ɛ̃faʁktys,anévrisme,caillot,coma,trauma,syndrome,bacille=basil,parasite,staphylocoque,streptocoque,bilan,dépistage,frottis,prélèvement,greffon,myocarde,péricarde,diaphragme,sphincter=sfɛ̃ktɛʁ,capillaire=kapilɛʁ,embryon,fœtus,placenta=plasɛ̃ta,chromosome,gène,génome,cortex,cervelet,bulbe,ventricule,asthme,ictère,botulisme,traumatisme,pontage
+f chirurgie,anesthésie,perfusion,transfusion,injection,seringue,sonde,suture,biopsie,autopsie,ponction,dialyse,greffe,amputation,radiographie,échographie=ekɔgʁafi,endoscopie,coloscopie,chimiothérapie,pénicilline=penisilin,morphine,cortisone,insuline,aspirine,pipette,artère,aorte,carotide,clavicule,omoplate,rétine,cornée,trachée,plèvre,vésicule,thyroïde,amygdale,glande,hormone,enzyme,cellule,bactérie,tumeur,métastase,lésion,ecchymose,cloque,gangrène,septicémie=sɛptisemi,pneumonie,bronchite,sinusite,otite,laryngite,gastrite,hépatite,cystite,arthrite,arthrose,sciatique,tendinite,méningite,appendicite=apɛ̃disit,conjonctivite,cataracte,myopie,scoliose,sclérose,thrombose,phlébite,embolie,leucémie,hémorragie,hémophilie,épilepsie,paralysie,amnésie,névralgie,névrose,psychose=psikoz,démence,variole,lèpre,gale,malaria,tuberculose,cirrhose,luxation,élongation,commotion,syncope,apnée,tachycardie=takikaʁdi,arythmie,hypertension,tension,prostate,bronche,membrane,muqueuse,synapse,hernie,fistule,dose,posologie,infection,inflammation,contusion,ablation,rééducation,rémission,rechute,quarantaine,salmonelle,scarlatine,rubéole,diphtérie,polio,insuffisance,occlusion,intoxication
+a chirurgical,cardiaque,pulmonaire,rénal,hépatique,gastrique,intestinal,musculaire,cérébral,crânien,dentaire,cutané,veineux,artériel,sanguin,lymphatique,bénin,infectieux,viral,bactérien,stérile,septique=sɛptik,anémique,diabétique,cancéreux,comateux,paralysé,amputé,perfusé,anesthésié,inflammatoire,respiratoire,urinaire,génétique,congénital,toxique,vertébral,lombaire,cervical,thoracique,abdominal,buccal,nasal,oculaire,auditif,vasculaire,hormonal,immunitaire,vénéneux,purulent,tuméfié,enflé,enkysté,sclérosé,nécrosé,infecté,discal,néphrétique,coronarien,typhoïde,épinier,biliaire,plantaire,facial,esthétique,local,opératoire,artificiel,alimentaire
+t anesthésier,amputer,suturer,perfuser,transfuser,injecter,inoculer,stériliser,dépister,drainer,inciser,immuniser,hospitaliser,intuber,ponctionner,biopsier,irradier
+i suppurer,délirer,convulser,agoniser,métastaser,rechuter
+X|mécanique et électricité|O4m2Y2r2x1
+m gaz=gaz|gɑz,carburateur,alternateur,démarreur,embrayage,pignon,roulement,vilebrequin,châssis,vérin,compresseur,rotor,stator,aimant,circuit,fusible,disjoncteur,interrupteur,transistor=tʁɑ̃zistɔʁ,condensateur,transformateur,générateur,onduleur,cordon,connecteur,capteur,thermostat,voltage,ampère,volt=vɔlt,watt,ohm,réseau,routeur,processeur,ordinateur,clavier,logiciel,algorithme,pixel,octet,fichier,radar,sonar,propulseur,gyroscope,manomètre,oscilloscope,multimètre,pylône,alliage,laminoir,carter=kaʁtɛʁ,culbuteur,injecteur,différentiel,amortisseur,cardan,axe,moyeu,coussinet,filetage,taraud,foret,mandrin,prototype,brevet,module,composant,silicium,électron,proton,neutron,photon,voltmètre,ampèremètre,variateur,régulateur,détecteur,émetteur,récepteur,amplificateur,bogue,modem=mɔdɛm,siphon,raccord,manchon,compteur,voyant,curseur,bornier,échappement,atterrissage,affichage,allumage
+f tuyère,durite,culasse,transmission,suspension,carrosserie,dynamo,résistance,diode,électrode,imprimante,fréquence,fraiseuse,meuleuse,foreuse,centrale,éolienne,tuyauterie,plomberie,électricité,informatique,robotique,vidange,avarie,surchauffe,surtension,cosse,gaine,phase,alimentation,capacité,inductance,impédance,donnée,interface,application,sauvegarde,molette,jauge,came,soufflerie,cuve,presse,nacelle,distribution,percussion,réaction
+a électronique,hydraulique,pneumatique,magnétique,thermique,technique,industriel,étanche,calibré,isolé,branché,boulonné,câblé,usiné,lubrifié,rotatif,coaxial,binaire,analogique,nucléaire,robotisé,informatisé,articulé,galvanisé,inoxydable,isolant,portatif,programmable,compatible,défectueux,fonctionnel,cruciforme,électrogène,parabolique,tactile,optique,spatial,circulaire,alternatif,continu,détaché
+t débrancher,câbler,riveter,usiner,fraiser,aléser,calibrer,lubrifier,programmer,coder,compiler,formater,numériser,télécharger,connecter,purger,vidanger,déboulonner,dépanner,embrayer,débrayer,alimenter,recharger,tarauder
+i surchauffer,disjoncter,boguer
 Q|Québec|I3F2e1P1n1
 mq harfang:Io,traversier:M,portage:r,draveur:em,habitant:j,rigodon,aréna:J,nordet,fjord=fjɔʁd:M,fleurdelisé,joual:q,sacre:L,parlure:q,cipaille:n,cretons:n
 fq courtepointe:Nt,boucane:x,bordée:I,guédille:n`;
@@ -1310,11 +1460,16 @@ const COMMA=()=>({t:',',p:'',ph:[],punct:1}),PIPE=()=>({t:',',p:'|',ph:[],punct:
 // ===== Mots tirés des racines par les règles : dérivés, souvent inventés =====
 // Calculés racine par racine, à la demande, et gardés en cache. Un mot dont un son sort de l'inventaire est écarté.
 const DER={},DERX={},RENFORTS=new Set(['archi','super','mini']);
+// Formants savants : d'office, ils ne servent qu'aux noms dont le champ principal est médical (médecine, corps, soins)
+// ou technique (mécanique, outils). Ailleurs, il faut les demander (onglet Mots, morphèmes choisis d'un poème).
+const SAVF=new Set(Object.values(M.SAVANTS).flat().map(m=>m.id)),SAVCH={p:'med',k:'med',D:'med',X:'tech',O:'tech'};
+const savDe=t=>{const r=SEMR.get(t);return r?SAVCH[CHAMPS[r.h].c]:undefined};
+const dopt=r=>r.c==='n'?{cat:'n',genre:r.g,savant:r.sav}:{cat:r.c};
 const hiatus=ph=>ph.some((p,i)=>i&&VOW.has(p)&&VOW.has(ph[i-1]));
 // Les racines d'une variante qui se prêtent à la dérivation : mots simples, avec leur catégorie.
 function racines(v){
   const L=LX[v],one=t=>!/[\s'-]/.test(t),r=[];
-  for(const [k,g] of [['NM','m'],['NF','f']])for(const n of L[k])if(one(n.t))r.push({e:n,c:'n',g,t:n.t,sv:n.sv});
+  for(const [k,g] of [['NM','m'],['NF','f']])for(const n of L[k])if(one(n.t))r.push({e:n,c:'n',g,t:n.t,sv:n.sv,sav:savDe(n.t)});
   for(const a of [...L.ADJP,...L.ADJN])if(one(a.m.t))r.push({e:a.m,a,c:'adj',t:a.m.t,sv:a.sv});
   for(const e of uniq([...L.VT,...L.VI]))r.push({e,c:'v',t:e.inf,sv:e.sv});
   return r;
@@ -1336,12 +1491,22 @@ const trans=(d,from)=>from?from.tr:/^e[nm]/.test(d.f)||/^e[nm]/.test(d.t)?1:0;
 // Les dérivés d'une racine : [liste, entrée] pour chaque mot gardé. garde=false : calcul sans mise en cache.
 function un(v,r,garde=true){
   const X=dx(v);let o=X.un.get(r);if(o)return o;o=[];const vu=new Set;
-  for(const d of M.derive(r.t,r.c==='n'?{cat:'n',genre:r.g}:{cat:r.c})){
+  for(const d of M.derive(r.t,dopt(r))){
     if(d.f==='pluriel'||d.f==='féminin'||X.base.has(d.t)||vu.has(d.t)||(d.cat==='adverbe'&&r.a&&r.a.adv))continue;
-    const k=ranger(v,d,d.cat==='verbe'?trans(d,r.c==='v'?r.e:null):0,{d:1,fam:d.f,r:r.t,ro:r.e,sv:r.sv});
+    const k=ranger(v,d,d.cat==='verbe'?trans(d,r.c==='v'?r.e:null):0,{d:1,fam:d.f,r:r.t,ro:r.e,sv:r.sv,sav:r.sav});
     if(k){vu.add(d.t);if(k[0]==='ADJ')vu.add(k[1].f.t);o.push(k)}
   }
   if(garde)X.un.set(r,o);return o;
+}
+// Les mots à formant savant d'un nom qui n'en reçoit pas d'office, ou ceux de l'autre domaine : calculés à la demande
+// (un poème dont les morphèmes choisis comptent un formant savant), gardés en cache.
+function savants(v,r){
+  const X=dx(v),C=X.sav||(X.sav=new Map);let o=C.get(r);if(o)return o;o=[];
+  if(r.c==='n'){const deja=new Set(un(v,r).map(k=>k[1].t));
+    for(const d of M.derive(r.t,{cat:'n',genre:r.g,savant:true})){
+      if(!SAVF.has(d.f)||X.base.has(d.t)||deja.has(d.t))continue;
+      const k=ranger(v,d,0,{d:1,fam:d.f,r:r.t,ro:r.e,sv:r.sv,sav:true});if(k)o.push(k)}}
+  C.set(r,o);return o;
 }
 // Tous les dérivés d'une variante, sans doublon d'une racine à l'autre. Long : la génération ne s'en sert pas.
 function derives(v){
@@ -1363,15 +1528,15 @@ function compte(v,ms){
 // d'elles est écarté. Calcul unique par variante, sans prononciation, donc bref.
 function tous(v){
   const X=dx(v);if(X.tous)return X.tous;const S=X.tous=new Set(X.base);
-  for(const r of X.roots)for(const d of M.derive(r.t,r.c==='n'?{cat:'n',genre:r.g}:{cat:r.c})){S.add(d.t);if(d.cat==='adjectif')S.add(M.feminin(d.t))}
+  for(const r of X.roots)for(const d of M.derive(r.t,dopt(r))){S.add(d.t);if(d.cat==='adjectif')S.add(M.feminin(d.t))}
   return S;
 }
 function plus(v,e){
   const X=dx(v);let r=X.plus.get(e);if(r)return r;r={};
   const t=e.m?e.m.t:e.t,src=e.inf?e:null,S=tous(v);
-  for(const d of M.derive(t,{cat:e.m?'adj':e.inf?'v':'n',genre:e.g,chaine:[e.fam]})){
+  for(const d of M.derive(t,{cat:e.m?'adj':e.inf?'v':'n',genre:e.g,chaine:[e.fam],savant:e.sav})){
     if(d.f==='pluriel'||d.f==='féminin'||RENFORTS.has(d.f)||S.has(d.t))continue;
-    const k=ranger(v,d,d.cat==='verbe'?trans(d,src):0,{d:2,fam:d.f,r:e.r,ro:e.ro,via:t,sv:e.sv});
+    const k=ranger(v,d,d.cat==='verbe'?trans(d,src):0,{d:2,fam:d.f,r:e.r,ro:e.ro,via:t,sv:e.sv,sav:e.sav});
     if(k&&!(k[0]==='ADJ'&&S.has(k[1].f.t)))(r[k[0]]||(r[k[0]]=[])).push(k[1]);
   }
   X.plus.set(e,r);return r;
@@ -1541,7 +1706,7 @@ function mot(word,{v='fr',cat,genre,sujet}={}){
   const verb=!cat&&/^(?:se\s+|s')?[a-zàâäéèêëîïôöûüùçœæ]+(?:er|ir|ïr|re|oir)$/.test(t)&&!(k&&k.cat)&&M.simple(t.replace(/^(?:se\s+|s')/,''));
   if(verb){const c=M.conjugue(t,{genre:sujet}),b=t.replace(/^(?:se\s+|s')/,'');return {t,p:ipa(b,v),cat:'verbe',connu:table(v).ix.has(b),sens:sensDe(b,v),conj:qcConj(c,v),derives:M.derive(t.replace(/^(?:se\s+|s')/,''),{cat:'v'}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t.replace(/^(?:se\s+|s')/,''),{cat:'v'},v)}}
   cat=cat||'n';genre=genre||M.genreDe(t);
-  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,sens:sensDe(t,v),derives:M.derive(t,{cat,genre}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t,{cat,genre},v)};
+  return {t,p:ipa(t,v),cat:cat==='adj'?'adjectif':'nom',genre,connu:!!k,sens:sensDe(t,v),derives:M.derive(t,{cat,genre,savant:true}).map(d=>({...d,p:ipa(d.t,v)})),combos:combos(t,{cat,genre,savant:true},v)};
 }
 // ===== Micro base vectorielle : l'interface =====
 // Une table par variante : une ligne par mot du lexique (noms, adjectifs, verbes), les vecteurs denses rangés bout à
@@ -1633,7 +1798,7 @@ function pidx(v){
   for(const e of L.ADV)reg(e.t,e.p,e.ph,'y',undefined,0,ar.get(e.t)||e.t);
   for(const e of uniq([...L.VT,...L.VI])){if(mw.test(e.inf))continue;inf.set(e.inf,reg(e.inf,e.p,e.ph,'i',undefined,0,e.inf,{tr:e.tr,e}))}
   const rk=new Map;for(const f of F){if(mw.test(f.t))continue;const k=f.k=cleDe(f.ph);let a=rk.get(k);if(!a)rk.set(k,a=[]);a.push(f)}
-  return PIX[v]={v,T,w,F,byRow,inf,yb,rk,c:new Map,x:new Map,vf:new Map,der:new Map,nw:new Map,ninf:new Map,hl:new Map,nx:new Set,pi:new Map};
+  return PIX[v]={v,T,w,F,byRow,inf,yb,rk,c:new Map,x:new Map,vf:new Map,der:new Map,ders:new Map,nw:new Map,ninf:new Map,hl:new Map,nx:new Set,pi:new Map};
 }
 const pro=f=>f.pr||(f.pr=prosodie(f.t,f.p));
 // Formes conjuguées d'un verbe, sans le pronom : six personnes au présent, à l'imparfait et au futur, troisièmes
@@ -1647,22 +1812,23 @@ function vformes(I,f){
       if(!/^[a-zàâäéèêëîïôöûüùçœæ' -]+$/.test(t))return;
       a.push({t,p,c:'v',pers,pl:pers>2?1:0,tm,tr:f.tr,r:f.r,row:f.row,neo:f.neo,ch:f.ch,bo:f.bo,fam:f.fam,fs:f.fs,pron:f.pron,k:cleDe(ph),inf:f.t});
       // Le compteur lit chaque forme d'un seul mot avec la prononciation de la conjugaison ; d'un verbe pronominal ou
-      // d'un métamot, c'est le dernier mot de la forme (« se dégrosgrasdorge »).
+      // d'un parasynthétique, c'est le dernier mot de la forme (« se dégrosgrasdorge »).
       const note=(w,pw)=>{const x=Object.assign(prosodie(w,pw),{src:{c:'v',tr:f.tr,r:f.r,pl:pers>2?1:0}});
         if(/ent$/.test(w)&&pers===5&&!I.x.has(w+'|6')){I.x.set(w+'|6',x);I.c.delete(w+'|6')}if(!I.w.has(w)&&!GRAM.has(w)&&!I.x.has(w)){I.x.set(w,x);I.c.delete(w)}};
       if(!/\s/.test(t))note(t,p);else if(f.pron){const i=t.lastIndexOf(' '),j=p.lastIndexOf(' ');if(j>=0)note(t.slice(i+1),p.slice(j+1))}})}
   I.vf.set(vk,a);return a;
 }
-// ---------- mots inventés : morphèmes, mots hors lexique, métamots ----------
+// ---------- mots inventés : morphèmes, mots hors lexique, parasynthétiques ----------
 // Les familles de procédés des règles de dérivation, offertes au choix. Sans choix, toutes servent sauf les renforts.
 const MORPHEMES=[['re','re-','répétition'],['dé','dé-','contraire'],['pré','pré-','avance'],['sur','sur-','excès'],['en','en-…-er','verbe'],['in','in-…-able','contraire'],
   ['archi','archi-','renfort'],['super','super-','renfort'],['mini','mini-','réduction'],['verbe','-er','verbe'],['age','-age','action'],['ement','-ement','action'],['ation','-ation','action'],
   ['eur','-eur, -euse','agent'],['oir','-oir','outil'],['able','-able','possibilité'],['ment','-ment','manière'],['eux','-eux','qualité'],['esque','-esque','manière'],['ien','-ien','relation'],
-  ['ité','-ité','qualité'],['esse','-esse','qualité'],['issime','-issime','superlatif'],['âtre','-âtre','nuance'],['ier','-ier','métier'],['erie','-erie','collectif'],['dim','-et, -ette, -on','diminutif']].map(([id,nom,sens])=>({id,nom,sens}));
+  ['ité','-ité','qualité'],['esse','-esse','qualité'],['issime','-issime','superlatif'],['âtre','-âtre','nuance'],['ier','-ier','métier'],['erie','-erie','collectif'],['dim','-et, -ette, -on','diminutif']].map(([id,nom,sens])=>({id,nom,sens}))
+  .concat(Object.keys(M.SAVANTS).flatMap(d=>M.SAVANTS[d].map(m=>({...m,savant:d}))));
 const FAMS=new Set(MORPHEMES.map(m=>m.id)),LETTRES=new RegExp(`^[${LT}]+$`);
 const famsDe=o=>{const a=(Array.isArray(o.morphemes)?o.morphemes:[]).filter(x=>FAMS.has(x));return a.length?new Set(a):null};
 // Mots choisis : une graphie, ou {t, cat: 'n' | 'adj' | 'v' | 'adv', genre} pour un mot venu de l'onglet Mots,
-// ou {t, pre: {t, p}, base} pour un métamot (préfixe figé et verbe de queue).
+// ou {t, pre: {t, p}, base} pour un parasynthétique (préfixe figé et verbe de queue).
 const motsDe=o=>(Array.isArray(o.mots)?o.mots:[]).map(m=>typeof m==='string'?{t:m}:m&&typeof m.t==='string'?m:null).filter(Boolean)
   .map(m=>({...m,t:m.t.toLowerCase().replace(/[’ʼ]/g,"'").replace(/\s+/g,' ').trim()})).filter(m=>m.t).slice(0,24);
 // Un mot inventé rejoint le registre de lecture : le compteur et la grammaire le reconnaissent ensuite dans le texte.
@@ -1681,11 +1847,12 @@ function formes(I,K,e,x){
 const unMot=e=>!/[\s'-]/.test(e.m?e.m.t+e.f.t:e.t);
 // Les mots inventés d'une racine du lexique (ligne de la table) : une liste de formes par mot tiré, gardée en cache.
 // Ce sont les dérivés du générateur de virelangues : mêmes règles, mêmes mots écartés.
-function inventes(I,row){
-  let a=I.der.get(row);if(a)return a;a=[];
+// sav : en plus, les mots à formant savant que la racine ne reçoit pas d'office (voir savants).
+function inventes(I,row,sav){
+  const C=sav?I.ders:I.der;let a=C.get(row);if(a)return a;a=sav?[...inventes(I,row)]:[];
   const X=dx(I.v),r=I.T.rows[row],B=X.parT||(X.parT=new Map(X.roots.map(q=>[q.t+'|'+q.c,q]))),q=B.get(r.t+'|'+{nom:'n',adjectif:'adj',verbe:'v'}[r.cat]);
-  if(q)for(const [K,e] of un(I.v,q)){if(!unMot(e))continue;const F=formes(I,K,e,{r:r.t,row});F.src=e;a.push(F)}
-  I.der.set(row,a);return a;
+  if(q)for(const [K,e] of sav?savants(I.v,q):un(I.v,q)){if(!unMot(e))continue;const F=formes(I,K,e,{r:r.t,row});F.src=e;a.push(F)}
+  C.set(row,a);return a;
 }
 // Combinaisons de combinaisons d'un mot inventé (redouaner → redédouaner) : fs garde les deux familles empilées.
 function empile(I,F){
@@ -1696,8 +1863,8 @@ function empile(I,F){
 // Pistes d'un mot inconnu : les lignes de la table dont il peut être tiré (la sienne, celle de sa racine devinée,
 // celles des mots qui restent une fois ôtés ses préfixes, son suffixe ou sa terminaison), des plus proches aux plus
 // lointaines, et les infinitifs dont il peut être une forme conjuguée.
-const PREF=/^(?:archi|super|mini|sur|pré|dés|dé|ré|re|en|em|in|im|il|ir)(?=.{3})/;
-const SUFF=[[/(?:age|ement|ation|eur|euse|oir|able)$/,['er','ir','re','e','']],[/(?:eux|euse|esque|ien|ienne|ité|esse|issime|âtre|ier|ière|erie|ette|ine|ment|et|on|ot|er)$/,['','e']]];
+const PREF=/^(?:archi|super|mini|sur|pré|dés|dé|ré|re|en|em|in|im|il|ir|électro?|hydro?|thermo?|turbo?|micro?|cardio?|neuro?|télé)(?=.{3})/;
+const SUFF=[[/(?:age|ement|ation|eur|euse|oir|able)$/,['er','ir','re','e','']],[/(?:eux|euse|esque|ien|ienne|ité|esse|issime|âtre|ier|ière|erie|ette|ine|ment|et|on|ot|er)$/,['','e']],[/(?:ite|ose|ectomie|algie|o?logie|o?logue|o?scopie|o?thérapie|o?phobie|o?mètre|o?graphe)$/,['','e']]];
 const VFIN=[[/(?:es?|ent|ons|ez|ais|ait|aient|as?|era|eront|é|ée|és|ées|ant)$/,'er'],[/(?:is|it|issent|issait|issaient|ira|iront|issant|ie?s?)$/,'ir'],[/(?:s|t|ent|ait|aient|ra|ront|us?|ues?|ant|ds?)$/,'re']];
 function pistes(I,t){
   let c=I.pi.get(t);if(c)return c;
@@ -1718,6 +1885,7 @@ function connu(I,t){
   const {rows,infs}=pistes(I,t),la=()=>I.nw.has(t)||infs.some(x=>I.ninf.has(x));
   for(const r of rows){inventes(I,r);if(la())break}
   if(!la())for(const r of rows){for(const F of inventes(I,r))empile(I,F);if(la())break}
+  if(!la())for(const r of rows){inventes(I,r,true);if(la())break}
   // Un préfixe de plus sur un verbe reconnu fait encore un verbe (dédouaner, redédouaner), quelle que soit la profondeur.
   for(const x of infs)if(!I.ninf.has(x)&&!I.inf.has(x)&&!I.nw.has(x)&&!I.w.has(x))for(let y=x,i=0;i<3;i++){const z=y.replace(PREF,'');if(z===y)break;y=z;const b=I.inf.get(y)||I.ninf.get(y);if(!b)continue;
     const p=N(M.g2p(x)),ph=sons(p);noter(I,{t:x,p,ph,c:'i',g:undefined,pl:0,k:cleDe(ph),tr:b.tr,e:{inf:x},r:b.r,row:b.row,neo:1});break}
@@ -1725,37 +1893,37 @@ function connu(I,t){
   const k=I.nw.get(t);if(!k){if(I.nx.size>6000)I.nx.clear();I.nx.add(t)}return k;
 }
 // Un mot choisi hors lexique, inventé ou venu de l'onglet Mots : ses formes (nom et adjectif fléchis, verbe à
-// conjuguer, adverbe) et les mots que les règles en tirent. Un métamot est un verbe pronominal à préfixe figé.
+// conjuguer, adverbe) et les mots que les règles en tirent. Un parasynthétique est un verbe pronominal à préfixe figé.
 function hors(I,m){
   const key=[m.t,m.cat||'',m.genre||'',m.pre?m.pre.t+'/'+m.pre.p+'/'+m.base:''].join('|');let h=I.hl.get(key);if(h)return h;
-  h={formes:[],tires:[],row:undefined,cat:'',meta:false};I.hl.set(key,h);if(I.hl.size>400)I.hl.clear();
+  h={formes:[],tires:[],row:undefined,cat:'',para:false};I.hl.set(key,h);if(I.hl.size>400)I.hl.clear();
   const pm=m.t.match(/^(?:se |s')(.+)$/),t=pm?pm[1]:m.t;if(!LETTRES.test(t)||t.length>90)return h;
-  const meta=m.pre&&typeof m.pre.t==='string'&&typeof m.pre.p==='string'&&typeof m.base==='string'&&LETTRES.test(m.pre.t)&&m.pre.t+m.base===t&&M.simple(m.base)?{t:m.pre.t,p:N(m.pre.p)}:null;
-  const su=I.nw.get(t);let cat=meta||pm?'v':['n','adj','v','adv'].includes(m.cat)?m.cat:su?{n:'n',a:'adj',i:'v',y:'adv'}[su.c]:'';
-  if(cat==='v'&&!meta&&!M.simple(t))cat=pm?'x':'';
+  const para=m.pre&&typeof m.pre.t==='string'&&typeof m.pre.p==='string'&&typeof m.base==='string'&&LETTRES.test(m.pre.t)&&m.pre.t+m.base===t&&M.simple(m.base)?{t:m.pre.t,p:N(m.pre.p)}:null;
+  const su=I.nw.get(t);let cat=para||pm?'v':['n','adj','v','adv'].includes(m.cat)?m.cat:su?{n:'n',a:'adj',i:'v',y:'adv'}[su.c]:'';
+  if(cat==='v'&&!para&&!M.simple(t))cat=pm?'x':'';
   if(cat==='x')return h;
   if(!cat)cat=/(?:er|ir|ïr|re|oir)$/.test(t)&&M.simple(t)?'v':/(?:able|eux|esque|ien|issime|âtre|ique)$/.test(t)?'adj':/ment$/.test(t)&&(/(?:am|em)ment$/.test(t)||(I.w.get(t.slice(0,-4))||{}).c==='a')?'adv':'n';
-  const row=h.row=origine(I,meta?m.base:t),x={r:t,row,ch:1,bo:.6},g2=w=>N(M.g2p(w)),g=m.genre==='f'||m.genre==='m'?m.genre:su&&su.c==='n'?su.g:M.genreDe(t);
-  h.cat=cat;h.meta=!!meta;
+  const row=h.row=origine(I,para?m.base:t),x={r:t,row,ch:1,bo:.6},g2=w=>N(M.g2p(w)),g=m.genre==='f'||m.genre==='m'?m.genre:su&&su.c==='n'?su.g:M.genreDe(t);
+  h.cat=cat;h.para=!!para;
   if(cat==='v'){
     const pron=!!pm,rv=row!==undefined&&I.T.rows[row].cat==='verbe'?I.inf.get(I.T.rows[row].t):null;
-    const f=noter(I,{t,p:meta?meta.p+g2(m.base):g2(t),c:'i',g:undefined,pl:0,tr:pron?0:rv?rv.tr:2,e:{inf:(pron?'se ':'')+(meta?m.base:t)},pron,pre:meta||undefined,vk:pron?'se '+t:undefined,...x});
+    const f=noter(I,{t,p:para?para.p+g2(m.base):g2(t),c:'i',g:undefined,pl:0,tr:pron?0:rv?rv.tr:2,e:{inf:(pron?'se ':'')+(para?m.base:t)},pron,pre:para||undefined,vk:pron?'se '+t:undefined,...x});
     f.ph=sons(f.p);f.k=cleDe(f.ph);h.formes.push(f);vformes(I,f);
   }else if(cat==='adj'){const fe=M.feminin(t);h.formes=formes(I,'ADJ',{m:{t,p:g2(t)},f:{t:fe,p:fe===t?g2(t):g2(fe)}},x)}
   else if(cat==='adv')h.formes=formes(I,'ADV',{t,p:g2(t)},x);
   else h.formes=formes(I,g==='f'?'NF':'NM',{t,p:g2(t)},x);
-  if(!meta&&!pm&&cat!=='adv')for(const d of M.derive(t,{cat,genre:g})){
+  if(!para&&!pm&&cat!=='adv')for(const d of M.derive(t,{cat,genre:g,savant:true})){
     if(d.f==='pluriel'||d.f==='féminin'||I.w.has(d.t))continue;
     const k=ranger(I.v,d,d.cat==='verbe'?2:0,{d:1,fam:d.f,r:t});if(k&&unMot(k[1]))h.tires.push(formes(I,k[0],k[1],{r:t,row,bo:.25}))}
   return h;
 }
-// Lemme du lexique d'un mot choisi, ou null s'il est hors lexique (inventé, pronominal, métamot).
+// Lemme du lexique d'un mot choisi, ou null s'il est hors lexique (inventé, pronominal, parasynthétique).
 const lexDe=(I,m)=>m.pre||/^(?:se |s')/.test(m.t)?null:lemme(m.t,I.v);
-// Nature d'un mot choisi, pour l'étiquette de la page : {t, lexique, cat, meta}.
+// Nature d'un mot choisi, pour l'étiquette de la page : {t, lexique, cat, para}.
 function nature(m,v){
   const I=pidx(v),q=motsDe({mots:[m]})[0];if(!q)return null;
-  const l=lexDe(I,q);if(l!==null)return {t:q.t,lexique:true,cat:I.T.rows[I.T.ix.get(l)].cat,meta:false};
-  const h=hors(I,q);return {t:q.t,lexique:false,cat:{n:'nom',adj:'adjectif',v:'verbe',adv:'adverbe'}[h.cat]||'',meta:h.meta};
+  const l=lexDe(I,q);if(l!==null)return {t:q.t,lexique:true,cat:I.T.rows[I.T.ix.get(l)].cat,para:false};
+  const h=hors(I,q);return {t:q.t,lexique:false,cat:{n:'nom',adj:'adjectif',v:'verbe',adv:'adverbe'}[h.cat]||'',para:h.para};
 }
 // ---------- lecture d'un vers ----------
 const SUJ6=new Set(['ils','elles']),PLEINS=new Set(['temps','fils','femme','pays','monsieur']);
@@ -1911,6 +2079,8 @@ function etude(o){
   for(let i=0,k=0;i<nr;i++,k+=NCH){let t=0;if(cx)for(let j=0;j<NCH;j++)t+=cx[j]*T.m[k+j];b[i]=t+(ch.has(rows[i].t)?.6:0)-(util.has(rows[i].t)?.7:0)+.12*R();idx[rows[i].cat].push(i)}
   // Part des mots inventés et morphèmes permis. Sans part donnée, choisir des morphèmes en ouvre une de 30 %.
   const fams=famsDe(o),part=o.inventes===undefined||o.inventes===null||o.inventes===''?(fams?.3:0):Math.max(0,Math.min(100,+o.inventes||0))/100;
+  // Formants savants : d'office pour les racines médicales et techniques seulement ; choisis, pour toutes.
+  const sav=!!fams&&[...fams].some(x=>SAVF.has(x)),inv=i=>inventes(I,i,sav);
   const okf=x=>fams?fams.has(x):!RENFORTS.has(x),okF=F=>{const f=F[0];return f.fs?okf(f.fs[0])&&okf(f.fs[1]):okf(f.fam)},sel=new Set;
   // Un mot inventé tiré au sort vaut sa racine et prend sa place à égalité, sans monter dans le classement : la part
   // demandée reste la part montrée. Tiré d'un mot choisi, il le suit ; déjà écrit, il passe loin.
@@ -1921,18 +2091,18 @@ function etude(o){
   const neo=[],mis=new Set,pousse=F=>{if(mis.has(F))return;mis.add(F);for(const f of F){P[f.c].push(f);neo.push(f)}};
   // Chaque racine proche du contexte donne, selon la part demandée, un de ses mots inventés ; une fois sur trois ou
   // presque, ce mot donne à son tour une combinaison de combinaisons.
-  if(part>0)for(const L of tops)for(const i of L){if(R()>=part)continue;const D=inventes(I,i).filter(okF);if(!D.length)continue;
+  if(part>0)for(const L of tops)for(const i of L){if(R()>=part)continue;const D=inv(i).filter(okF);if(!D.length)continue;
     const F=D[Math.floor(R()*D.length)];sel.add(i);pousse(F);if(R()<PROFOND){const D2=empile(I,F).filter(okF);if(D2.length)pousse(D2[Math.floor(R()*D2.length)])}}
   // Une racine choisie donne tous ses mots inventés permis ; un mot choisi hors lexique, ses formes et ses dérivés.
-  for(const t of ch){const i=T.ix.get(t);if(i!==undefined)for(const F of inventes(I,i))if(okF(F))pousse(F)}
-  for(const h of H){pousse(h.formes);for(const F of h.tires)if(okF(F))pousse(F)}
+  for(const t of ch){const i=T.ix.get(t);if(i!==undefined)for(const F of inv(i))if(okF(F))pousse(F)}
+  for(const h of H){pousse(h.formes);for(const F of h.tires)if(okF(F)&&(sav||!SAVF.has(F[0].fam)))pousse(F)}
   for(const c in P)P[c].sort(parVal);
   // Les mots qui riment : ceux du lexique, les inventés retenus, tous ceux des racines tirées au sort, et, quand la
   // rime répond à un mot inventé, les mots de la même famille tirés des racines les plus proches du contexte.
   let rf=null;const rimes=c=>{if(!rf){rf={n:[],a:[],y:[],i:[]};const vus=new Set,met=f=>{if(f.k===cle&&!vus.has(f)){vus.add(f);rf[f.c].push(f)}};
     for(const f of I.rk.get(cle)||[])met(f);neo.forEach(met);
-    for(const i of sel)for(const F of inventes(I,i))if(okF(F))F.forEach(met);
-    const mf=(I.nw.get(modele)||{}).fam;if(mf&&okf(mf))for(const [L,n] of [[tops[0],60],[tops[1],30],[tops[2],30]])for(const i of L.slice(0,n))for(const F of inventes(I,i))if(F[0].fam===mf)F.forEach(met);
+    for(const i of sel)for(const F of inv(i))if(okF(F))F.forEach(met);
+    const mf=(I.nw.get(modele)||{}).fam;if(mf&&okf(mf))for(const [L,n] of [[tops[0],60],[tops[1],30],[tops[2],30]])for(const i of L.slice(0,n))for(const F of inv(i))if(F[0].fam===mf)F.forEach(met);
     for(const k in rf)rf[k].sort(parVal)}return rf[c]};
   return {I,v,o,A,tr,sp,iv,cur,W0,n0,cible:sp.n,cle,modele,deja,P,val,R,oral:tr.oral,rimes};
 }
@@ -2040,8 +2210,8 @@ function vers(o={}){
   for(const x of tous_)if(pris.length<k&&!pris.includes(x))pris.push(x);
   return pris.map(({sc,r0,rf,...x})=>x);
 }
-// ---------- métamot de poème ----------
-// Un métamot composé avec les mots du contexte (thème, mots choisis, texte) : adjectifs et noms courts agglutinés,
+// ---------- parasynthétique de poème ----------
+// Un parasynthétique composé avec les mots du contexte (thème, mots choisis, texte) : adjectifs et noms courts agglutinés,
 // puis verbalisés. Parmi douze tirages, le premier assez court pour le vers. Rend ce qu'il faut pour le placer parmi
 // les mots choisis : {t, pre, base}, et sa mesure n.
 function compose(o={}){
@@ -2051,20 +2221,32 @@ function compose(o={}){
   const X=LX[I.v];let L={NM:N_.filter(f=>f.g==='m'),NF:N_.filter(f=>f.g==='f'),ADJ:ad};
   if(L.NM.length<3||L.NF.length<3||ad.length<3)L={NM:X.NM,NF:X.NF,ADJ:[...X.ADJP,...X.ADJN]};
   const na=Math.max(1,Math.min(3,o.adj|0||1)),lim=S.cible?Math.max(5,S.cible-3):8;let best=null;
-  for(let i=0;i<12;i++){const r=M.metamot(L,new Set,rng(((o.seed|0)+1)*131+i),{adj:na}),n=prosodie(r.inf,r.mot.p).n;if(!M.simple(r.verbe))continue;
+  for(let i=0;i<12;i++){const r=M.parasynthetique(L,new Set,rng(((o.seed|0)+1)*131+i),{adj:na}),n=prosodie(r.inf,r.mot.p).n;if(!M.simple(r.verbe))continue;
     const c={t:r.inf,p:N(r.mot.p),pre:{t:r.pre.t,p:N(r.pre.p)},base:r.verbe,n,parts:{adjs:r.base.adjs.map(e=>e.t),head:r.base.head.t,tail:r.base.tail.t}};
     if(n<=lim)return c;if(!best||n<best.n)best=c}
   return best;
 }
-return {FORMES:FORMES.map(f=>({id:f.id,nom:f.nom,metre:f.metre||0,fixe:!!f.syl,oral:!!f.oral})),METRES,MORPHEMES:MORPHEMES.map(m=>({...m})),analyse,suggere,vers,colle,metamot:compose,nature,dire:(t,v)=>ligne(pidx(v),t).map(f=>f.p).join(' ')};
+return {FORMES:FORMES.map(f=>({id:f.id,nom:f.nom,metre:f.metre||0,fixe:!!f.syl,oral:!!f.oral})),METRES,MORPHEMES:MORPHEMES.map(m=>({...m})),analyse,suggere,vers,colle,parasynthetique:compose,nature,dire:(t,v)=>ligne(pidx(v),t).map(f=>f.p).join(' ')};
 })();
-// Métamot reproductible par germe : adjectifs et noms choisis pour les sons visés, agglutinés puis conjugués.
-function metamot({groups=[],seed=1,v='fr',adj=3}={}){
-  const L=LX[v==='qc'?'qc':'fr'],T=new Set(groups.flat().map(N));
-  const r=M.metamot({NM:L.NM,NF:L.NF,ADJ:[...L.ADJP,...L.ADJN]},T,rng(seed),{adj});
-  return {...r,seed,mot:qcf(r.mot,v),conj:qcConj(r.conj,v),phrases:r.phrases.map(f=>qcf(f,v))};
+// Parasynthétique reproductible par germe : adjectifs et noms choisis pour les sons visés, agglutinés puis conjugués.
+// termes : les termes de la formule ajustés un à un (voir M.parasynthetique) ; le tirage du germe remplit les autres.
+// Rend null si le dernier mot ne se laisse pas conjuguer.
+// termes.champ : code d'un champ de sens (sem.champs). Le germe tire alors ses mots dans ce champ, complété au besoin
+// par les mots qui en sont le plus proches, pour qu'il reste de quoi choisir par les sons.
+const TIRAGES={};
+function tirageDe(v,c){
+  const ci=CHAMPS.findIndex(f=>f.c===c);if(ci<0)return null;
+  const k=v+c;if(TIRAGES[k])return TIRAGES[k];
+  const L=LX[v],un=t=>!/[\s'-]/.test(t),dans=t=>{const r=SEMR.get(t);return !!r&&(r.h===ci||r.s.has(ci))},prox=e=>e.sv?dense(e.sv)[ci]:0;
+  const garni=(a,t,min)=>{const o=a.filter(e=>un(t(e))&&dans(t(e)));if(o.length>=min)return o;const s=new Set(o);return [...o,...a.filter(e=>un(t(e))&&!s.has(e)).map(e=>[prox(e),e]).sort((x,y)=>y[0]-x[0]).slice(0,min-o.length).map(x=>x[1])]};
+  return TIRAGES[k]={NM:garni(L.NM,e=>e.t,12),NF:garni(L.NF,e=>e.t,12),ADJ:garni([...L.ADJP,...L.ADJN],a=>a.m.t,16)};
+}
+function parasynthetique({groups=[],seed=1,v='fr',adj=3,termes}={}){
+  const vv=v==='qc'?'qc':'fr',L=LX[vv],T=new Set(groups.flat().map(N)),tirage=termes&&termes.champ?tirageDe(vv,termes.champ):null;
+  const r=M.parasynthetique({NM:L.NM,NF:L.NF,ADJ:[...L.ADJP,...L.ADJN]},T,rng(seed),{adj,termes,tirage,ph:p=>toks(p)});
+  return r&&{...r,termes:{...r.termes,champ:tirage?termes.champ:''},seed,mot:qcf(r.mot,v),conj:qcConj(r.conj,v),phrases:r.phrases.map(f=>qcf(f,v))};
 }
 const conjugue=(inf,o={})=>qcConj(M.conjugue(inf,o),o.v);
 
-return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,compte,derives,sem,poeme,ALLV,DET,PREPS,mapVar,QC,ipa,mot,metamot,conjugue,M};
+return {VERSION,N,toks,segs,INV,PRESETS,count,gen,LEXN,nDerives,compte,derives,sem,poeme,ALLV,DET,PREPS,mapVar,QC,ipa,mot,parasynthetique,FORMULE:M.FORMULE,conjugue,M};
 });
