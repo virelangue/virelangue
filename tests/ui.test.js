@@ -129,6 +129,19 @@ const scenario = async () => {
     $('#ec-grands').click();
     if (!$('#ec-grands').checked) f.push('grands trajets non cochés');
     $('#ec-fins').click();
+    // Figures de diction : trois puces à bascule, les paronymes cochés au départ, et leurs comptes dans la mesure.
+    const fig = k => $('#fig button[data-k=' + k + ']'), coche = k => fig(k).getAttribute('aria-pressed') === 'true';
+    if (document.querySelectorAll('#fig button').length !== 3) f.push('trois figures de diction attendues');
+    else {
+      if (!coche('par') || coche('ama') || coche('voy')) f.push('figures au départ : les paronymes seuls attendus');
+      fig('ama').click(); fig('voy').click();
+      if (!coche('ama') || !coche('voy')) f.push('figure non cochée');
+      if (!await until(() => /\d+ paronymes? · \d+ amas, \d+ jonctions? · \d+ voyelles? tournantes?/.test($('#meta').textContent))) f.push('comptes des figures absents : ' + $('#meta').textContent);
+      fig('ama').click(); fig('voy').click(); fig('par').click();
+      if (coche('par') || coche('ama') || coche('voy')) f.push('figure non décochée');
+      if (!await until(() => /\d+ mots/.test($('#meta').textContent) && !/paronyme|amas|tournante/.test($('#meta').textContent))) f.push('figures décochées encore comptées : ' + $('#meta').textContent);
+      fig('par').click();
+    }
     $('#none').click();
     if (!$('#voisb').hidden) f.push('sons voisins affichés sans son ciblé');
     $('#pre button').click();
