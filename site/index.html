@@ -105,6 +105,14 @@ input[type=text]{font-size:16px;min-height:44px;padding:6px 12px;border:1px soli
 .crumbs{color:var(--mut);font-size:15px}
 .chips.sm{gap:6px;margin-top:6px}.chips.sm button{min-height:40px;padding:5px 12px}.chips.sm button:disabled{cursor:default}
 /* Onglet Poèmes : zone de texte, état de chaque vers. */
+#avis{padding-block:16px;border-bottom:1px solid var(--line);background:var(--chip)}
+#avis h2{font-size:17px}#avis p{margin:0 0 8px}#avis ul{margin:0 0 12px;padding-left:20px;max-width:95ch}#avis li{margin-bottom:4px;overflow-wrap:anywhere}
+#lien .hint{max-width:75ch}#lien #lu{flex:1 1 260px;width:auto;font-size:15px;color:var(--mut)}#lien #lln{margin:8px 0 0}
+#fav{list-style:none;margin:8px 0 0;padding:0;display:grid;max-width:95ch}
+#fav li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line)}
+#fav .f{flex:1;text-align:left;border:0;background:none;color:var(--ink);padding:10px 2px;min-height:44px;cursor:pointer;line-height:1.35;overflow-wrap:anywhere}
+#fav .f span{display:block;font-size:13px;color:var(--mut)}
+#fav .none{color:var(--mut);font-size:15px;padding:10px 2px}
 textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
 #p-poemes input[type=text]{width:min(100%,26ch)}
 .pl{list-style:none;margin:0;padding:0}.pl li{border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}.pl li.br{margin-top:14px}
@@ -126,6 +134,13 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <button role="tab" id="t-poemes" data-tab="poemes" aria-controls="p-poemes" aria-selected="false" tabindex="-1">Poèmes</button>
   <button role="tab" id="t-catalogues" data-tab="catalogues" aria-controls="p-catalogues" aria-selected="false" tabindex="-1">Catalogues</button>
 </div></nav>
+
+<section id="avis" class="band" hidden><div class="in" role="status">
+  <h2 id="avt">Lien ouvert</h2>
+  <p id="avp"></p>
+  <ul id="avl"></ul>
+  <div class="row"><button id="avr" class="btn" hidden>Revenir à mes réglages</button><button id="avx" class="btn">Fermer</button></div>
+</div></section>
 
 <div id="p-vir" role="tabpanel" aria-labelledby="t-vir">
 <section id="stage" class="band"><div class="in">
@@ -370,6 +385,15 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
 </div></section>
 </div>
 
+<section class="band" id="lien"><div class="in">
+  <h2>Lien et favoris</h2>
+  <p class="hint">L'adresse de la page est un permalien : elle porte tous les réglages et la composition de l'onglet ouvert. Garde-la dans les favoris du navigateur ou ici, ou envoie-la : elle rouvre la même chose. Les catalogues modifiés n'y sont pas.</p>
+  <div class="row"><input type="text" id="lu" readonly aria-label="Lien vers cette composition"><button id="lcp" class="btn">Copier le lien</button><button id="lfa" class="btn">Garder en favori</button></div>
+  <p class="hint" id="lln"></p>
+  <h3>Favoris gardés dans ce navigateur</h3>
+  <ol id="fav"></ol>
+</div></section>
+
 <section class="band foot"><div class="in">
   <p>Lexique embarqué : <strong id="nlex"></strong> racines en variante de France, <strong id="nlexq"></strong> en variante du Québec (le lexique commun plus des mots d'ici) : noms au singulier, adjectifs au masculin, verbes à l'infinitif, adverbes et locutions. Féminins, pluriels, conjugaisons et prononciations viennent des règles, qui tirent aussi de ces racines <strong id="nder"></strong> mots dérivés, la plupart inventés, et de chaque dérivé ses propres dérivés, calculés à la demande. Micro base vectorielle embarquée : chaque racine est rangée dans un de <strong id="nch"></strong> champs de sens (la mer, la cuisine, la fête…), parfois dans plusieurs, et devient un vecteur sur ces axes, diffusé vers les champs voisins ; la proximité de deux mots est le cosinus de leurs vecteurs, et un mot dérivé garde le vecteur de sa racine. Rien d'appris sur corpus : les vecteurs se lisent dans le lexique, deux mots d'un même champ sont donc aussi proches l'un que l'autre. La page fonctionne hors ligne : aucune requête réseau. La lecture à voix haute utilise les voix installées sur ton appareil.</p>
   <p>Variante du Québec : affrication de /t/ et /d/ devant /i y j ɥ/ (petit, dur), relâchement de /i y u/ en syllabe finale fermée sauf devant /ʁ v z ʒ/ (vite, jupe, poule), /ɑ/ postérieur pour â, nasales /ã ẽ õ/.</p>
@@ -380,6 +404,7 @@ textarea{font:inherit;font-size:18px;line-height:1.6;width:100%;min-height:9.5em
   <p>Mots savants : renfort, racines et suffixe viennent des catalogues. maxi- + encéphal- + -ite donne « maxiencéphalite », glosé « grande inflammation du cerveau » ; un mot écrit à la main est décomposé de la même façon s'il se ramène à ces pièces. La glose est mécanique : elle dit ce que les pièces veulent dire, pas ce qu'un dictionnaire en dirait.</p>
   <p>Catalogues : le lexique, les locutions, les prononciations hors règle, les jeux de sons, les formants, les racines savantes et les tournures viennent de catalogues de texte embarqués dans le moteur (français de France, français du Québec, médecine, mécanique, techno, ornithologie, diction et orthophonie). Le catalogue de diction sert à s'entraîner à prononcer : il ne pose aucun bilan et ne donne aucun conseil clinique. L'onglet Catalogues les montre, les modifie, les désactive et en ajoute ; les modifications restent dans ce navigateur. Restent dans le code : les inventaires de sons et les règles du Québec, la conjugaison, les accords, les procédés de dérivation réguliers, les mots-outils et les formes de poème.</p>
   <p>Limites : élisions et liaisons gérées pour les déterminants et les prépositions seulement ; schwa toujours noté ; « un » noté /œ̃/ ; verbes à la 3e personne, au présent, à l'imparfait, au futur ou au passé composé ; un mot dérivé peut tomber sur un mot rare qui existe ; le sens est souvent absurde, c'est le but.</p>
+  <p>Liens : l'adresse suit ce que tu règles, sans rien envoyer à un serveur, puisque tout tient après le « # ». Chaque lien dit le format, la version qui l'a écrit et l'empreinte des catalogues. À l'ouverture, la page compare le lien à son manifeste, la liste de ses réglages : ce qui est compatible s'applique, et le reste est signalé (réglage inconnu de cette version, réglage retiré, valeur absente ici, réglage que le lien ne connaît pas). Une phrase se retrouve par son germe : une autre version ou d'autres catalogues peuvent en composer une autre, et la page le dit. Un tirage lourd attend que tu le lances. Le nom de la voix fait partie du lien.</p>
   <p>Version <span id="ver"></span> · <a href="https://github.com/virelangue/virelangue">code source</a>.</p>
   <p>Raccourcis, dans l'onglet Virelangues : Entrée ou G génère, C copie, L lit à voix haute, Espace compte une répétition pendant le chrono.</p>
 </div></section>
@@ -413,12 +438,16 @@ let V=VL0,CB,capp='null',cerr='';
 document.getElementById('ver').textContent=V.VERSION;
 const st={v:'fr',sel:['s ʃ'].map(k=>V.toks(k).join(' ')),cust:[],props:1,orn:1,den:3,art:30,ec:'fins',rig:30,par:100,ama:0,voy:0,inv:20,sens:60,theme:'',enf:25,rate:'0.95',voice:'',pf:'libre',pm:0,pc:'',pth:'',pw:[],pin:20,pmo:[],pms:'',pmr:'',pt:''};
 let hist=[],cur=null,busy=0;
+// Permaliens : l'adresse suit l'état de la page (voir plus bas). lpret passe à vrai quand la page est construite ;
+// lneuf dit qu'aucun réglage n'était gardé à l'ouverture.
+let lpret=false,ltm=null,lA=[],lav=null,lvoix='',lneuf=false,wq={t:'',cat:'',genre:''};
 // Figures de diction : clé, nom, réglage du moteur. Un réglage gardé d'un aperçu où les figures étaient des puces (fig) passe en pourcentages.
 const FG=[['par','paronymes','paronymes'],['ama','amas et jonctions','amas'],['voy','voyelles tournantes','voyelles']];
 const figNum=o=>{if(o&&Array.isArray(o.fig))for(const [k] of FG)if(!(k in o))o[k]=o.fig.includes(k)?100:0;if(o)delete o.fig;return o};
 const pc=n=>Math.max(0,Math.min(100,Math.floor(+n)||0));
-try{Object.assign(st,figNum(JSON.parse(localStorage.getItem('vl2.s')||'{}')));hist=(JSON.parse(localStorage.getItem('vl2.h')||'[]')||[]).map(figNum)}catch(e){}
-const save=()=>{try{localStorage.setItem('vl2.s',JSON.stringify(st));localStorage.setItem('vl2.h',JSON.stringify(hist.slice(0,15)))}catch(e){}};
+try{lneuf=localStorage.getItem('vl2.s')===null;Object.assign(st,figNum(JSON.parse(localStorage.getItem('vl2.s')||'{}')));hist=(JSON.parse(localStorage.getItem('vl2.h')||'[]')||[]).map(figNum)}catch(e){}
+const lienPlus=()=>{if(!lpret)return;clearTimeout(ltm);ltm=setTimeout(lienMaj,250)};
+const save=()=>{try{localStorage.setItem('vl2.s',JSON.stringify(st));localStorage.setItem('vl2.h',JSON.stringify(hist.slice(0,15)))}catch(e){}lienPlus()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pres=()=>V.PRESETS[st.v];
 const groups=()=>[...st.sel.filter(k=>pres().some(p=>p.k===k)).map(k=>k.split(' ')),...(st.cust.length?[st.cust]:[])];
@@ -432,19 +461,19 @@ for(const k of ['rig','par','ama','voy'])st[k]=pc(st[k]);
 const LG=[['Brève',1,0],['Courte',1,1],['Moyenne',2,2],['Longue',4,5],['Interminable',8,10]];
 const LV=[['Facile',2,0,0],['Moyen',3,30,30],['Difficile',5,60,60],['Ridicule',9,80,80],['Absurde',15,100,100]];
 
-// Onglets : un seul panneau affiché, l'adresse garde l'onglet (#mots, #parasynthetiques, #poemes, #catalogues).
+// Onglets : un seul panneau affiché. L'adresse garde l'onglet, puis le permalien de ce qu'il montre (#mots?pl=1&…).
 const TABS=['vir','mots','parasynthetiques','poemes','catalogues'];let tab='vir';
 function go(t,focus){
   tab=TABS.includes(t)?t:'vir';
   for(const k of TABS){const on=k===tab,b=$('#t-'+k);$('#p-'+k).hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
-  const h=tab==='vir'?'':'#'+tab;if(location.hash!==h)try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){}
   if(tab==='poemes')poeme();
   if(tab==='parasynthetiques')pasd?paShow(true):paNew();
   if(tab==='catalogues')cpaint();
+  lienMaj();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b){go(b.dataset.tab);scrollTo(0,0)}});
 $('#tabs').addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();go(TABS[(TABS.indexOf(tab)+d+TABS.length)%TABS.length],true)});
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
+addEventListener('hashchange',()=>lienOuvre(location.hash));
 for(const k of ['#mset','#aset'])$(k).addEventListener('click',()=>{go('vir');$('#sons').scrollIntoView({block:'start'})});
 
 function paintTargets(){
@@ -475,7 +504,7 @@ function paintSets(){
   $('#theme').innerHTML='<option value="">Au hasard, avec le germe</option><option value="-">Aucun</option>'+th.map(c=>[c,nom[c]]).sort((a,b)=>a[1].localeCompare(b[1],'fr')).map(([c,n])=>`<option value="${esc(c)}">${esc(n[0].toUpperCase()+n.slice(1))}</option>`).join('');
   $('#theme').value=st.theme;
 }
-function show(r){
+function show(r,att){
   cur=r;let tw='',ip='';
   r.tokens.forEach((t,i)=>{
     const pv=r.tokens[i-1];
@@ -496,11 +525,13 @@ function show(r){
   const old=hist.findIndex(h=>h.key===key);
   const rec=old>=0?hist.splice(old,1)[0]:{key,seed:r.seed,v:st.v,sel:[...st.sel],cust:[...st.cust],props:st.props,orn:st.orn,den:st.den,art:st.art,ec:st.ec,rig:st.rig,par:st.par,ama:st.ama,voy:st.voy,inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,text:r.text.length>160?r.text.slice(0,157)+'…':r.text,reps:0};
   hist.unshift(rec);hist=hist.slice(0,15);save();paintHist();
+  // Phrase venue d'un lien : son empreinte dit si ce moteur compose bien la même.
+  if(att){const a=att;if(V.permalien.empreinte(r.text)!==a.sig)avisPlus(`La phrase composée ici n'est pas celle du lien${a.app&&a.app!==V.VERSION?`, écrit par la version ${a.app} quand cette page est en ${V.VERSION}`:''}. Un germe redonne la même phrase avec la même version, les mêmes catalogues et les mêmes réglages seulement.${a.texte?` Phrase gardée avec le favori : « ${a.texte} »`:''}`)}
 }
-function run(seed){
+function run(seed,att){
   seed=Math.max(1,Math.min(999999,Math.floor(+seed)||1));
   const id=++busy;$('#meta').textContent='Composition…';
-  setTimeout(()=>{if(id!==busy)return;const r=V.gen({groups:groups(),props:st.props,orn:st.orn,den:st.den,art:st.art,ecarts:st.ec,rigueur:st.rig,...figOpt(st),inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,v:st.v,seed});r.seed=seed;show(r)},16);
+  setTimeout(()=>{if(id!==busy)return;const r=V.gen({groups:groups(),props:st.props,orn:st.orn,den:st.den,art:st.art,ecarts:st.ec,rigueur:st.rig,...figOpt(st),inv:st.inv,sens:st.sens,theme:st.theme,enf:st.enf,v:st.v,seed});r.seed=seed;show(r,att)},16);
 }
 const fresh=()=>run(1+Math.floor(Math.random()*999999));
 function paintHist(){
@@ -553,7 +584,8 @@ $('#cp').addEventListener('click',copy);
 const SS=window.speechSynthesis;let voices=[];
 // Étiquette de langue donnée par le système : on l'affiche et on la cherche sous la forme fr-QC.
 const tag=l=>String(l).replace(/^fr[-_]CA\b/i,'fr-QC');
-function pickVoice(force){if(!voices.length)return;let i=force?-1:voices.findIndex(v=>v.name===st.voice);const want=st.v==='qc'?/^fr-QC/i:/^fr[-_]FR/i;if(i<0)i=voices.findIndex(v=>want.test(tag(v.lang)));if(i<0)i=0;$('#voice').value=i;st.voice=voices[i].name}
+function pickVoice(force){if(!voices.length)return;let i=force?-1:voices.findIndex(v=>v.name===st.voice);
+  if(!force&&lvoix&&lvoix===st.voice&&i<0)avisPlus(`La voix du lien, « ${lvoix} », n'est pas sur cet appareil : une autre voix française la remplace.`);lvoix='';const want=st.v==='qc'?/^fr-QC/i:/^fr[-_]FR/i;if(i<0)i=voices.findIndex(v=>want.test(tag(v.lang)));if(i<0)i=0;$('#voice').value=i;st.voice=voices[i].name}
 function loadVoices(){try{voices=SS.getVoices().filter(v=>/^fr/i.test(v.lang))}catch(e){voices=[]}
   if(!voices.length)return;$('#say').hidden=false;$('#psay').hidden=false;$('#voicebox').hidden=false;
   $('#voice').innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(tag(v.lang))})</option>`).join('');pickVoice(false);$('#rate').value=st.rate}
@@ -607,6 +639,7 @@ function word(keep){
   const t=$('#w').value.trim().toLowerCase(),h=trail.length&&trail[trail.length-1].t===t?trail[trail.length-1]:null;
   if(keep!==true&&!h)trail=[];
   const r=V.mot(t,{v:st.v,sujet:$('#wg').value,...(h&&h.cat?{cat:h.cat,genre:h.genre||undefined}:{})});
+  wq={t,cat:h&&h.cat||'',genre:h&&h.genre||''};lienPlus();
   wr=r;if(!r){$('#wo').innerHTML='<p class="hint">Écris un mot.</p>';return}
   let o=trail.length>1?`<p class="crumbs">${trail.map((c,i)=>i<trail.length-1?`<button class="lk" data-i="${i}">${esc(c.t)}</button>`:`<b>${esc(c.t)}</b>`).join(' › ')}</p>`:'';
   o+=`<p><b>${esc(r.t)}</b> <span class="ipa">/${marks(r.p)}/</span></p><p><button class="btn" id="wp">Placer dans un poème</button></p>`;
@@ -633,7 +666,8 @@ function savNew(){
   $('#w').value=r.t;trail=[{t:r.t,cat:'n',genre:r.genre}];word(true);
 }
 $('#sgo').addEventListener('click',savNew);
-$('#sc').addEventListener('change',savSets);
+$('#sc').addEventListener('change',()=>{savSets();lienPlus()});
+for(const k of ['#sr','#sx','#ss'])$(k).addEventListener('change',lienPlus);
 // Mot placé parmi les mots choisis de l'onglet Poèmes : une graphie pour un mot du lexique, sinon le mot avec sa
 // catégorie et son genre, ou un parasynthétique avec son préfixe figé et son verbe.
 const pwt=w=>typeof w==='string'?w:w.t;
@@ -682,7 +716,7 @@ function paSets(){
 }
 paSets();
 function paShow(all){
-  const r=par=V.parasynthetique({groups:groups(),seed:pasd,v:st.v,termes:paTermes()}),b=paBase();
+  const r=par=V.parasynthetique({groups:groups(),seed:pasd,v:st.v,termes:paTermes()}),b=paBase();lienPlus();
   $('#fb').value=b;$('#fbm').hidden=b!=='mots';$('#fbt').hidden=b==='mots';$('#pas').value=pasd;
   if(pald!==b&&b!=='mots'){pald=b;$('#ftl').innerHTML=F.tournures[b].map(x=>`<option value="${esc(x)}">`).join('')}
   $('#pac').hidden=$('#pap').hidden=!r;
@@ -907,7 +941,117 @@ $('#cif').addEventListener('change',()=>{
   if(f.size>5e6){cnote('<p><b>Fichier trop gros.</b> Un export de catalogues pèse moins de 5 Mo.</p>');return}
   const r=new FileReader;r.onerror=()=>cnote('<p><b>Fichier illisible.</b></p>');
   r.onload=()=>{let o=null;try{o=JSON.parse(String(r.result))}catch(e){cnote('<p><b>Fichier illisible.</b> Ce n\'est pas un export de catalogues.</p>');return}cimporte(o)};r.readAsText(f)});
-paintSets();syncCtl();paintTargets();savSets();pieds();go(location.hash.slice(1));fresh();word();
+// ===== Permaliens et favoris =====
+// L'adresse de la page est le permalien de ce qu'elle montre : tous les réglages, plus la composition de l'onglet ouvert.
+// Le format, le manifeste des réglages et le jugement de compatibilité sont dans le moteur (V.permalien) ; ici, seulement
+// le passage entre l'état de la page et les clés du lien. Un réglage dont la ligne du manifeste donne un chemin (e) dans
+// l'état gardé passe sans code de plus ; un chemin à point (pa.lien) vaut « non réglé » à sa valeur de départ.
+// Les autres clés sont liées à la main dans lienEtat et lienOuvre.
+const ONG={vir:'Virelangues',mots:'Mots',parasynthetiques:'Parasynthétiques',poemes:'Poèmes',catalogues:'Catalogues'};
+const paSig=()=>par.mot.t+'\n'+par.phrases.map(f=>f.t).join('\n');
+// Une composition que personne n'a demandée par un geste (ouverture de la page, d'un lien, d'un favori) n'est pas lancée
+// si elle est lourde : un lien ne doit pas pouvoir figer la page.
+const lourd=()=>st.props*(st.orn+2)>600;
+function lienEtat(sans){
+  const e={};
+  for(const m of V.permalien.MANIFESTE){
+    if(!m.e||m.c)continue;const[a,b]=m.e.split('.');let x=st[a];
+    if(b){x=x&&typeof x==='object'?x[b]:undefined;x=typeof x==='boolean'?(x?'1':'0'):typeof x==='string'?(b==='base'&&x==='tech'?'meca':x):m.d}
+    if(x!==undefined)e[m.k]=x}
+  e.sujet=$('#wg').value;e.scat=$('#sc').value;e.sren=$('#sr').value;e.srac=$('#sx').value;e.ssuf=$('#ss').value;
+  if(sans)return e;
+  if(tab==='vir'){const g=cur?cur.seed:Math.floor(+$('#seed').value);if(g>=1&&g<=999999)e.germe=g}
+  if(tab==='mots'&&wq.t){e.mot=wq.t;if(wq.cat||wq.genre){e.mcat=wq.cat;e.mgenre=wq.genre}}
+  if(tab==='parasynthetiques'&&pasd){
+    e.pgerme=pasd;const t=par?par.termes:pat;
+    if(paBase()==='mots'){if(Array.isArray(t.adjs))e.tadjs=t.adjs;if(typeof t.nom==='string')e.tnom=t.nom;if(typeof t.comp==='string')e.tcomp=t.comp}
+    else if(typeof t.tournure==='string')e.ttour=t.tournure;
+    if(t.genre)e.tgenre=t.genre}
+  if(tab==='poemes'){const t=$('#pt').value;if(t&&t.length<=6000)e.texte=t}
+  return e;
+}
+const lienReglages=()=>V.permalien.ecrire(lienEtat(true),{onglet:'vir'});
+function lienFrag(){const P=V.permalien;return P.ecrire(lienEtat(),{onglet:tab,sig:tab==='vir'&&cur?P.empreinte(cur.text):tab==='parasynthetiques'&&par?P.empreinte(paSig()):''})}
+function lienMaj(){
+  clearTimeout(ltm);ltm=null;if(!lpret)return;
+  const f=lienFrag();if(location.hash!==f)try{history.replaceState(null,'',f)}catch(e){}
+  const u=location.href.split('#')[0]+f;$('#lu').value=u;
+  $('#lln').textContent=`${u.length} caractères.`+(u.length>2000?' Lien long : certaines messageries le coupent.':'')+(tab==='poemes'&&$('#pt').value.length>6000?' Le poème dépasse 6000 caractères : le lien porte les réglages, pas le texte.':'');
+}
+function lienAvis(A,av){
+  lA=A;lav=av||null;const n=A.length;
+  if(!n&&!lav){$('#avis').hidden=true;return}
+  $('#avt').textContent=n?`Lien ouvert avec ${plural(n,'réserve')}`:'Lien ouvert';
+  $('#avp').textContent=n?'Ce qui est compatible avec cette page est appliqué. Le reste :':'Ses réglages remplacent ceux que tu avais.';
+  $('#avl').innerHTML=A.map(x=>`<li>${esc(x)}</li>`).join('');$('#avl').hidden=!n;$('#avr').hidden=!lav;$('#avis').hidden=false;
+}
+function avisPlus(msg){lienAvis([...lA,msg],lav)}
+$('#avx').addEventListener('click',()=>lienAvis([],null));
+$('#avr').addEventListener('click',()=>{const a=lav;if(!a)return;lienOuvre(a.l,{retour:true});if(a.pt!==$('#pt').value){$('#pt').value=a.pt;st.pt=a.pt;pold=null;$('#pe').textContent='Effacer';$('#pvo').innerHTML='';save();poeme()}});
+// Ouvre un fragment d'adresse. Sans « ? », c'est un nom d'onglet. Sinon le moteur rend ce qui s'applique et les réserves ;
+// la page applique, compose, puis récrit l'adresse dans la forme de cette version.
+function lienOuvre(frag,o={}){
+  const P=V.permalien,L=P.lire(frag);
+  if(!L.lien){go(L.onglet);if(o.init){lourd()?lienLourd(0,[]):fresh();word()}return}
+  const av=o.retour?null:{l:lienFrag(),pt:$('#pt').value},r0=lienReglages(),A=L.avis.map(a=>a.msg),E=L.etat,C=L.compo,T=L.onglet;
+  for(const m of P.MANIFESTE){
+    if(!m.e||m.c)continue;const x=E[m.k],[a,b]=m.e.split('.');
+    if(!b)st[a]=x;else if(x===m.d)delete st[a][b];else st[a][b]=b==='en'?x==='1':x}
+  $('#wg').value=E.sujet;$('#sc').value=E.scat;savSets();
+  for(const [id,k] of [['#sr','sren'],['#sx','srac'],['#ss','ssuf']]){const e=$(id);e.value=E[k];if(e.selectedIndex<0){e.selectedIndex=0;A.push(`« ${P.MANIFESTE.find(m=>m.k===k).nom} » : « ${E[k]} » n'est pas dans le catalogue choisi ; laissé au hasard.`)}}
+  paintSets();syncCtl();paintTargets();poemeSets();lvoix=st.voice;pickVoice(false);$('#rate').value=st.rate;
+  const chg=r0!==lienReglages();let pch=false;
+  if(T==='poemes'&&C.texte!==undefined&&C.texte!==$('#pt').value){
+    const old=$('#pt').value;$('#pt').value=C.texte;st.pt=C.texte;$('#pvo').innerHTML='';pold=null;$('#pe').textContent='Effacer';
+    if(old.trim()&&!o.retour){pold=old;pch=true;$('#pe').textContent='Rétablir';A.push('Le poème du lien remplace ton brouillon : « Rétablir » le ramène, tant que tu n\'écris rien.')}}
+  if(T==='mots'&&C.mot!==undefined){const t=C.mot.trim().toLowerCase();$('#w').value=C.mot;trail=C.mcat||C.mgenre?[{t,cat:C.mcat||'',genre:C.mgenre||''}]:[];word(true)}
+  else if(o.init||chg)word();
+  if(T==='parasynthetiques'&&C.pgerme!==undefined){pasd=C.pgerme;pat={};for(const [k,c] of [['tadjs','adjs'],['tnom','nom'],['tcomp','comp'],['ttour','tournure'],['tgenre','genre']])if(C[k]!==undefined)pat[c]=C[k]}
+  else if(chg)pat={};
+  const g=T==='vir'&&C.germe!==undefined?C.germe:0;
+  if(g||o.init||chg){
+    const seed=g||(o.init?0:Math.floor(+$('#seed').value))||1+Math.floor(Math.random()*999999);
+    if(lourd())lienLourd(seed,A);else{$('#seed').value=seed;run(seed,g&&L.sig?{sig:L.sig,app:L.app,texte:o.texte||''}:null)}}
+  save();go(T);
+  if(T==='parasynthetiques'&&C.pgerme!==undefined&&L.sig&&par&&P.empreinte(paSig())!==L.sig)A.push(`Le parasynthétique composé ici n'est pas celui du lien${L.app&&L.app!==V.VERSION?`, écrit par la version ${L.app} quand cette page est en ${V.VERSION}`:''}.`);
+  lienAvis(A,av&&(chg||pch)&&!(o.init&&lneuf)?av:null);
+}
+function lienLourd(seed,A){
+  busy++;cur=null;$('#seed').value=seed||1+Math.floor(Math.random()*999999);$('#tw').textContent='…';$('#tw').className='';$('#ipa').textContent='';$('#ipa').className='ipa';
+  $('#meta').textContent='Tirage lourd : rien n\'est composé. « Rejouer ce germe » le lance.';
+  A.push(`Tirage lourd (${st.props} propositions, ${st.orn} ornements) : il peut figer la page un long moment, alors rien n'est composé. « Rejouer ce germe » le lance.`);
+}
+$('#lcp').addEventListener('click',()=>{lienMaj();const s=$('#lu').value,b=$('#lcp');
+  const fb=()=>{const a=$('#lu');a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}pflash(b,ok?'Copié':'Copie refusée')};
+  try{navigator.clipboard.writeText(s).then(()=>pflash(b,'Copié'),fb)}catch(e){fb()}});
+$('#lu').addEventListener('focus',()=>$('#lu').select());
+// Favoris : des permaliens gardés dans ce navigateur, sous la clé vl2.fav, avec le texte montré au moment de les garder.
+// Rouvert, un favori passe par le manifeste comme n'importe quel lien : une version d'après en reprend ce qu'elle peut.
+const FK='vl2.fav';let favs=[];
+try{const a=JSON.parse(localStorage.getItem(FK)||'[]');if(Array.isArray(a))favs=a.filter(f=>f&&typeof f.l==='string'&&f.l.length<70000).slice(0,50).map(f=>({l:f.l,t:cstr(f.t).slice(0,600),o:cstr(f.o),a:cstr(f.a).slice(0,20)}))}catch(e){}
+function favPaint(){
+  $('#fav').innerHTML=favs.length?favs.map((f,i)=>`<li><button class="f" data-i="${i}">${esc(f.t.length>160?f.t.slice(0,157)+'…':f.t)}<span>${esc(ONG[f.o]||ONG.vir)}${f.a?' · gardé en version '+esc(f.a):''}</span></button><button class="btn" data-x="${i}" aria-label="Retirer ce favori : ${esc(f.t.slice(0,60))}">Retirer</button></li>`).join(''):'<li class="none">Les compositions gardées apparaîtront ici.</li>';
+}
+function favGarde(){try{localStorage.setItem(FK,JSON.stringify(favs));return true}catch(e){return false}}
+function lienTitre(){
+  const p=$('#pt').value.trim();
+  return tab==='vir'&&cur?cur.text:tab==='mots'&&wq.t?wq.t:tab==='parasynthetiques'&&par?par.mot.t+' : '+par.phrases[0].t:tab==='poemes'&&p?p.split('\n')[0]:'Réglages seuls';
+}
+$('#lfa').addEventListener('click',()=>{
+  lienMaj();const l=lienFrag(),b=$('#lfa');
+  if(favs.some(f=>f.l===l)){pflash(b,'Déjà gardé');return}
+  if(favs.length>=50){pflash(b,'Liste pleine');return}
+  const t=lienTitre();favs.unshift({l,t:t.length>600?t.slice(0,599)+'…':t,o:tab,a:V.VERSION});
+  if(!favGarde()){favs.shift();pflash(b,'Stockage refusé');return}
+  favPaint();pflash(b,'Gardé');
+});
+$('#fav').addEventListener('click',e=>{
+  const x=e.target.closest('button[data-x]');if(x){favs.splice(+x.dataset.x,1);favGarde();favPaint();return}
+  const b=e.target.closest('button[data-i]'),f=b&&favs[+b.dataset.i];if(!f)return;
+  lienOuvre(f.l,{texte:f.o==='vir'&&!f.t.endsWith('…')?f.t:''});scrollTo(0,0);
+});
+favPaint();
+paintSets();syncCtl();paintTargets();savSets();pieds();lpret=true;lienOuvre(location.hash,{init:true});
 }
 </script>
 </body>

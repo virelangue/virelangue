@@ -114,6 +114,13 @@ const scenario = async () => {
   if (!await until(() => text().length > 0)) f.push('aucune phrase au chargement');
   if (!$('#ipa').textContent.includes('/')) f.push('ligne API absente');
   if ($('#ver').textContent !== window.VL.VERSION) f.push('version non affichée');
+  // Sans rien de gardé, l'adresse porte les valeurs de départ du manifeste des permaliens : ce qu'un lien ne dit pas
+  // vaut alors ce que la page montre au départ. La voix dépend de l'appareil.
+  {
+    const P = window.VL.permalien, D = P.defauts(), L = P.lire(location.hash);
+    const ecarts = P.MANIFESTE.filter(m => !m.c && m.k !== 'voix' && JSON.stringify(L.etat[m.k]) !== JSON.stringify(D[m.k])).map(m => m.k + '=' + JSON.stringify(L.etat[m.k]));
+    if (!L.lien || L.avis.length || ecarts.length) f.push('valeurs de départ de la page et du manifeste différentes : ' + ecarts.join(', ') + ' ; ' + location.hash);
+  }
   // Jeux de sons : tous offerts, groupés sous le nom de leur catalogue.
   if (document.querySelectorAll('#pre button').length !== window.VL.PRESETS.fr.length || document.querySelectorAll('#pre .pg').length !== 3 || $('#pre .pg').textContent !== window.VL.CATALOGUES.find(c => c.id === 'fr_FR').nom) f.push('jeux de sons non groupés par catalogue : ' + document.querySelectorAll('#pre .pg').length);
   let before = text(); $('#go').click();
@@ -206,7 +213,7 @@ const scenario = async () => {
   if (document.querySelectorAll('#tabs [role=tab]').length !== 5 || shown('#p-parasynthetiques') || shown('#p-catalogues')) f.push('cinq onglets attendus, un seul ouvert');
   $('#t-mots').click();
   if (shown('#p-vir') || !shown('#p-mots') || !shown('#w') || shown('#stage')) f.push('onglet Mots non affiché');
-  if (location.hash !== '#mots' || $('#t-mots').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Mots : ' + location.hash);
+  if (!location.hash.startsWith('#mots?pl=1&') || $('#t-mots').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Mots : ' + location.hash);
   if (!/Québec/.test($('#mctx').textContent) || !/\//.test($('#mctx').textContent)) f.push('variante et sons absents de l’onglet Mots : ' + $('#mctx').textContent);
   // Les clics sur « Mots inventés » ont lancé une génération différée : on attend qu'elle soit affichée avant de comparer.
   do { before = text(); await sleep(250); } while (before !== text());
@@ -225,7 +232,7 @@ const scenario = async () => {
   if (!/je me suis levée/.test($('#wo').textContent)) f.push('accord avec être absent');
   // Parasynthétiques : leur onglet tire un mot à l'ouverture, puis chaque terme de la formule s'ajuste.
   $('#t-parasynthetiques').click();
-  if (!shown('#p-parasynthetiques') || shown('#p-mots') || shown('#p-vir') || location.hash !== '#parasynthetiques' || $('#t-parasynthetiques').getAttribute('aria-selected') !== 'true') f.push('onglet Parasynthétiques non affiché : ' + location.hash);
+  if (!shown('#p-parasynthetiques') || shown('#p-mots') || shown('#p-vir') || !location.hash.startsWith('#parasynthetiques?pl=1&') || $('#t-parasynthetiques').getAttribute('aria-selected') !== 'true') f.push('onglet Parasynthétiques non affiché : ' + location.hash);
   if (!/Québec/.test($('#actx').textContent) || !/\//.test($('#actx').textContent)) f.push('variante et sons absents de l’onglet Parasynthétiques : ' + $('#actx').textContent);
   const dits = () => [...document.querySelectorAll('#pao li > p:first-child')].map(x => x.textContent);
   const tape = (id, v) => { const e = $(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -306,11 +313,11 @@ const scenario = async () => {
   if (/undefined|NaN|\bnull\b/.test($('#mots').textContent)) f.push('valeur vide dans Mots');
   if ($('#mots').scrollWidth > document.documentElement.clientWidth + 1) f.push('onglet Mots plus large que la page');
   $('#mset').click();
-  if (!shown('#p-vir') || shown('#p-mots') || location.hash !== '') f.push('retour à l’onglet Virelangues : ' + location.hash);
+  if (!shown('#p-vir') || shown('#p-mots') || !location.hash.startsWith('#vir?pl=1&')) f.push('retour à l’onglet Virelangues : ' + location.hash);
   // Poèmes : troisième onglet ; syllabes comptées, rimes jugées, propositions qui tombent juste, texte gardé.
   $('#t-poemes').click();
   if (shown('#p-vir') || shown('#p-mots') || !shown('#p-poemes') || !shown('#pt')) f.push('onglet Poèmes non affiché');
-  if (location.hash !== '#poemes' || $('#t-poemes').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Poèmes : ' + location.hash);
+  if (!location.hash.startsWith('#poemes?pl=1&') || $('#t-poemes').getAttribute('aria-selected') !== 'true') f.push('adresse ou état de l’onglet Poèmes : ' + location.hash);
   if (!/Québec/.test($('#pctx').textContent)) f.push('variante absente de l’onglet Poèmes : ' + $('#pctx').textContent);
   const ecris = s => { const a = $('#pt'); a.value = s; a.dispatchEvent(new Event('input', { bubbles: true })); };
   const etat = () => $('#pst').textContent, lignes = () => [...document.querySelectorAll('#pl li')].map(li => li.textContent);
@@ -404,7 +411,7 @@ const scenario = async () => {
   $('#pt').focus(); $('#pt').dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true })); await sleep(300);
   if (text() !== before) f.push('raccourci G actif dans l’onglet Poèmes');
   $('#pset').click();
-  if (!shown('#p-vir') || shown('#p-poemes') || location.hash !== '') f.push('retour des Poèmes à l’onglet Virelangues : ' + location.hash);
+  if (!shown('#p-vir') || shown('#p-poemes') || !location.hash.startsWith('#vir?pl=1&')) f.push('retour des Poèmes à l’onglet Virelangues : ' + location.hash);
   const plus = document.querySelector('.num button[data-f="props"][data-d="1"]');
   for (let i = 0; i < 20; i++) plus.click();
   if (+$('#props').value < 23) f.push('plafond sur les propositions : ' + $('#props').value);
@@ -415,7 +422,7 @@ const scenario = async () => {
   const cat = () => { try { return JSON.parse(localStorage.getItem('vl2.cat')); } catch { return undefined; } };
   const rap = () => $('#crp').textContent, puce = id => [...document.querySelectorAll('#cl button')].find(b => b.textContent.includes(id + ' ·'));
   const applique = async quoi => { $('#crp').textContent = ''; $('#cok').click(); if (!await until(() => /Appliqué|Non appliqué/.test(rap()))) f.push('vérification sans réponse : ' + quoi); };
-  if (!shown('#p-catalogues') || shown('#p-vir') || location.hash !== '#catalogues') f.push('onglet Catalogues non affiché : ' + location.hash);
+  if (!shown('#p-catalogues') || shown('#p-vir') || !location.hash.startsWith('#catalogues?pl=1&')) f.push('onglet Catalogues non affiché : ' + location.hash);
   if (document.querySelectorAll('#cl button').length !== 7 || !/catalogues livrés, sans modification/.test($('#cst').textContent) || cat() !== null) f.push('catalogues de départ : ' + $('#cst').textContent);
   if ($('#cid').value !== 'fr_FR' || !$('#cid').disabled || $('#csec').options.length !== 7 || $('#ce').value.length < 50000 || !$('#cab').disabled || !$('#cex').disabled) f.push('catalogue fr_FR mal affiché');
   puce('techno').click(); set('#csec', 'racines');
@@ -467,6 +474,77 @@ const scenarioGarde = async () => {
   return f;
 };
 
+// Permaliens. La page vient d'être ouverte, stockage vide, sur un lien d'une « autre version » : un réglage inconnu,
+// une valeur absente ici, un réglage que le lien ne dit pas. Puis favoris, liens ouverts dans la page, tirage lourd.
+const scenarioLien = async d => {
+  const f = [], $ = s => document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (p, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (p()) return true; await sleep(50); } return false; };
+  const shown = id => !$(id).hidden && $(id).getClientRects().length > 0;
+  const P = window.VL.permalien, text = () => $('#tw').textContent.trim(), avis = () => $('#avl').textContent;
+  const garde = () => { try { return JSON.parse(localStorage.getItem('vl2.s')); } catch { return {}; } };
+  const ouvre = h => { location.hash = h; };
+  // À l'ouverture : le compatible est appliqué, la phrase du lien recomposée, trois réserves affichées.
+  if (!await until(() => text() === d.phrase)) f.push('phrase du lien non recomposée : ' + text());
+  if ($('#seed').value !== '4242' || $('#props').value !== '2' || $('#orn').value !== '2' || $('#den').value !== '5' || garde().props !== 2) f.push('réglages du lien non appliqués : ' + $('#props').value + ' ' + $('#orn').value + ' ' + $('#den').value);
+  if (!shown('#avis') || document.querySelectorAll('#avl li').length !== 3 || !/3 réserves/.test($('#avt').textContent)) f.push('réserves du lien : ' + $('#avt').textContent + ' ; ' + avis());
+  if (!/Réglage inconnu de cette version \([\d.]+\) : artic/.test(avis()) || !/version plus récente \(9\.0\.0\)/.test(avis())) f.push('réglage inconnu non signalé : ' + avis());
+  if (!/« Thème » : « § » ne s'applique pas/.test(avis()) || $('#theme').value !== '') f.push('valeur absente ici non signalée : ' + avis());
+  if (!/ne dit rien d(e |')un réglage de cette page \(Enfilades\)/.test(avis()) || $('#enf').value !== '25') f.push('réglage absent du lien non signalé : ' + avis());
+  if (/pas celle du lien/.test(avis())) f.push('empreinte jugée différente à tort');
+  if (shown('#avr')) f.push('retour offert alors qu’aucun réglage n’était gardé');
+  // L'adresse est récrite dans la forme de cette version, et le champ du lien la suit.
+  if (!await until(() => location.hash.includes('&germe=4242&') && location.hash.endsWith('&sig=' + d.sig))) f.push('adresse non récrite : ' + location.hash);
+  if (!location.hash.startsWith('#vir?pl=1&app=' + window.VL.VERSION + '&cat=0&') || /artic/.test(location.hash) || !/&enf=25&/.test(location.hash) || !$('#lu').value.endsWith(location.hash) || !/^\d+ caractères/.test($('#lln').textContent)) f.push('lien affiché : ' + $('#lu').value + ' ; ' + $('#lln').textContent);
+  const L0 = P.lire(location.hash);
+  if (L0.avis.length || P.MANIFESTE.some(m => !m.c && !(m.k in L0.etat))) f.push('le lien de la page ne se relit pas sans réserve : ' + L0.avis.map(a => a.msg).join(' | '));
+  // Rouvrir le même lien dans la page ne change aucun réglage : mêmes réserves, même adresse, pas de retour offert.
+  const h0 = location.hash; ouvre(d.lien);
+  if (!await until(() => location.hash === h0 && text() === d.phrase && shown('#avis'))) f.push('lien rouvert, adresse différente : ' + h0 + ' puis ' + location.hash);
+  if (shown('#avr') || document.querySelectorAll('#avl li').length !== 3) f.push('lien rouvert sans changement, mais retour offert ou réserves différentes : ' + avis());
+  $('#avx').click();
+  if (shown('#avis')) f.push('avis non fermé');
+  // Favoris : gardé une fois, pas deux, et listé.
+  $('#lfa').click(); $('#lfa').click();
+  let fav = []; try { fav = JSON.parse(localStorage.getItem('vl2.fav')); } catch {}
+  if (fav.length !== 1 || fav[0].l !== location.hash || fav[0].t !== d.phrase || document.querySelectorAll('#fav button.f').length !== 1 || !$('#fav button.f').textContent.startsWith(d.phrase.slice(0, 40))) f.push('favori non gardé : ' + localStorage.getItem('vl2.fav'));
+  // L'adresse suit un nouveau tirage, puis l'onglet et sa composition.
+  $('#go').click();
+  if (!await until(() => $('#seed').value !== '4242' && location.hash.includes('&germe=' + $('#seed').value + '&'))) f.push('adresse en retard sur le tirage : ' + location.hash);
+  $('#t-mots').click();
+  if (!location.hash.startsWith('#mots?pl=1&') || !location.hash.includes('&mot=libelluler&') || /germe=/.test(location.hash) || !location.hash.endsWith('&sig=0')) f.push('lien de l’onglet Mots : ' + location.hash);
+  // Lien de poème ouvert par-dessus un brouillon : le texte du lien, le brouillon derrière « Rétablir », le retour aux réglages.
+  $('#t-poemes').click();
+  const pt = $('#pt'); pt.value = 'Mon brouillon'; pt.dispatchEvent(new Event('input', { bubbles: true }));
+  ouvre(d.poeme);
+  if (!await until(() => pt.value === 'Un vers du lien,\nun autre.' && $('#pf').value === 'haiku')) f.push('poème du lien non ouvert : ' + pt.value + ' ; ' + $('#pf').value);
+  if ($('#pe').textContent !== 'Rétablir' || !/remplace ton brouillon/.test(avis()) || !shown('#avr') || !shown('#p-poemes') || garde().pf !== 'haiku') f.push('brouillon non protégé : ' + $('#pe').textContent + ' ; ' + avis());
+  $('#avr').click();
+  if (!await until(() => pt.value === 'Mon brouillon' && $('#pf').value === 'libre') || shown('#avis') || garde().pt !== 'Mon brouillon') f.push('retour à mes réglages : ' + pt.value + ' ; ' + $('#pf').value);
+  // Parasynthétique : le germe et les termes du lien redonnent le même mot.
+  ouvre(d.para);
+  if (!await until(() => shown('#p-parasynthetiques') && $('#paw') && $('#paw').textContent === d.paraMot) || $('#pas').value !== '77' || $('#fs').value !== 'nous' || garde().pa.pronom !== 'nous') f.push('parasynthétique du lien : ' + ($('#paw') || {}).textContent + ' ; germe ' + $('#pas').value);
+  if (/parasynthétique composé ici n'est pas/.test(avis()) && shown('#avis')) f.push('empreinte du parasynthétique jugée différente à tort');
+  if (!await until(() => location.hash.startsWith('#parasynthetiques?pl=1&') && location.hash.includes('&pgerme=77&') && location.hash.includes('&ppron=nous&'))) f.push('lien du parasynthétique : ' + location.hash);
+  // Tirage lourd : réglages appliqués, rien de composé, un avis ; un geste le lance.
+  ouvre(d.lourd);
+  if (!await until(() => /Tirage lourd/.test($('#meta').textContent)) || text() !== '…' || $('#props').value !== '400' || !/Tirage lourd \(400 propositions/.test(avis()) || $('#seed').value !== '9') f.push('tirage lourd lancé ou non signalé : ' + $('#meta').textContent);
+  // Le favori rouvre sa composition ; la phrase est bien celle qui a été gardée.
+  $('#fav button.f').click();
+  if (!await until(() => text() === d.phrase) || $('#props').value !== '2' || !shown('#p-vir')) f.push('favori non rouvert : ' + text());
+  if (/pas celle du lien/.test(avis()) && shown('#avis')) f.push('favori : empreinte jugée différente à tort');
+  // Empreinte qui ne correspond pas : la page dit que la phrase n'est pas celle du lien.
+  ouvre(d.faux);
+  if (!await until(() => shown('#avis') && /La phrase composée ici n'est pas celle du lien, écrit par la version 0\.9\.0/.test(avis()))) f.push('écart d’empreinte non signalé : ' + avis());
+  $('#fav button[data-x]').click();
+  if (document.querySelectorAll('#fav button.f').length || localStorage.getItem('vl2.fav') !== '[]') f.push('favori non retiré');
+  // Tout réglage gardé par la page est au manifeste, et le lien les porte tous.
+  const racines = new Set(P.MANIFESTE.filter(m => m.e).map(m => m.e.split('.')[0]));
+  const hors = Object.keys(garde()).filter(k => !racines.has(k));
+  if (hors.length) f.push('réglages gardés hors du manifeste des permaliens : ' + hors.join(', '));
+  if (/graine|canada|fr-CA/i.test(document.body.innerText)) f.push('graine, Canada ou fr-CA affiché');
+  return f;
+};
+
 test('interface dans Chrome', { timeout: 170000 }, async t => {
   const bin = findChrome();
   if (!bin) {
@@ -496,6 +574,34 @@ test('interface dans Chrome', { timeout: 170000 }, async t => {
     if (res.exceptionDetails) assert.fail(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
     assert.deepEqual(res.result.value, []);
     assert.deepEqual(errors, []);
+    // Permaliens : stockage vidé, page rouverte sur un lien fabriqué par le moteur puis retouché à la main.
+    {
+      const V = require('../site/engine.js'), P = V.permalien, e = { ...P.defauts(), props: 2, orn: 2, den: 5 };
+      const g = { groups: [['s', 'ʃ']], props: 2, orn: 2, den: 5, art: e.art, ecarts: e.ecarts, rigueur: e.rig, paronymes: e.paro, amas: e.amas, voyelles: e.voy, inv: 20, sens: 60, theme: '', enf: 25, v: 'fr' };
+      const phrase = V.gen({ ...g, seed: 4242 }).text, sig = P.empreinte(phrase);
+      const lien = P.ecrire({ ...e, germe: 4242 }, { onglet: 'vir', sig }).replace(/app=[^&]+/, 'app=9.0.0').replace('&enf=25', '').replace('&theme=', '&theme=%C2%A7&artic=30');
+      const para = V.parasynthetique({ groups: [['s', 'ʃ']], seed: 77, v: 'fr', termes: { base: 'mots', pronom: 'nous' } }), t = para.termes;
+      const d = { phrase, sig, lien, paraMot: para.mot.t,
+        poeme: P.ecrire({ ...P.defauts(), forme: 'haiku', texte: 'Un vers du lien,\nun autre.' }, { onglet: 'poemes' }),
+        para: P.ecrire({ ...P.defauts(), ppron: 'nous', pgerme: 77, tadjs: t.adjs, tnom: t.nom, tcomp: t.comp, tgenre: t.genre }, { onglet: 'parasynthetiques', sig: P.empreinte(para.mot.t + '\n' + para.phrases.map(x => x.t).join('\n')) }),
+        lourd: P.ecrire({ ...P.defauts(), props: 400, orn: 5, germe: 9 }, { onglet: 'vir' }),
+        faux: P.ecrire({ ...e, germe: 4243 }, { onglet: 'vir', sig: 'zzzzzzz' }).replace(/app=[^&]+/, 'app=0.9.0') };
+      // La page quitte d'abord l'écran : sinon, entre le vidage et le rechargement, elle peut encore ouvrir le lien
+      // elle-même et regarder ses réglages, et l'ouverture ne se ferait plus « sans rien de gardé ».
+      const va = async (chemin, quoi) => {
+        const charge = new Promise(r => chrome.on(m => m.method === 'Page.loadEventFired' && r()));
+        await chrome.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${chemin}` });
+        await within(charge, 20000, quoi);
+      };
+      await va('engine.js', 'sortie de la page');
+      await chrome.send('Runtime.evaluate', { expression: 'localStorage.clear()' });
+      await va(lien, 'ouverture de la page sur un lien');
+      const r3 = await chrome.send('Runtime.evaluate', { expression: `(${scenarioLien})(${JSON.stringify(d)})`, awaitPromise: true, returnByValue: true }, 60000);
+      if (r3.exceptionDetails) assert.fail(r3.exceptionDetails.exception?.description || r3.exceptionDetails.text);
+      assert.deepEqual(r3.result.value, []);
+      assert.deepEqual(errors, []);
+      log('permaliens vérifiés');
+    }
     for (const garde of [{ v: 1, off: ['med'], mod: { techno: { racines: 'glouton = le goinfre' } }, plus: [] }, { v: 1, off: ['fr_FR'], mod: {}, plus: [] }]) {
       await chrome.send('Runtime.evaluate', { expression: `localStorage.setItem('vl2.cat', ${JSON.stringify(JSON.stringify(garde))})` });
       const recharge = new Promise(r => chrome.on(m => m.method === 'Page.loadEventFired' && r()));

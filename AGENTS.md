@@ -17,6 +17,14 @@ Ces règles valent pour toute personne et tout agent qui modifie ce dépôt.
 - Les données de vocabulaire (mots et champs de sens, locutions, prononciations hors règle, jeux de sons, formants, racines savantes, tournures) vivent dans les catalogues livrés (`LIVRES` dans `site/engine.js`), jamais dans le code du moteur ni dans la page. Un nouveau domaine est un nouveau catalogue ; le format est décrit dans le README et vérifié par `tests/catalogues.test.js`.
 - Les modifications d'un utilisateur restent dans son navigateur (clé `vl2.cat`), sous forme d'écarts avec le jeu livré. Changer le format d'un catalogue ou de ces écarts au point de ne plus les relire est un changement MAJEUR.
 
+## Permaliens
+
+- L'adresse de la page porte tous les réglages, sauf les catalogues. Tout nouveau réglage gardé par la page reçoit sa ligne dans `MANIFESTE` (`site/engine.js`), avec `depuis` (la version qui l'apporte) et, s'il change le tirage, `abs` : la valeur qui redonne le tirage d'avant, prise quand un lien plus ancien n'a pas la clé. `tests/permalien.test.js` échoue tant que la ligne manque.
+- Une clé du lien ne change jamais de sens et ne resert jamais. Renommer un réglage : la ligne garde l'ancienne clé dans `ex`. Renommer une valeur : `vx`. Retirer un réglage : sa clé passe dans `RETIRES`, et c'est un changement MAJEUR.
+- Le format (`pl`) ne monte que si la façon d'écrire le lien change au point qu'un lecteur d'avant le relirait de travers. Ajouter, renommer ou retirer une clé ne le monte pas.
+- Le lien ne transporte ni catalogue ni modification de catalogue, seulement leur empreinte.
+- Rien de ce qui vient d'un lien n'est exécuté ni lancé sans borne : valeurs prises dans le domaine du moteur, textes bornés, et pas de composition lourde sans un geste.
+
 ## Versions et livraisons (semver)
 
 - La version est `VERSION` dans `site/engine.js`, et nulle part ailleurs.
